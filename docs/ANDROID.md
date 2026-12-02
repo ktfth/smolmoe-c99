@@ -84,7 +84,7 @@ lugar do hash. Precisa do `gh` logado numa conta com escrita no repositório.
 
 1. **Código da tag.** `git fetch --tags && git checkout apk-vX.Y.Z` (a tag já existe no GitHub; se não, crie-a no
    último commit da `feat/apk` e envie com `git push origin apk-vX.Y.Z`).
-2. **Pesos.** `bun scripts/fetch-models.ts` baixa e confere o Qwen em `models/` (se ainda não estiver lá).
+2. **Pesos.** `bun scripts/fetch-models.ts qwen2.5-0.5b-instruct` baixa e confere o Qwen em `models/` (se ainda não estiver lá).
 3. **Chave.** Use a chave de depuração das versões anteriores, senão o celular não atualiza por cima. Copie o
    `debug.keystore` para fora do repositório ou deixe-o na raiz (o `.gitignore` ignora `*.keystore`) e confira o
    certificado: tem que dar `d5183dd08d682a751b51d0ccc8a11861bde0c2878df0b10fe18a9d7b2dd36669`.
