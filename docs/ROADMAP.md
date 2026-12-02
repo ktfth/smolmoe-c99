@@ -55,7 +55,7 @@ rodar**: os dois atuais já serviram para decidir.
    por um pipe, onde o `!` fica desligado. O reconhecimento desse pipe como terminal (`msys_terminal` em
    `src/process.c`) e a detecção de colagem nele (`PeekNamedPipe`) **nunca rodaram**; os testes usaram o bash por
    outro caminho.
-   - **Teste manual:** abrir o chat no Git Bash. O banner tem de mostrar "Comandos: !comando roda no bash", e `!ls`
+   - **Teste manual:** abrir o chat no Git Bash com `--shell-escape`. O banner tem de mostrar "Comandos: !comando roda no bash", e `!ls`
      tem de rodar. Depois, colar duas linhas com um `!` na segunda: nada pode rodar.
    - **Se falhar:** o `!` simplesmente não roda (vai como texto ao modelo), sem risco. Basta corrigir a detecção.
    - Um teste automático exigiria abrir o mintty no CI. Avaliar depois do teste manual.

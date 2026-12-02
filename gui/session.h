@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "desktop.h"
+#include "manual.h"
 
 enum class Phase {
     NoModel,  // waiting for a file; `error` may say why the last one was refused
@@ -43,6 +44,7 @@ struct SessionState {
     double phase_started = 0;  // now_seconds() when the phase began
     double last_rate = 0;      // tokens per second of the last reply
     bool last_stopped = false;
+    bool manual = false;       // the Manual mode: fixed answers from manual.h, no model, nothing runs
     uint64_t version = 0;
 };
 
@@ -67,7 +69,11 @@ public:
     // Starts loading a model (path empty: the one inside this executable).
     // Ignored unless the phase is NoModel.
     void open(const std::string &path);
-    // Queues a message; false when no model is ready for it.
+    // The Manual mode (no model): send() answers at once with manual.h. Ignored
+    // unless the phase is NoModel. close_manual() goes back to the first screen.
+    void open_manual();
+    void close_manual();
+    // Queues a message (in the Manual mode: answers it); false when nothing is ready for it.
     bool send(const std::string &text);
     // Ends the reply being written at the next token.
     void stop();

@@ -20,6 +20,7 @@ const char *gui_usage() {
            "  O .smoe pode ser autocontido ou ter config.ini e tokenizer.qbp ao lado.\n\n"
            "  --context N   posições do KV cache (padrão 4096, limitado ao do modelo)\n"
            "  --threads N   threads de cálculo (padrão: os núcleos físicos)\n"
+           "  --manual      abre no modo Manual: comandos fixos de leitura, sem modelo e sem executar nada\n"
            "  --version, --help\n";
 }
 
@@ -31,6 +32,8 @@ GuiArgs parse_gui_args(int argc, char **argv) {
         const char *opt = argv[a];
         if (!std::strcmp(opt, "--help") || !std::strcmp(opt, "-h")) {
             args.help = true;
+        } else if (!std::strcmp(opt, "--manual")) {
+            args.manual = true;
         } else if (!std::strcmp(opt, "--version")) {
             args.version = true;
         } else if (!std::strcmp(opt, "--context") || !std::strcmp(opt, "--threads")) {
@@ -47,5 +50,6 @@ GuiArgs parse_gui_args(int argc, char **argv) {
             args.model = opt;
         }
     }
+    if (args.manual && !args.model.empty()) die("--manual needs no model file");
     return args;
 }

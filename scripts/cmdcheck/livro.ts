@@ -7,13 +7,26 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+/* The shell family a question is asked for (the eval sets keep this). */
 export type Shell = "powershell" | "posix";
+/* Whose examples: PowerShell, bash with the GNU tools (Linux, and Git Bash on
+ * Windows), or the BSD tools and launchd/diskutil of macOS. `du --max-depth`
+ * and `ps --sort` are GNU: macOS's du and ps refuse them, so each system has
+ * its own list, and an empty list means the task is not offered there. */
+export type Catalogo = "powershell" | "linux" | "macos";
+export const CATALOGOS: readonly Catalogo[] = ["powershell", "linux", "macos"];
 
 export interface Tarefa {
   readonly id: string;
   readonly frases: readonly string[];
   readonly powershell: readonly string[];
-  readonly posix: readonly string[];
+  readonly linux: readonly string[];
+  readonly macos: readonly string[];
+}
+
+/* The catalog the runtime picks for a shell on a system (src/main.c, book_shell). */
+export function catalogo(shell: Shell, platform: NodeJS.Platform = process.platform): Catalogo {
+  return shell === "powershell" ? "powershell" : platform === "darwin" ? "macos" : "linux";
 }
 
 export interface Achado {
@@ -69,7 +82,7 @@ export function carregar(file = LIVRO): Livro {
 
 export const BONUS_FRASE = 2; /* points for a phrase the question covers whole: breaks ties between tasks sharing words */
 
-export function buscar(livro: Livro, pergunta: string, shell: Shell): Achado[] {
+export function buscar(livro: Livro, pergunta: string, shell: Catalogo): Achado[] {
   const q = new Set(palavras(pergunta));
   const achados = livro.tarefas.filter((t) => t[shell].length > 0).map((tarefa) => {
     const set = livro.termos.get(tarefa.id)!;
@@ -92,10 +105,12 @@ export function buscar(livro: Livro, pergunta: string, shell: Shell): Achado[] {
 }
 
 /* The prompt prefix: the tasks' example commands in a fenced block. */
-export function prefixo(achados: readonly Achado[], shell: Shell): string {
+export const ROTULO: Readonly<Record<Catalogo, string>> = { powershell: "PowerShell", linux: "bash", macos: "bash no macOS" };
+
+export function prefixo(achados: readonly Achado[], shell: Catalogo): string {
   if (!achados.length) return "";
   const lines = achados.flatMap((a) => a.tarefa[shell]);
   const tag = shell === "powershell" ? "powershell" : "bash";
-  return `Comandos reais que costumam resolver isso (${shell === "powershell" ? "PowerShell" : "bash"}):\n` +
+  return `Comandos reais que costumam resolver isso (${ROTULO[shell]}):\n` +
     `\`\`\`${tag}\n${lines.join("\n")}\n\`\`\`\n\n`;
 }

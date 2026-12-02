@@ -9,6 +9,7 @@
 struct GuiArgs {
     std::string model;  // empty: the model inside this executable, or the file picker
     SessionOptions session;
+    bool manual = false;  // --manual: start in the Manual mode (no model)
     bool help = false;
     bool version = false;
 };

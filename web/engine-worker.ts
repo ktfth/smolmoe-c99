@@ -3,9 +3,9 @@
  * browser's cache, a download, or a file the user picked), opens it, keeps a
  * downloaded model in the cache once it opened, then answers messages.
  * Protocol: web/protocol.ts; model sources: web/model-source.ts. */
-import { CACHE_NAME, forget, type ModelCache, openSource, remember } from "./model-source";
+import { CACHE_NAME, copyModel, forget, loadCatalogued, type ModelCache, remember } from "./model-source";
 import type { FromWorker, LoadPhase, ToWorker } from "./protocol";
-import { EngineError, type PoolWorker, WasmEngine } from "./wasm-host";
+import { type PoolWorker, WasmEngine } from "./wasm-host";
 
 let engine: WasmEngine | undefined;
 
@@ -13,27 +13,11 @@ function post(message: FromWorker): void {
   postMessage(message);
 }
 
-/* Copies a stream of `size` bytes into the module's memory, reporting progress. */
+/* Copies a picked file of `size` bytes into the module's memory, reporting progress. */
 async function load(stream: ReadableStream<Uint8Array>, size: number, phase: LoadPhase): Promise<number> {
   const ptr = engine!.allocate(size);
-  const reader = stream.getReader();
-  let offset = 0;
-  let last = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    if (offset + value.length > size) {
-      await reader.cancel();
-      throw new EngineError("o arquivo é maior que o esperado");
-    }
-    engine!.fill(ptr, offset, value);
-    offset += value.length;
-    if (offset - last >= 8 << 20 || offset === size) {
-      last = offset;
-      post({ type: "progress", phase, loaded: offset, total: size });
-    }
-  }
-  if (offset !== size) throw new EngineError("o arquivo veio incompleto");
+  await copyModel(stream, size, (offset, chunk) => engine!.fill(ptr, offset, chunk),
+    (loaded) => post({ type: "progress", phase, loaded, total: size }));
   return ptr;
 }
 
@@ -42,17 +26,19 @@ async function open(message: Extract<ToWorker, { type: "open" }>): Promise<void>
   engine = await WasmEngine.create(module, message.threads,
     () => new Worker(new URL("./pool-worker.js", import.meta.url), { type: "module" }) as unknown as PoolWorker);
   const cache: ModelCache | undefined = message.model && "caches" in self ? await caches.open(CACHE_NAME) : undefined;
-  let ptr: number;
+  let ptr = 0;
   let size: number;
   let cached = false;
   if (message.file) {
+    /* A file the user picked: not compared with the manifest (web/model-source.ts, digest policy). */
     size = message.file.size;
     ptr = await load(message.file.stream(), size, "file");
   } else {
-    const source = await openSource(message.model!, cache, (url) => fetch(url));
-    size = source.size;
-    cached = source.cached;
-    ptr = await load(source.stream, size, cached ? "cache" : "download");
+    /* Hashed while copied; compared with the manifest before open() and remember(). */
+    ({ size, cached } = await loadCatalogued(message.model!, cache, (url) => fetch(url), (bytes) => {
+      ptr = engine!.allocate(bytes);
+      return (offset, chunk) => engine!.fill(ptr, offset, chunk);
+    }, (phase, loaded, total) => post({ type: "progress", phase, loaded, total })));
   }
   post({ type: "progress", phase: "prepare", loaded: size, total: size });
   try {

@@ -12,6 +12,20 @@
 
 typedef enum { RECIPE_WINDOWS, RECIPE_LINUX, RECIPE_MACOS } RecipeOS;
 
+/* What a recipe shows; the Manual mode (manual.h) asks for these by name. */
+typedef enum {
+    RECIPE_LARGEST_FILES,
+    RECIPE_FOLDERS,      /* the size of each folder here, smallest to largest */
+    RECIPE_FOLDER,       /* the size of this folder */
+    RECIPE_PROCESS_MEMORY,
+    RECIPE_PROCESS_CPU,
+    RECIPE_MEMORY,
+    RECIPE_DISK,
+    RECIPE_IP,
+    RECIPE_KERNEL,
+    RECIPE_OS_VERSION
+} RecipeTopic;
+
 typedef struct Recipe {
     const char *topic;   /* what the command shows, for the reply: "o espaço em disco" */
     const char *command; /* the exact line for that shell */
@@ -26,5 +40,9 @@ RecipeOS recipe_host_os(void);
  * the table has a command for that shell on that system. Returns 0 otherwise:
  * the message then goes to the model as usual. */
 int recipe_find(const char *message, ShellKind shell, RecipeOS os, Recipe *out);
+
+/* The command for a topic in that shell on that system; NULL when the table
+ * has none there. */
+const char *recipe_command(RecipeTopic topic, ShellKind shell, RecipeOS os);
 
 #endif

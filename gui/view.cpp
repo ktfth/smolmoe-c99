@@ -238,6 +238,13 @@ void ChatView::draw_pick() {
     text("Ou arraste um arquivo .smoe para esta janela.", &p.dim);
     text("Os modelos estão na página de releases do projeto, por exemplo qwen2.5-0.5b-instruct-q8.smoe (560 MB).",
          &p.dim);
+    ImGui::Spacing();
+    ImGui::Separator();
+    ImGui::Spacing();
+    if (ImGui::Button("Modo Manual (sem modelo)")) session_.open_manual();
+    text("Comandos fixos de leitura para versão do kernel e do sistema, espaço livre, tamanho das pastas e processos "
+         "por CPU ou memória. Nada é executado.",
+         &p.dim);
     if (!state_.error.empty()) {
         ImGui::Spacing();
         text(sentence(state_.error), &p.error);
@@ -296,14 +303,26 @@ void ChatView::draw_header() {
     ImGui::TextUnformatted(state_.model_name.c_str());
     ImGui::SameLine();
     char details[160];
-    std::snprintf(details, sizeof(details), "%s · %u threads · contexto %u%s", info.backend ? info.backend : "",
-                  info.threads, info.context, info.tools ? " · ferramentas de data e contas" : "");
+    if (state_.manual)
+        std::snprintf(details, sizeof(details), "comandos fixos de leitura para o %s ou o sistema citado · nada é executado",
+                      manual_os_name(manual_host_os()));
+    else
+        std::snprintf(details, sizeof(details), "%s · %u threads · contexto %u%s", info.backend ? info.backend : "",
+                      info.threads, info.context, info.tools ? " · ferramentas de data e contas" : "");
     ImGui::TextColored(p.dim, "%s", details);
-    ImGui::SameLine(std::max(right - reset_width, ImGui::GetCursorPosX()));
+    const char *leave_label = "Sair do Manual";
+    const float leave_width =
+        state_.manual ? ImGui::CalcTextSize(leave_label).x + ImGui::GetStyle().FramePadding.x * 2 + ImGui::GetStyle().ItemSpacing.x
+                      : 0.0f;
+    ImGui::SameLine(std::max(right - reset_width - leave_width, ImGui::GetCursorPosX()));
     ImGui::BeginDisabled(state_.phase != Phase::Ready || state_.entries.empty());
     if (ImGui::Button(reset_label)) session_.reset();
     ImGui::SetItemTooltip(SHORTCUT_KEY "+N");
     ImGui::EndDisabled();
+    if (state_.manual) {
+        ImGui::SameLine();
+        if (ImGui::Button(leave_label)) session_.close_manual();
+    }
     ImGui::Separator();
 }
 
@@ -311,7 +330,13 @@ void ChatView::draw_transcript(float height) {
     const Palette p = palette(look_.light);
     ImGui::BeginChild("##conversa", ImVec2(0, height));
     const bool at_bottom = ImGui::GetScrollY() >= ImGui::GetScrollMaxY() - 4.0f;
-    if (state_.entries.empty()) {
+    if (state_.entries.empty() && state_.manual) {
+        ImGui::Dummy(ImVec2(0, ImGui::GetTextLineHeight()));
+        text("Modo Manual, sem modelo: cada pergunta recebe um comando fixo de leitura, com a fonte e uma explicação "
+             "curta. Nada é executado: copie a linha para o terminal se quiser rodá-la. Experimente \"quais pastas "
+             "ocupam mais espaço?\" ou \"No Linux, qual a versão do kernel?\".",
+             &p.dim);
+    } else if (state_.entries.empty()) {
         ImGui::Dummy(ImVec2(0, ImGui::GetTextLineHeight()));
         text("Escreva uma mensagem abaixo. O modelo responde em português e conta com ferramentas para datas e contas: "
              "experimente \"quanto é 15% de 230?\" ou \"quantos dias faltam para o Natal?\".",

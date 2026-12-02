@@ -9,6 +9,7 @@
 enum { PS_WINDOWS, PS_OTHER, CMD, SH_LINUX, SH_MACOS, SH_WINDOWS, TARGETS };
 
 typedef struct Entry {
+    RecipeTopic id;
     const char *topic;
     const char *const *need[2];      /* every non-NULL group must match one of its words */
     const char *command[TARGETS];    /* NULL: no checked command there, the model answers */
@@ -37,40 +38,58 @@ typedef struct Entry {
     "Get-ChildItem -Recurse -File -Force -ErrorAction SilentlyContinue | Sort-Object Length -Descending | "       \
     "Select-Object -First 10 @{n='MB';e={[math]::Round($_.Length / 1MB, 1)}}, FullName"
 #define SH_LARGEST "find . -type f -exec du -k {} + 2>/dev/null | sort -rn | head -n 10"
+/* The lines of the command book's pasta-grande task (checked on each system), for the current folder, and in
+ * the same order as sort -h: smallest first, so the largest are the last lines, next to the prompt. */
+#define PS_FOLDERS                                                                                                \
+    "Get-ChildItem -Directory -Force | ForEach-Object { [pscustomobject]@{ Pasta = $_.Name; MB = [math]::Round(" \
+    "(Get-ChildItem $_.FullName -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object Length -Sum)" \
+    ".Sum / 1MB, 1) } } | Sort-Object MB"
+#define GNU_FOLDERS "du -h --max-depth=1 . | sort -h"
+#define PS_VERSION "Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version, OSArchitecture"
 
 static const Entry ENTRIES[] = {
-    /* The specific topics first: "os maiores arquivos do disco" is about files. */
-    {"os 10 maiores arquivos desta pasta e das subpastas (tamanho em KB no bash)",
+    /* The specific topics first: "os maiores arquivos do disco" is about files, and
+     * "quais pastas ocupam mais espaço no disco" about folders. */
+    {RECIPE_LARGEST_FILES, "os 10 maiores arquivos desta pasta e das subpastas (tamanho em KB no bash)",
      {WORDS("arquivo", "arquivos"), WORDS("maior", "maiores", "grande", "grandes", "pesado", "pesados")},
      {PS_LARGEST, PS_LARGEST, NULL, SH_LARGEST, SH_LARGEST, SH_LARGEST}},
-    {"o tamanho desta pasta",
+    {RECIPE_FOLDERS, "o tamanho de cada pasta aqui, da menor para a maior",
+     {WORDS("pastas", "subpastas", "diretorios", "subdiretorios", "cada pasta", "por pasta"),
+      WORDS("tamanho", "tamanhos", "ocupa", "ocupam", "espaco", "pesa", "pesam", "grande", "grandes", "maior", "maiores")},
+     {PS_FOLDERS, PS_FOLDERS, NULL, GNU_FOLDERS, "du -h -d 1 . | sort -h", GNU_FOLDERS}},
+    {RECIPE_FOLDER, "o tamanho desta pasta",
      {WORDS("pasta", "diretorio"), WORDS("tamanho", "ocupa", "espaco", "pesa", "grande")},
      {PS_FOLDER, PS_FOLDER, NULL, "du -sh .", "du -sh .", "du -sh ."}},
-    {"os 10 processos que mais usam memória",
+    {RECIPE_PROCESS_MEMORY, "os 10 processos que mais usam memória",
      {WORDS("processo", "processos", "programa", "programas", "aplicativo", "aplicativos"), WORDS("memoria", "ram")},
      {PS_PROCESSES("WorkingSet64"), PS_PROCESSES("WorkingSet64"), NULL, "ps aux --sort=-%mem | head -n 11",
       "ps aux -m | head -n 11", NULL}},
-    {"os 10 processos que mais usam CPU",
+    {RECIPE_PROCESS_CPU, "os 10 processos que mais usam CPU (no PowerShell, o tempo de CPU acumulado desde que cada um começou)",
      {WORDS("processo", "processos"), NULL},
      {PS_PROCESSES("CPU"), PS_PROCESSES("CPU"), "tasklist", "ps aux --sort=-%cpu | head -n 11", "ps aux -r | head -n 11",
       NULL}},
-    {"a memória RAM total e livre",
+    {RECIPE_MEMORY, "a memória RAM total e livre",
      {WORDS("memoria", "ram"), NULL},
      {PS_MEMORY, NULL, NULL, "free -h", "top -l 1 -s 0 | grep PhysMem", NULL}},
-    {"o espaço em disco (total, usado e livre)",
+    {RECIPE_DISK, "o espaço em disco (total, usado e livre)",
      {WORDS("disco", "discos", "hd", "ssd", "armazenamento", "particao", "particoes"), NULL},
      {PS_DISK, PS_DISK, NULL, "df -h", "df -h", "df -h"}},
-    {"o espaço em disco (total, usado e livre)",
+    {RECIPE_DISK, "o espaço em disco (total, usado e livre)",
      {WORDS("espaco"), WORDS("livre", "disponivel", "sobrando", "ocupado", "usado")},
      {PS_DISK, PS_DISK, NULL, "df -h", "df -h", "df -h"}},
-    {"os endereços IP desta máquina",
+    {RECIPE_IP, "os endereços IP desta máquina",
      {WORDS("ip", "ips"), NULL},
      {"Get-NetIPAddress -AddressFamily IPv4 | Select-Object InterfaceAlias, IPAddress, PrefixLength", NULL, "ipconfig",
       "ip -brief address", "ifconfig | grep \"inet \"", "ipconfig"}},
-    {"a versão do sistema operacional",
+    /* Before the system's version: "a versão do kernel do Linux" is the kernel's. Windows's
+     * kernel version is the system's build; Git Bash's uname is MSYS's, not Windows's. */
+    {RECIPE_KERNEL, "a versão do kernel",
+     {WORDS("kernel"), WORDS("versao", "versoes", "release")}, /* not "os drivers do kernel" */
+     {"Get-CimInstance Win32_OperatingSystem | Select-Object Version, BuildNumber", "uname -r", "ver", "uname -r",
+      "uname -r", NULL}},
+    {RECIPE_OS_VERSION, "a versão do sistema operacional",
      {WORDS("versao"), WORDS("windows", "sistema", "linux", "macos")},
-     {"Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version, OSArchitecture", "$PSVersionTable.OS",
-      "ver", "cat /etc/os-release", "sw_vers", NULL}},
+     {PS_VERSION, "$PSVersionTable.OS", "ver", "cat /etc/os-release", "sw_vers", NULL}},
 };
 
 /* Asking for something to be shown or for a command. */
@@ -105,6 +124,13 @@ static int target(ShellKind shell, RecipeOS os) {
     case SHELL_CMD: return CMD;
     default: return os == RECIPE_WINDOWS ? SH_WINDOWS : os == RECIPE_MACOS ? SH_MACOS : SH_LINUX;
     }
+}
+
+const char *recipe_command(RecipeTopic topic, ShellKind shell, RecipeOS os) {
+    size_t i;
+    for (i = 0; i < sizeof(ENTRIES) / sizeof(ENTRIES[0]); ++i)
+        if (ENTRIES[i].id == topic) return ENTRIES[i].command[target(shell, os)];
+    return NULL;
 }
 
 int recipe_find(const char *message, ShellKind shell, RecipeOS os, Recipe *out) {

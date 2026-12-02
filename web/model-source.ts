@@ -2,8 +2,19 @@
  * enters the cache only after it opened, copied back out of the module's
  * memory, so a bad download or a file the engine refuses is never kept. The
  * cache key carries the model's SHA-256, so a new version is a new entry.
- * Cache and fetch are passed in, so the tests can fake them. */
+ * Cache and fetch are passed in, so the tests can fake them.
+ *
+ * Digest policy for the models of web/models.json:
+ *  - an entry with a url must carry its SHA-256 (64 hex digits); without one
+ *    it is not downloaded nor read from the cache, only opened as a file;
+ *  - downloaded and cached bytes are hashed while they are copied into the
+ *    module's memory (copyModel) and compared with the manifest before the
+ *    engine opens them and before they are cached; a cached copy that does
+ *    not match is deleted;
+ *  - a file the user picks is not compared with the manifest (any .smoe may
+ *    be opened that way); the engine's own checks still apply. */
 import type { ModelEntry } from "./protocol";
+import { Sha256 } from "./sha256";
 
 export const CACHE_NAME = "smolmoe-modelos-v1";
 const CHUNK = 8 << 20;
@@ -25,13 +36,65 @@ export interface Source {
 
 export class SourceError extends Error {}
 
+/* The bytes read do not have the manifest's SHA-256. */
+export class DigestError extends SourceError {}
+
+const DIGEST = /^[0-9a-f]{64}$/;
+
+/* Whether the page may download (and cache) this model: a url and a valid SHA-256. */
+export function canDownload(model: ModelEntry): boolean {
+  return model.url !== "" && DIGEST.test(model.sha256);
+}
+
+/* The digest a catalogued model must have; refuses an entry without one. */
+export function expectedDigest(model: ModelEntry): string {
+  if (!DIGEST.test(model.sha256)) {
+    throw new SourceError(`o catálogo não traz o SHA-256 de ${model.file}: sem ele o modelo não é baixado nem lido do cache; abra o arquivo`);
+  }
+  return model.sha256;
+}
+
+/* Copies a stream of `size` bytes with fill(offset, chunk), hashing each chunk
+ * as it goes when `digest` is given (no second copy of the bytes is kept), and
+ * reports progress. Throws before returning when the size or the digest is not
+ * the expected one, so the caller never opens or caches those bytes. */
+export async function copyModel(stream: ReadableStream<Uint8Array>, size: number,
+  fill: (offset: number, chunk: Uint8Array) => void, progress: (loaded: number) => void, digest?: string): Promise<void> {
+  const reader = stream.getReader();
+  const hash = digest === undefined ? undefined : new Sha256();
+  let offset = 0;
+  let last = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (offset + value.length > size) {
+      await reader.cancel();
+      throw new SourceError("o arquivo é maior que o esperado");
+    }
+    fill(offset, value);
+    hash?.update(value);
+    offset += value.length;
+    if (offset - last >= CHUNK || offset === size) {
+      last = offset;
+      progress(offset);
+    }
+  }
+  if (offset !== size) throw new SourceError("o arquivo veio incompleto");
+  if (hash && digest !== undefined) {
+    const got = hash.hex();
+    if (got !== digest) throw new DigestError(`SHA-256 diferente do catálogo (esperado ${digest.slice(0, 12)}…, veio ${got.slice(0, 12)}…)`);
+  }
+}
+
 export function cacheKey(model: ModelEntry): string {
   return `${model.url}${model.url.includes("?") ? "&" : "?"}sha256=${model.sha256}`;
 }
 
 /* The model's bytes and their count, from the cache when a complete copy is
- * there; a cached copy of the wrong size is dropped. */
+ * there; a cached copy of the wrong size is dropped. The caller checks the
+ * digest while copying (copyModel with expectedDigest). */
 export async function openSource(model: ModelEntry, cache: ModelCache | undefined, fetchUrl: Fetch): Promise<Source> {
+  expectedDigest(model);
   const key = cacheKey(model);
   const hit = await cache?.match(key);
   if (hit?.body) {
@@ -48,6 +111,25 @@ export async function openSource(model: ModelEntry, cache: ModelCache | undefine
     throw new SourceError(`o servidor anunciou ${announced} bytes, e o modelo tem ${model.bytes}`);
   }
   return { stream: response.body, size: model.bytes, cached: false };
+}
+
+/* A catalogued model into memory: from the cache or a download, through
+ * copyModel with the manifest's digest. fill(size) gives where the bytes go
+ * (the module's memory). A cached copy that is short, long or altered is
+ * deleted, and the error is thrown before the caller can open or cache it. */
+export async function loadCatalogued(model: ModelEntry, cache: ModelCache | undefined, fetchUrl: Fetch,
+  fill: (size: number) => (offset: number, chunk: Uint8Array) => void,
+  progress: (phase: "cache" | "download", loaded: number, total: number) => void): Promise<{ size: number; cached: boolean }> {
+  const digest = expectedDigest(model);
+  const source = await openSource(model, cache, fetchUrl);
+  const phase = source.cached ? "cache" : "download";
+  try {
+    await copyModel(source.stream, source.size, fill(source.size), (loaded) => progress(phase, loaded, source.size), digest);
+  } catch (error) {
+    if (source.cached) await forget(model, cache);
+    throw error;
+  }
+  return { size: source.size, cached: source.cached };
 }
 
 /* Keeps an opened model in the cache, read back in pieces from the module's

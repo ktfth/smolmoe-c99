@@ -9,7 +9,8 @@ typedef struct BookTask {
     const char *id;
     const short *phrases;
     const char *powershell; /* example lines, "\n" between them; "" when none */
-    const char *posix;
+    const char *linux_;    /* GNU coreutils/procps, systemd, apt */
+    const char *macos;     /* BSD tools, launchd, diskutil: what ships with macOS */
 } BookTask;
 
 #include "book_data.inc"
@@ -119,7 +120,15 @@ static double score(const BookTask *t, const int *stems, int n) {
 }
 
 static const char *commands(const BookTask *t, BookShell shell) {
-    return shell == BOOK_POWERSHELL ? t->powershell : t->posix;
+    switch (shell) {
+    case BOOK_POWERSHELL: return t->powershell;
+    case BOOK_MACOS: return t->macos;
+    default: return t->linux_;
+    }
+}
+
+const char *book_shell_name(BookShell shell) {
+    return shell == BOOK_POWERSHELL ? "PowerShell" : shell == BOOK_MACOS ? "bash no macOS" : "bash";
 }
 
 int book_find(const char *message, BookShell shell, int found[BOOK_FOUND_MAX]) {
@@ -156,8 +165,8 @@ size_t book_prefix(const int *found, int n, BookShell shell, char *out, size_t c
     size_t len;
     int i, w;
     if (n <= 0 || !cap) return 0;
-    w = snprintf(out, cap, "Comandos reais que costumam resolver isso (%s):\n```%s\n",
-                 shell == BOOK_POWERSHELL ? "PowerShell" : "bash", shell == BOOK_POWERSHELL ? "powershell" : "bash");
+    w = snprintf(out, cap, "Comandos reais que costumam resolver isso (%s):\n```%s\n", book_shell_name(shell),
+                 shell == BOOK_POWERSHELL ? "powershell" : "bash");
     if (w < 0 || (size_t)w >= cap) return 0;
     len = (size_t)w;
     for (i = 0; i < n; ++i) {

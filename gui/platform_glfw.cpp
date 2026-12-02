@@ -120,7 +120,8 @@ int main(int argc, char **argv) {
     platform.set_title = [window](const std::string &title) { glfwSetWindowTitle(window, title.c_str()); };
     ChatView view(session, platform);
     g_view = &view;
-    if (!args.model.empty()) session.open(args.model);
+    if (args.manual) session.open_manual();
+    else if (!args.model.empty()) session.open(args.model);
     else if (desktop_has_bundle()) session.open("");
 
     int frames = kFramesAfterEvent;

@@ -91,7 +91,7 @@ echo "Resuma: ..." | ./qwen-pt-linux-x64                                        
 ```
 
 - **A saída:** o texto vai para o stdout, e uma linha JSON com as estatísticas vai para o stderr.
-- **No pipe,** o `!comando` fica desligado: um arquivo não roda nada.
+- **Sem `--shell-escape`** (o padrão, no pipe e no terminal), o `!comando` e o `/rodar` não executam: um arquivo não roda nada.
 - **Para repetir execuções:** `--now AAAA-MM-DDTHH:MM` fixa a hora das ferramentas, e `--temperature 0` (o padrão)
   dá sempre a mesma resposta.
 
@@ -195,7 +195,7 @@ no navegador, use a página (caminho 5).
 | Chat no terminal (Release) | sim | sim | sim | sim | sim |
 | Janela | Release | `make gui` (CI) | `make gui` (não testado) | `make gui` (CI) | não |
 | Navegador local | testado no Chrome | não testado | não testado | não testado | não |
-| `!comando` no chat | sim | sim | sim | sim | sim |
+| `!comando` no chat (com `--shell-escape`) | sim | sim | sim | sim | sim |
 
 - **Release:** o arquivo vem pronto.
 - **`make gui` (CI):** o CI compila a janela a cada mudança, mas ela ainda não foi aberta à mão nesse sistema.

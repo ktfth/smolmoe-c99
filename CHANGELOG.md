@@ -3,6 +3,10 @@
 ## Não lançado
 
 ### Adicionado
+- **Modo Manual, sem modelo (`src/manual.c`):** responde a cinco consultas de leitura com um comando fixo, uma explicação curta e a fonte, para o sistema citado na pergunta (macOS, Linux, Windows) ou o da máquina. As consultas são versão do kernel, versão do sistema, espaço livre, tamanho das pastas e processos por CPU ou memória.
+  - **Entradas:** `smolmoe --manual` (com `--prompt` para uma pergunta só), `/manual PERGUNTA` no chat comum, e o botão **Modo Manual (sem modelo)** ou `--manual` na janela.
+  - **Sem adivinhar:** pergunta de volta quando há duas leituras, recusa pedidos de mudança e diz o escopo para o resto. Nunca executa nada.
+  - **Medição:** no M1 Pro, 3 a 5 ms por pergunta, contra 3 a 15 s do Qwen 0.5B, que deu o comando certo em 0 de 8 sem o livro e em 3 de 8 com ele.
 - **Atalho do Qwen2.5-1.5B:** `make chat qwen-1.5b`, `make run-gui MODEL=qwen-1.5b`, `make qwen-1.5b` e
   `make qwen-1.5b-gui` (em `dist/`), o apelido `qwen-1.5b` no programa e na janela, e `make qwen-1.5b-weights`
   (3,1 GB de download). Era o 2º no eval de manutenção e só rodava com os três caminhos à mão.
@@ -78,6 +82,9 @@
   `SM_FUZZ_ITERS` aumenta as baterias.
 
 ### Corrigido
+- **Receitas do chat:**
+  - "Quais pastas ocupam mais espaço no disco?" ia para `df -h`, porque só a palavra "pasta" no singular contava. Agora recebe o tamanho de cada pasta da pasta atual (`du ... | sort -h`, ou a linha da tarefa `pasta-grande` no PowerShell).
+  - "Qual a versão do kernel do Linux?" recebia `cat /etc/os-release`. Agora recebe `uname -r`, ou a versão e o build no PowerShell. "Drivers do kernel" continua indo para o modelo.
 - Chat: um log colado forçava uma ferramenta antes de o modelo ler. O fuso de um horário ISO (`11:07:48+03:00`)
   contava como conta e forçava `calcular`, e uma data `10/11/2026` do Event Log forçava `dias_ate`. Texto colado
   (o que o chat reconhece como colagem, ou uma mensagem com mais de uma linha) não força mais ferramenta. O modelo

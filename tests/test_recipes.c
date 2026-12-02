@@ -80,6 +80,20 @@ static void test_topics(void) {
     expect("qual a versão do windows?", ps, win, "Get-CimInstance Win32_OperatingSystem | Select-Object Caption");
     expect("qual a versão do windows?", SHELL_CMD, win, "ver");
     expect("qual a versão do sistema?", SHELL_POSIX, RECIPE_MACOS, "sw_vers");
+    /* A folder question in the plural went to df -h, and the kernel's version to os-release. */
+    expect("quais pastas ocupam mais espaço no disco?", SHELL_POSIX, RECIPE_LINUX, "du -h --max-depth=1 . | sort -h");
+    expect("quais pastas ocupam mais espaço no disco?", SHELL_POSIX, RECIPE_MACOS, "du -h -d 1 . | sort -h");
+    expect("quais pastas ocupam mais espaço?", ps, win, "Get-ChildItem -Directory -Force");
+    expect("qual a versão do kernel do Linux?", SHELL_POSIX, RECIPE_LINUX, "uname -r");
+    expect("qual a versão do kernel?", SHELL_POSIX, RECIPE_MACOS, "uname -r");
+    expect("qual a versão do kernel?", ps, win, "Get-CimInstance Win32_OperatingSystem | Select-Object Version");
+    expect_model("qual a versão do kernel?", SHELL_POSIX, RECIPE_WINDOWS); /* Git Bash's uname is MSYS's */
+    expect_model("quais drivers do kernel estão carregados?", SHELL_POSIX, RECIPE_LINUX);
+    CHECK(recipe_command(RECIPE_FOLDERS, ps, win) && strstr(recipe_command(RECIPE_FOLDERS, ps, win), "| Sort-Object MB") &&
+              !strstr(recipe_command(RECIPE_FOLDERS, ps, win), "-Descending"),
+          "folders order: %s", recipe_command(RECIPE_FOLDERS, ps, win));
+    CHECK(recipe_command(RECIPE_KERNEL, SHELL_CMD, win) && !strcmp(recipe_command(RECIPE_KERNEL, SHELL_CMD, win), "ver"),
+          "cmd kernel");
 }
 
 /* Concepts, advice and unrelated questions stay with the model. */
