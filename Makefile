@@ -42,7 +42,7 @@ CFLAGS  ?=
 LDFLAGS ?=
 BUILD   ?= build
 
-SOURCES := util platform process threadpool kernels kernels_x86 kernels_neon vecmath config tokenizer tokenizer_qwen modelfile container bundle model sampler output textfold calendar calc tools shell cmdcheck cmdcheck_sh book recipes sha256 prefixcache papel regex engine chat main
+SOURCES := util platform process threadpool kernels kernels_x86 kernels_neon vecmath config tokenizer tokenizer_qwen modelfile container bundle model sampler output textfold calendar calc tools shell cmdcheck cmdcheck_sh book recipes manual sha256 prefixcache papel regex engine chat main
 LIB     := $(filter-out main,$(SOURCES))
 
 ifeq ($(OS),Windows_NT)
@@ -70,6 +70,8 @@ TEST_TOK   := $(BUILD)/test-tokenizer$(EXE)
 TEST_CALC  := $(BUILD)/test-calc$(EXE)
 TEST_SHELL := $(BUILD)/test-shell$(EXE)
 TEST_RECIPES := $(BUILD)/test-recipes$(EXE)
+TEST_MANUAL := $(BUILD)/test-manual$(EXE)
+TEST_GUI_SESSION := $(BUILD)/test-gui-session$(EXE)
 TEST_CMDCHECK := $(BUILD)/test-cmdcheck$(EXE)
 TEST_BOOK  := $(BUILD)/test-book$(EXE)
 TEST_DESKTOP := $(BUILD)/test-desktop$(EXE)
@@ -148,6 +150,9 @@ $(TEST_SHELL): $(BUILD)/tests/test_shell.o $(OBJ_LIB)
 $(TEST_RECIPES): $(BUILD)/tests/test_recipes.o $(OBJ_LIB)
 	$(CC) $(OPT) $(PLATFORM) $(LDFLAGS) $^ -o $@ $(LDLIBS)
 
+$(TEST_MANUAL): $(BUILD)/tests/test_manual.o $(OBJ_LIB)
+	$(CC) $(OPT) $(PLATFORM) $(LDFLAGS) $^ -o $@ $(LDLIBS)
+
 $(TEST_CMDCHECK): $(BUILD)/tests/test_cmdcheck.o $(OBJ_LIB)
 	$(CC) $(OPT) $(PLATFORM) $(LDFLAGS) $^ -o $@ $(LDLIBS)
 
@@ -177,13 +182,15 @@ $(Q8PACK): tools/q8pack.c
 	@mkdir -p $(dir $@)
 	$(CC) $(OPT) -std=c99 -Wall -Wextra -Werror $(FPFLAGS) $< -o $@ -lm
 
-test-unit: $(TEST_KERN) $(TEST_TOOLS) $(TEST_TOK) $(TEST_CALC) $(TEST_SHELL) $(TEST_RECIPES) $(TEST_CMDCHECK) $(TEST_BOOK) $(TEST_DESKTOP) $(TEST_ERR)
+test-unit: $(TEST_KERN) $(TEST_TOOLS) $(TEST_TOK) $(TEST_CALC) $(TEST_SHELL) $(TEST_RECIPES) $(TEST_MANUAL) $(TEST_GUI_SESSION) $(TEST_CMDCHECK) $(TEST_BOOK) $(TEST_DESKTOP) $(TEST_ERR)
 	$(TEST_KERN)
 	$(TEST_TOOLS)
 	$(TEST_TOK)
 	$(TEST_CALC)
 	$(TEST_SHELL)
 	$(TEST_RECIPES)
+	$(TEST_MANUAL)
+	$(TEST_GUI_SESSION)
 	$(TEST_CMDCHECK)
 	$(TEST_BOOK)
 	$(TEST_DESKTOP)
@@ -513,6 +520,13 @@ $(APK_SMOE): $(BUNDLE) $(APK_SRC) $(QWEN)/tokenizer.qbp
 apk: $(APK_SMOE)
 	$(MAKE) -f android/android.mk LIB="$(LIB)" BUNDLE_MODEL=$(APK_SMOE) MODEL_NAME=$(APK_NAME) DIST=$(DIST) APK_ABI=$(or $(APK_ABI),arm64-v8a) apk
 
+# The window's session and command line without a window (no Dear ImGui, no GLFW): the Manual mode.
+$(BUILD)/tests/test_gui_session.o: tests/test_gui_session.cpp
+	@mkdir -p $(dir $@)
+	$(CXX) $(GUI_FLAGS) -Igui -c $< -o $@
+$(TEST_GUI_SESSION): $(BUILD)/tests/test_gui_session.o $(BUILD)/gui/session.o $(BUILD)/gui/args.o $(BUILD)/obj/desktop.o $(OBJ_LIB)
+	$(CXX) $(OPT) $(PLATFORM) $(LDFLAGS) $^ -o $@ $(LDLIBS)
+
 bench: $(BIN)
 	bun scripts/bench.ts
 
@@ -564,5 +578,5 @@ clean:
 	rm -rf build dist tools/q8pack tools/q8pack.exe
 
 -include $(OBJ:.o=.d) $(OBJ_SCALAR:.o=.d) $(BUILD)/tests/test_kernels.d $(BUILD)/tests/test_tokenizer.d $(BUILD)/tests/test_calc.d \
-	$(BUILD)/tests/test_desktop.d $(BUILD)/obj/desktop.d $(GUI_OBJ:.o=.d) \
+	$(BUILD)/tests/test_desktop.d $(BUILD)/tests/test_gui_session.d $(BUILD)/obj/desktop.d $(GUI_OBJ:.o=.d) \
 	$(BUILD)/obj/quantize_main.d $(BUILD)/obj/bundle_main.d $(BUILD)/obj/inventory_main.d $(OBJ_INV:.o=.d) $(BUILD)/tests/test_inventory.d $(WASI_OBJ:.o=.d) $(WASI_MT_OBJ:.o=.d) $(WASI)/mt/web.d $(WASI)/tests/test_kernels.d

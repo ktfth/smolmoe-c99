@@ -67,11 +67,21 @@ dá para escolher outro.
 
 O `!comando` do terminal não existe na janela.
 
+**Modo Manual (sem modelo):** o botão **Modo Manual (sem modelo)** na primeira tela, ou `smolmoe-gui --manual`, abre uma conversa que responde na hora, sem pesos.
+
+- Responde a cinco consultas de leitura: versão do kernel, versão do sistema, espaço livre, tamanho das pastas, processos por CPU ou memória.
+- Cada resposta é um comando fixo, com explicação e fonte. Nada é executado.
+- O mesmo roteador do terminal (`src/manual.c`) decide: pede esclarecimento quando a pergunta cabe em duas respostas, recusa pedidos de mudança e diz o escopo para o resto (README, "Modo Manual").
+- **Nova conversa** limpa a conversa, e **Sair do Manual** volta à primeira tela para abrir um modelo.
+
 ### Opções
 
 ```sh
 smolmoe-gui [MODELO.smoe] [--context N] [--threads N]
+smolmoe-gui --manual
 ```
+
+- `--manual`: abre no modo Manual, sem modelo (recusa um arquivo de modelo junto).
 
 - `--context N`: posições do cache KV. O padrão é 4096 (o terminal usa 2048), limitado ao máximo do modelo.
 - `--threads N`: threads de cálculo. O padrão são os núcleos físicos.
@@ -144,6 +154,10 @@ No Windows, esses comandos funcionam no PowerShell e no cmd também ([CAMINHOS.m
   - o arquivo recusado e o arquivo corrompido.
 
 ## Limites atuais
+
+- **Modo Manual:**
+  - Seu teste automático cobre a sessão e a linha de comando sem janela (`tests/test_gui_session.cpp`).
+  - O desenho foi conferido à mão num `.app` ARM64 no macOS: a pergunta "versão do kernel no linux", digitada no teclado, mostrou `uname -r`, a explicação e a fonte. No Windows e no Linux, não foi aberto à mão.
 
 - **Linux e macOS:** compilados no CI, mas ainda não abertos à mão, e fora do Release, porque dependem da GLFW do
   sistema.

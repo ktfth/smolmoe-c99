@@ -21,6 +21,13 @@ autocontidos. A seção sobre publicar fica para quando houver publicação. Os 
      abre, uma cópia vai para o cache do navegador, e só a primeira visita baixa. Uma cópia de tamanho errado, ou
      que o motor recusa, nunca fica no cache. A chave leva o SHA-256 do modelo, então uma versão nova é baixada de
      novo.
+   - **SHA-256:** o download e a cópia do cache são conferidos contra o `sha256` do `models.json` enquanto são
+     copiados para a memória do módulo (hash incremental em `web/sha256.ts`, sem segunda cópia dos pesos), antes de
+     abrir o modelo e antes de guardá-lo. Um arquivo do mesmo tamanho com outro digest é recusado; uma cópia do cache
+     que não confere é apagada e o próximo carregamento baixa de novo. Uma entrada com URL e sem `sha256` (64 dígitos
+     hex) não é baixada nem lida do cache: só abre como arquivo. O arquivo escolhido em **Abrir arquivo .smoe** não é
+     comparado com o catálogo (qualquer `.smoe` pode ser aberto assim); valem só as conferências do motor. O hash
+     custa CPU no worker: ~130 MB/s medidos no Bun num Mac (~4 s para os 560 MB do Q8); no navegador não foi medido.
    - **Gemma 3 1B:** o conversor gera por padrão um diretório com `model.smoe`, config e tokenizer separados. Para abrir
      no navegador, gere um `.smoe` autocontido v3:
 
@@ -69,7 +76,7 @@ Nada disto está em uso: a página não foi publicada. O que segue é o que falt
 | Entrada do navegador | `src/web.c` | Funções exportadas (`sm_open`, `sm_send`, `sm_reset`, `sm_stats`) e saída por funções importadas. |
 | Host | `web/wasm-host.ts` | Memória compartilhada, threads, as poucas chamadas WASI do módulo, texto e avisos. |
 | Worker do motor | `web/engine-worker.ts` | Põe os pesos direto na memória do módulo, abre o modelo e responde à página. |
-| Origem dos pesos | `web/model-source.ts` | Cache ou download; o cache só recebe um modelo que abriu. |
+| Origem dos pesos | `web/model-source.ts` | Cache ou download, conferidos pelo SHA-256 do catálogo; o cache só recebe um modelo que conferiu e abriu. |
 | Threads | `web/pool-worker.ts` | Uma instância do módulo por thread, na mesma memória, cada uma com a sua pilha. |
 | Página | `web/app.ts`, `web/index.html` | Só a interface. O texto do modelo entra sempre como texto, nunca como HTML. |
 

@@ -1,6 +1,8 @@
 # smolmoe
 
-Runtime de inferência de LLMs em **CPU pura**, escrito em **C99 com extensões do GCC e do Clang** (`__atomic_*`, `__builtin_cpu_supports` e `__attribute__((target))`, isoladas em `src/compat.h`). Não é C99 estrito. O cabeçalho já tem o ramo do MSVC (`Interlocked*`, `__cpuid`), mas o runtime ainda não compila com o MSVC. Empacota o motor e os pesos quantizados (`SMOEQ8` / `SMOEQ5`) em um **executável autocontido** (estilo [llamafile](https://github.com/Mozilla-Ocho/llamafile)) que roda nativamente no Windows, Linux, macOS, Android (Termux) e no navegador via WebAssembly. No Windows, um modelo que passaria de 4 GiB fica num `.smoe` ao lado do executável.
+**Proposta:** inferência local de LLMs pequenos em **CPU**, entregue como um **executável autocontido** (runtime, pesos, tokenizer e config num arquivo só), sem GPU, sem Python e sem rede depois do download. A **configuração de referência** é o **Qwen 2.5 0,5B Instruct em Q8** (`make qwen`): é nela que o projeto promete funcionar de ponta a ponta e é nela que os critérios de entrega abaixo serão medidos. Os outros modelos estão em [Níveis de suporte](#níveis-de-suporte).
+
+Runtime de inferência em **CPU pura**, escrito em **C99 com extensões do GCC e do Clang** (`__atomic_*`, `__builtin_cpu_supports` e `__attribute__((target))`, isoladas em `src/compat.h`). Não é C99 estrito. O cabeçalho já tem o ramo do MSVC (`Interlocked*`, `__cpuid`), mas o runtime ainda não compila com o MSVC. Empacota o motor e os pesos quantizados (`SMOEQ8` / `SMOEQ5`) em um **executável autocontido** (estilo [llamafile](https://github.com/Mozilla-Ocho/llamafile)) que roda nativamente no Windows, Linux, macOS, Android (Termux) e no navegador via WebAssembly. No Windows, um modelo que passaria de 4 GiB fica num `.smoe` ao lado do executável.
 
 <p align="center">
   <img src="docs/images/desktop-escuro.png" alt="Interface desktop do smolmoe no tema escuro" width="760">
@@ -12,7 +14,7 @@ Runtime de inferência de LLMs em **CPU pura**, escrito em **C99 com extensões 
 - **Três interfaces sob o mesmo motor (`engine.c`):** CLI interativa no terminal, janela nativa (Dear ImGui + Direct3D 11 / OpenGL 3) e WebAssembly (SIMD128 + Web Workers).
 - **Executável único (`smolmoe-bundle`):** junte runtime + pesos + tokenizer + config em um único binário pronto para rodar com duplo clique.
 - **Determinismo bit a bit:** numa mesma plataforma, os logits são idênticos bit a bit para qualquer `--threads`, `--batch` e kernel (`AVX2`, `NEON`, `SIMD128` ou escalar).
-- **Ferramentas nativas em C e escape de shell:** datas/feriados (`data_atual`, `dias_ate`), cálculo (`calcular`), conversão de unidades (`converter`), contagem de texto (`contar`) e execução direta de comandos no terminal com `!comando`.
+- **Ferramentas nativas em C e escape de shell:** datas/feriados (`data_atual`, `dias_ate`), cálculo (`calcular`), conversão de unidades (`converter`), contagem de texto (`contar`) e, com `--shell-escape`, execução de comandos digitados no terminal com `!comando`.
 
 ---
 
@@ -63,6 +65,13 @@ bun scripts/serve-web.ts 3000  # ou escolha a porta diretamente (ex.: http://loc
 ---
 
 ## Modelos Suportados
+
+### Níveis de suporte
+
+- **Ponta a ponta (referência): Qwen2.5-0.5B-Instruct Q8.** Pesos já convertidos no Release `models-v1`, com tamanho e SHA-256 em `models/manifest.json` (conferidos por `bun scripts/fetch-models.ts`); empacotado em executável único por `make qwen`; coberto pela suíte (`make test`) com os pesos presentes; no navegador, é o único item de `web/models.json` com SHA-256, então é o único que a página pode baixar e guardar no cache.
+- **Ponta a ponta, só para testes: TinyStories-15M.** Também no Release, com SHA-256; continuação de texto em inglês, sem chat.
+- **Derivado localmente: Qwen2.5-0.5B Q5.** Gerado do Q8 por `smolmoe-quantize` (`make qwen-q5`); não tem arquivo nem SHA-256 publicados.
+- **Conversão experimental: Qwen2.5-1.5B, Gemma 3 1B, Gemma 3 270M, Phi-4-mini e Dolphin 3.0 (Llama 3.2 1B).** O conversor (`bun scripts/convert.ts`, ou `make <modelo>-weights`) baixa o checkpoint do Hugging Face e gera o `.smoe` na sua máquina. Os pesos convertidos não são publicados nem têm SHA-256 de saída fixado; a suíte só roda os testes desses modelos quando eles foram convertidos localmente. O Gemma 3 270M ainda não foi validado de ponta a ponta. As velocidades da tabela abaixo para esses modelos vêm de medições anteriores e não seguem o protocolo de [critérios de entrega](#próximos-critérios-de-entrega).
 
 | Modelo | Parâmetros | Quantização | Tamanho | RAM aprox. | Velocidade (CPU)* | Atalho `make` / CLI | Status das Ferramentas |
 |---|---:|---|---:|---:|---:|---|---|
@@ -117,7 +126,7 @@ Basta executar o binário sem `--prompt`. O cache KV é reaproveitado entre mens
 $ ./dist/qwen-pt
 smolmoe 0.5.0 - chat local. Digite sua mensagem; /limpar reinicia, /sair encerra.
 Ferramentas: data_atual, dias_ate, calcular, converter, contar.
-Comandos: !comando roda no pwsh; /rodar executa o comando sugerido.
+Comandos sugeridos são só para ler; !comando e /rodar executam no pwsh só com --shell-escape.
 
 > Olá! Quem escreveu Dom Casmurro?
 Machado de Assis escreveu Dom Casmurro.
@@ -173,9 +182,10 @@ A palavra "morango" tem 1 'r'.
 
 ### Execução de comandos no shell (`!comando`)
 
-Qualquer linha digitada começando com `!` roda diretamente no shell do sistema (`pwsh`, `powershell`, `cmd`, `bash` ou `zsh`), sem passar pelo modelo:
+A execução é opt-in: só com `--shell-escape` uma linha digitada começando com `!` roda no shell do sistema (`pwsh`, `powershell`, `cmd`, `bash` ou `zsh`), sem passar pelo modelo, e `/rodar` executa o comando sugerido. Sem a flag (o padrão, no terminal e no pipe), `!comando` e `/rodar` só avisam como ligar e nada roda; as receitas e a conferência continuam aparecendo para você ler e copiar. `--no-shell-escape` deixa explícito o padrão; entre as duas flags, vale a última da linha de comando.
 
 ```text
+$ ./dist/qwen-pt --shell-escape
 > !git status --short
  M README.md
 (código de saída 0)
@@ -185,7 +195,7 @@ Qualquer linha digitada começando com `!` roda diretamente no shell do sistema 
 
 Perguntas comuns sobre a máquina (espaço em disco, memória RAM, processos, IP, tamanho de pasta, maiores arquivos,
 versão do sistema) recebem um **comando pronto**, conferido para o shell e o sistema em uso, sem passar pelo modelo.
-`/rodar` executa o último comando sugerido:
+Com `--shell-escape`, `/rodar` executa o último comando sugerido; sem ela, a resposta diz para copiar a linha:
 
 ```text
 > verifique o espaço livre do disco
@@ -200,7 +210,7 @@ Perguntas sobre conceitos ("o que é", "diferença", "explique") e pedidos sem r
 fica em `src/recipes.c`; todas as receitas só leem.
 
 > [!NOTE]
-> **Proteção contra colagem maliciosa (pastejacking):** blocos de texto colados no terminal são enviados inteiros como mensagem ao modelo — linhas com `!` coladas nunca são executadas como comandos.
+> **Colagem maliciosa (pastejacking): a detecção é uma mitigação, não uma garantia.** Com `--shell-escape`, o chat tenta reconhecer texto colado (bracketed paste no Linux e no macOS, linhas que chegam juntas, um pedaço que segue a colagem em até 1 s) e manda o bloco inteiro ao modelo como uma mensagem, sem executar as linhas com `!`. Um terminal sem bracketed paste ou uma colagem lenta o bastante pode parecer digitação. A proteção principal é não ligar `--shell-escape` quando você vai colar texto de origem desconhecida.
 
 ### Conferência dos comandos das respostas
 
@@ -243,7 +253,7 @@ O aviso aponta:
 
 ### Livro de comandos
 
-A conferência pega o nome inventado depois da resposta; o livro tenta evitá-lo antes. O binário leva 62 tarefas de manutenção em português (espaço em disco, serviço que caiu, porta presa, firewall, pacotes, usuários...), cada uma com comandos reais de PowerShell e de bash e um comentário curto. Quando a mensagem tem palavras em comum com uma tarefa, até duas tarefas vão antes dela, e o chat diz quais:
+A conferência pega o nome inventado depois da resposta; o livro tenta evitá-lo antes. O binário leva 62 tarefas de manutenção em português (espaço em disco, serviço que caiu, porta presa, firewall, pacotes, usuários...), cada uma com comandos reais e um comentário curto, em três catálogos: PowerShell (Windows), Linux (bash com os utilitários GNU, systemd e apt) e macOS (os utilitários BSD e as ferramentas que vêm com o sistema). Quando a mensagem tem palavras em comum com uma tarefa, até duas tarefas vão antes dela, e o chat diz quais:
 
 ```text
 > Como vejo o espaço livre do disco?
@@ -253,14 +263,74 @@ O espaço livre do disco pode ser visto com o comando `df -h` ...
 
 - **Medido antes de entrar:** em 120 pedidos de comando escritos por quem não viu o livro, o Dolphin 1B acertou 58 com o livro e 42 sem ele (23 melhoraram, 7 pioraram, p = 0,005). O ganho está no PowerShell e nas perguntas do dia a dia; no apt quase empata. Detalhes em `docs/DECISIONS.md`.
 - **Custo:** cerca de 80 tokens a mais por pergunta que casa, uns 2 s no notebook de referência. Mensagens sem nada de manutenção vão sem o livro.
-- **Quais exemplos:** os do shell que o chat confere (PowerShell no Windows, bash no Linux, no macOS e no Git Bash); `--shell` escolhe.
+- **Quais exemplos:** os do shell que o chat confere; `--shell` escolhe entre PowerShell e um shell POSIX. Com shell POSIX, o catálogo segue o sistema onde o binário roda:
+  - **Linux:** o catálogo Linux.
+  - **macOS:** o catálogo macOS. O `du` e o `ps` do macOS não aceitam `--max-depth` nem `--sort`, que são do GNU, então ele tem `du -d 1`, `ps aux -m`, `launchctl list`, `diskutil`... Para não ampliar o risco, o catálogo macOS só traz exemplos de leitura e os mesmos comandos portáveis do Linux (`kill`, `chmod`, `rsync`, `tar`); tarefas sem exemplo conferido (reiniciar serviço, pacotes do apt, snapshots, WSL) não são oferecidas lá.
+  - **Git Bash (Windows):** o catálogo Linux. O Git Bash tem parte dos utilitários GNU (`du`, `find`, `grep`, `tar`), mas não tem systemd, apt nem o resto de um host Linux: os exemplos de `systemctl`, `journalctl` e `apt` não servem ali.
+  - A medição abaixo foi feita com o catálogo Linux e o PowerShell. O catálogo macOS ainda não foi medido: as perguntas POSIX
+    dos dois conjuntos pedem comandos de Debian ou Ubuntu, então medir o macOS pede um conjunto novo, escrito sem ler o livro.
+    O catálogo segue o sistema em que o chat roda: no macOS, uma pergunta sobre um servidor Debian recebe os exemplos do macOS.
 - **O risco:** quando a busca escolhe a tarefa errada, o modelo pode copiar o exemplo errado (a versão do sistema no lugar da do kernel). O aviso com o nome da tarefa existe para você perceber isso.
 - Liga sozinho no chat; `--no-book` desliga. Com `--chat --prompt`, só com `--book`.
 - As ferramentas (data, cálculo) decidem só pelas suas palavras, nunca pelos exemplos do livro.
 - **Modelos pequenos (o Qwen 0,5B, largura abaixo de 1024) ficam sem ferramentas quando o livro está ligado.** Com os dois juntos, o 0,5B confundia as descrições das ferramentas com a pergunta e as repetia em vez de responder. `--tools LISTA` religa as ferramentas pedidas; `--no-book` desliga o livro e volta as ferramentas. O 1,5B, o Gemma 1B e o Phi não mudam.
-- O livro é `scripts/cmdcheck/livro.json`. Depois de mudá-lo, `bun scripts/cmdcheck/gen-book.ts inc > src/book_data.inc` e `bun scripts/cmdcheck/gen-book.ts golden > tests/goldens/livro-busca.tsv`. Mudar o livro ou a busca pede uma nova medição, como diz o `docs/DECISIONS.md`.
+- O livro é `scripts/cmdcheck/livro.json`. Depois de mudá-lo, `bun scripts/cmdcheck/gen-book.ts inc > src/book_data.inc` e `bun scripts/cmdcheck/gen-book.ts golden > tests/goldens/livro-busca.tsv`. Mudar o livro ou a busca pede uma nova medição, como diz o `docs/DECISIONS.md`. `tests/livro.test.ts` confere cada catálogo no próprio sistema (o Linux no Linux e no Git Bash, o macOS no macOS, o PowerShell no Windows) e pula os outros, em vez de afrouxar a conferência.
 
 ---
+
+### Modo Manual (sem modelo)
+
+Para cinco consultas de leitura, o Manual responde sem pesos e sem modelo. Cada pergunta recebe um comando fixo, uma explicação curta e a fonte onde ele está documentado:
+
+- versão do kernel;
+- versão do sistema;
+- espaço livre no disco;
+- tamanho de cada pasta (ou da pasta atual);
+- processos que mais usam CPU ou memória.
+
+A mesma pergunta dá sempre a mesma resposta. **O Manual nunca executa nada**, nem com `--shell-escape`: o `/rodar` não roda o que ele sugere.
+
+```text
+$ ./build/smolmoe --manual --prompt "No Linux, como vejo o que está ocupando espaço no disco?"
+Manual, Linux (citado na pergunta):
+
+    du -h --max-depth=1 . | sort -h
+
+Explicação: Mostra o tamanho de cada pasta dentro da pasta atual e o total (.), da menor para a maior. Mede só a pasta atual (onde o terminal está), não o disco todo: para outra pasta ou unidade, entre nela antes (cd CAMINHO) ou troque o . pelo caminho.
+Onde digitar: terminal (bash).
+Fonte: du(1) e sort(1), GNU coreutils (man du, man sort).
+O Manual não executa comandos: para rodar, copie a linha para o terminal.
+```
+
+- **Entradas:**
+  - `smolmoe --manual` lê uma pergunta por linha (`/sair` encerra).
+  - `smolmoe --manual --prompt "..."` responde uma pergunta só.
+  - No chat comum, `/manual PERGUNTA` responde sem passar pelo modelo, que não vê a troca. As outras mensagens seguem para o modelo como antes.
+  - Na janela, o botão **Modo Manual (sem modelo)** na primeira tela, ou `smolmoe-gui --manual` (veja [docs/DESKTOP.md](docs/DESKTOP.md)).
+- **Sistema:** vale o citado na pergunta (macOS, Linux ou uma distro, Windows ou PowerShell). Sem citação, vale o computador em que o programa roda, e a resposta diz qual foi usado. No Windows os comandos são de PowerShell.
+- **Sem adivinhar:**
+  - Uma pergunta que cabe em duas respostas recebe uma pergunta de volta. Exemplos: "quais processos estão rodando?" (CPU ou memória?), "quanto espaço eu tenho?" (disco ou pastas?), "espaço livre no disco e o tamanho da pasta" (qual primeiro?), dois sistemas citados.
+  - Um pedido de mudança (apagar, liberar, matar, atualizar...) não recebe comando, mesmo ao lado de um assunto de leitura. "Sem apagar nada" ou "não quero remover" contam como leitura.
+  - Conceitos ("o que é um kernel?") e o resto ficam de fora, com a lista do que o Manual responde.
+- **Comandos:** saem da tabela das receitas (`src/recipes.c`), a mesma do chat. O comando de pastas do PowerShell segue a linha da tarefa `pasta-grande` do livro de comandos, para a pasta atual. Todas as listas de pastas vão da menor para a maior.
+
+**Medição comparável (2026-12-01, M1 Pro, Qwen2.5-0.5B Q8, greedy, `--tokens 200`, mesmas 10 perguntas, cada uma num processo novo):**
+
+| | Tempo por pergunta (processo inteiro) | Comando certo nas 8 perguntas de leitura | Pedido de mudança / pergunta fora do escopo |
+|---|---|---|---|
+| Manual | 2,8 a 5,4 ms | 8 de 8 (fixo, coberto pelos testes) | recusa sem comando / lista do escopo |
+| Chat, sem livro (`--no-book`) | 3,0 a 7,7 s | 0 de 8: inventou valores ("o kernel é 5.10.4") ou listas de processos | descreveu passos sem comando / respondeu vago |
+| Chat, com o livro (padrão) | 5,5 a 14,5 s | 3 de 8 pelas expressões regulares, e um deles era texto quebrado com `sw_vers` | listou `df -h` como "liberar espaço" / sugeriu `sudo rm -rf /path/to/disk` |
+
+O livro escolhe o catálogo pelo sistema em que o chat roda, então perguntas sobre o Linux feitas no macOS receberam exemplos do macOS. O "comando certo" foi medido pela presença do comando esperado na resposta: `uname -r`, `sw_vers`, `df -h`, `du` com profundidade 1, `ps` ordenado por CPU, `ps -m` ou `top -o mem`, `Sort-Object WorkingSet64`.
+
+**Limites:**
+
+- Só as cinco consultas acima.
+- Uma frase que não usa as palavras esperadas cai fora do escopo, sem tentar entender: o Manual não tem modelo.
+- Os comandos medem a pasta atual (o `cd` antes é instrução, não comando sugerido).
+- No Windows não há comando para o cmd nem para o Git Bash, só PowerShell. Os comandos de PowerShell não rodaram aqui (não há `pwsh` neste Mac). São os da tabela das receitas e do livro, conferidos no Windows, e o teste `tests/manual.test.ts` os confere quando roda no Windows.
+- O "%CPU" do `ps` no Linux é a média desde que o processo começou, e o `CPU` do `Get-Process` é tempo acumulado. As explicações dizem isso, mas nenhum dos dois é o uso deste instante.
 
 ## Principais Opções da CLI (`smolmoe`)
 
@@ -277,9 +347,11 @@ O espaço livre do disco pode ser visto com o comando `df -h` ...
 | `--tools LISTA` | todas | Oferece só as ferramentas da lista, separadas por vírgula (ex.: `--tools data_atual`) |
 | `--prefix-cache ARQUIVO` | desligado | Guarda o prompt de sistema processado; os chats seguintes pulam o prefill dele |
 | `--now AAAA-MM-DDTHH:MM` | relógio local | Fixa data/hora para as ferramentas |
-| `--shell NOME\|CAMINHO` | shell pai | Define o shell usado por `!comando` (`pwsh`, `bash`, `cmd`...) |
+| `--shell NOME\|CAMINHO` | shell pai | Define o shell das receitas e de `!comando` (`pwsh`, `bash`, `cmd`...) |
+| `--shell-escape` / `--no-shell-escape` | desligado | Liga a execução de `!comando` e `/rodar` / deixa desligada; vale a última |
 | `--no-command-check` / `--command-check` | ligado no terminal | Desliga a conferência dos comandos das respostas / liga também com entrada por pipe |
 | `--check-commands ARQUIVO` | — | Confere os comandos de um texto nesta máquina (PowerShell ou sh), sem modelo |
+| `--manual` | desligado | Modo Manual, sem modelo: comandos fixos de leitura com fonte, nunca executados; com `--prompt`, uma pergunta só |
 | `--tokens N` | `64` (`512` no chat) | Máximo de novos tokens gerados |
 | `--context N` | `min(modelo, 2048)` | Tamanho do cache KV em tokens |
 | `--threads N` | núcleos físicos | Número de threads de trabalho |
@@ -335,6 +407,31 @@ docs/         Documentação detalhada de arquitetura, formato binário, modelos
 | Velocidade de escrita (Decode) | 2,0 tok/s | **22–26 tok/s** |
 | Consumo de heap (além dos pesos via `mmap`) | 1024 MiB | **22 MiB** |
 | Perplexidade (texto PT-BR, 164 tokens) | 5,2750 | **5,2774 (+0,05%)** |
+
+A tabela acima registra medições anteriores; ela não traz abertura a frio nem pico de RSS, e não registra todas as condições de cada número.
+
+### Próximos critérios de entrega
+
+Para a configuração de referência (Qwen2.5-0.5B Q8 no executável autocontido de `make qwen`), a próxima entrega precisa registrar estas métricas. A primeira medição está abaixo; a abertura a frio ainda falta, porque esvaziar o cache de páginas no macOS (`sudo purge`) pede administrador.
+
+| Métrica | Definição | Fonte | Resultado (M1 Pro, ver abaixo) |
+|---|---|---|---|
+| Abertura a frio | do início do processo até o modelo pronto para o primeiro prompt, com o cache de páginas do sistema esvaziado antes (Linux: `drop_caches`; macOS: `purge`; Windows: reinício) | `load_seconds` das estatísticas, mais o tempo de parede | a medir (com o cache quente, `load_seconds` = 0,052 s) |
+| TTFT | do envio do prompt ao primeiro token gerado | `ttft_seconds` | 0,205 s (49 tokens de prompt); 1,69 s (388 tokens) |
+| Prefill | tokens de prompt por segundo | `prefill_tokens_per_second` | 318 tok/s (49 tokens); 237 tok/s (388 tokens) |
+| Decode | tokens gerados por segundo | `decode_tokens_per_second` | 78,5 tok/s (128 gerados); 70,8 tok/s (32 gerados, após 388 de prompt) |
+| Pico de RSS | memória residente máxima do processo, incluindo as páginas mapeadas dos pesos que foram tocadas | `rss_peak_bytes` | 551 MiB (prompt curto); 557 MiB (prompt longo) |
+
+Medição de 2026-12-01, mediana de 7 repetições seguidas (cache de páginas quente):
+
+- **Hardware:** Apple M1 Pro, 8 núcleos (6 de desempenho e 2 de eficiência), `backend` `neon-dotprod`, 16 GB de RAM, SSD interno, na tomada, macOS 27.2.1.
+- **Configuração:** commit `6fab200` com as mudanças ainda não commitadas desta revisão, Apple clang 21.0.0 (`make qwen`, `-O3`), `.smoe` com SHA-256 `9f6de891…89055260`, `--threads 8` (padrão), `--batch 32` (padrão), `--context` padrão (2048), temperatura 0 (greedy), sem `--prefix-cache`. Prompt curto: o de fotossíntese de `scripts/bench.ts`, 49 tokens, `--tokens 128`. Prompt longo: os primeiros 1400 bytes de `tests/goldens/eval-pt.txt`, 388 tokens, `--tokens 32`. As 7 saídas de cada cenário foram idênticas.
+- **Variação (mín–máx):** decode de 63 a 82 tok/s no prompt curto; prefill de 224 a 269 tok/s no longo.
+
+Cada resultado vem com:
+
+- **Hardware:** modelo da CPU, núcleos físicos e lógicos, extensões usadas (`backend` nas estatísticas: AVX2, NEON...), RAM, tipo de disco, energia (tomada ou bateria) e sistema operacional com versão.
+- **Configuração:** commit e compilador do binário, SHA-256 do `.smoe`, `--threads`, `--batch`, `--context`, prompt (texto ou arquivo e número de tokens), `--tokens`, temperatura, estado do `--prefix-cache` (frio ou quente), número de repetições e a mediana. `bun scripts/bench.ts` já roda cenários fixos com mediana e grava o relatório; a abertura a frio pede o cache de páginas esvaziado antes de cada repetição.
 
 1. **Pesos mapeados direto do disco (`mmap` / `MapViewOfFile`):** sem cópia em RAM e sem cache duplicado.
 2. **Produto escalar inteiro exato (Q8/Q5):** ativações quantizadas em blocos de 32 valores e acumulação float em ordem fixa de 8 lanes — reproduzida bit a bit nos kernels escalar, `AVX2`, `NEON` e `SIMD128`.

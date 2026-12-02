@@ -12,12 +12,14 @@
 #include "cmdcheck.h"
 #include "config.h"
 #include "kernels.h"
+#include "manual.h"
 #include "model.h"
 #include "modelfile.h"
 #include "output.h"
 #include "platform.h"
 #include "prefixcache.h"
 #include "process.h"
+#include "recipes.h"
 #include "sampler.h"
 #include "threadpool.h"
 #include "tokenizer.h"
@@ -43,10 +45,11 @@ typedef struct Options {
     int scalar, fast, chat, hash_logits, tokenize_only, perplexity, interactive, tokens_given, no_tools, fixed_clock,
         profile;
     int kv_f16;
-    int shell_escape; /* "!comando": 0 on in a terminal, 1 also on piped input, -1 off */
+    int shell_escape; /* "!comando" and "/rodar" run: 1 with --shell-escape; 0 (default) and -1 off; the last flag wins */
     int command_check; /* looking up the reply's commands: 0 on in a terminal, 1 also on piped input, -1 off */
     int book; /* the command book before chat messages: 0 on in the interactive chat, 1 also with --chat, -1 off */
     int memory_given; /* --memory-mib: otherwise the KV cache is added to the default budget */
+    int manual; /* --manual: fixed read-only commands (manual.h), no model */
     ToolClock clock; /* --now */
 } Options;
 
@@ -86,10 +89,10 @@ static void usage(FILE *out) {
           "  --no-tools           chat without the built-in tools (date, days until a date, calc, convert, count)\n"
           "  --tools LIST         only these tools, comma-separated: data_atual,dias_ate,calcular,converter,contar\n"
           "  --now YYYY-MM-DDTHH:MM  fixed local time for the tools (default: the clock)\n"
-          "  --shell NAME|PATH    shell for \"!command\" lines in the chat: pwsh, powershell, cmd, bash, sh...\n"
+          "  --shell NAME|PATH    the chat's shell (recipes, and \"!command\" with --shell-escape): pwsh, cmd, bash, sh...\n"
           "                       (default: the shell that started smolmoe, else the system's)\n"
-          "  --no-shell-escape    \"!command\" lines are plain messages\n"
-          "  --shell-escape       also run them when input is piped (off there by default)\n"
+          "  --shell-escape       let a typed \"!command\" and /rodar run in the shell (off by default)\n"
+          "  --no-shell-escape    never run them (the default; the last of the two flags wins)\n"
           "  --no-command-check   do not look up the reply's commands on this machine (PowerShell or sh)\n"
           "  --command-check      also look them up when input is piped (off there by default)\n"
           "  --no-book            no command book examples before maintenance questions (PowerShell or bash)\n"
@@ -116,6 +119,9 @@ static void usage(FILE *out) {
           "  --token-ids FILE     prompt and generated token IDs, one per line\n"
           "  --perplexity         score the prompt (teacher-forced NLL, perplexity); no generation\n"
           "  --tokenize-only      encode and render the prompt; no weights needed\n"
+          "  --manual             Manual mode, no weights: one fixed read-only command (kernel, system version,\n"
+          "                       free disk space, size of each folder, processes by CPU or memory) per question,\n"
+          "                       with its source; never runs it. With --prompt: one question; otherwise interactive\n"
           "  --check-commands FILE  look up the commands in FILE (a reply) on this machine (--shell: which),\n"
           "                       as the chat does after each reply; no weights needed\n"
           "  --version, --help\n"
@@ -204,11 +210,16 @@ static void parse_args(int argc, char **argv, Options *o) {
         if (!strcmp(opt, "--no-book")) { o->book = -1; continue; }
         if (!strcmp(opt, "--profile")) { o->profile = 1; continue; }
         if (!strcmp(opt, "--kv-f16")) { o->kv_f16 = 1; continue; }
+        if (!strcmp(opt, "--manual")) { o->manual = 1; continue; }
         if (opt[0] != '-' && !o->model) { o->model = opt; continue; }
         if (a + 1 >= argc) die("missing argument for %s", opt);
         parse_value(o, opt, argv[++a]);
     }
     if (o->check_commands) return;
+    if (o->manual) {
+        if (o->model || o->prompt_file) die("--manual needs no model: pass the question with --prompt, or none to type them");
+        return;
+    }
     if (o->prompt && o->prompt_file) { usage(stderr); exit(1); }
     if (!o->prompt && !o->prompt_file) {
         if (o->tokenize_only || o->perplexity) die("--tokenize-only and --perplexity need --prompt or --prompt-file");
@@ -255,16 +266,17 @@ static uint32_t read_prompt(const Options *o, unsigned char *buf, uint32_t cap) 
 }
 
 /* Whose examples the command book gives: those of `chosen` (the shell the chat
- * uses), else of --shell, else of the system's shell (PowerShell on Windows). */
+ * uses), else of --shell, else of the system's shell (PowerShell on Windows).
+ * A POSIX shell gets the macOS list on macOS and the GNU one elsewhere (Linux,
+ * WebAssembly, Git Bash and MSYS2 on Windows). */
 static BookShell book_shell(const Options *o, const Shell *chosen) {
     Shell named;
     if (!chosen && o->shell && shell_classify(o->shell, &named)) chosen = &named;
-    if (chosen) return chosen->kind == SHELL_POSIX ? BOOK_POSIX : BOOK_POWERSHELL;
+    if (chosen && chosen->kind != SHELL_POSIX) return BOOK_POWERSHELL;
 #ifdef _WIN32
-    return BOOK_POWERSHELL;
-#else
-    return BOOK_POSIX;
+    if (!chosen) return BOOK_POWERSHELL;
 #endif
+    return recipe_host_os() == RECIPE_MACOS ? BOOK_MACOS : BOOK_LINUX;
 }
 
 /* --chat --book: the prompt (n bytes of buf, which holds cap + 1) after the
@@ -599,15 +611,17 @@ static void run_prompt(const Run *r) {
     st->ended = now_seconds();
 }
 
-/* "!comando" runs in a terminal; for piped input only with --shell-escape, so a
- * file fed to the chat cannot run anything. An unknown --shell is an error. */
+/* The chat's shell: in a terminal (recipes are written for it), or on piped
+ * input with --shell-escape. Running "!comando" and "/rodar" in it is a
+ * separate opt-in (chat_run_commands), so by default nothing typed runs. An
+ * unknown --shell is an error. */
 static const Shell *chat_shell(const Options *o, int terminal, Shell *shell) {
     char parent[SHELL_PATH_MAX], err[SHELL_PATH_MAX + 128];
-    int on = o->shell_escape > 0 || (!o->shell_escape && terminal);
+    int on = o->shell_escape > 0 || terminal;
     if (!o->shell && !on) return NULL;
     if (!shell_choose(o->shell, parent_executable(parent, sizeof(parent)) ? parent : NULL, shell, err, sizeof(err))) {
         if (o->shell) die("--shell: %s", err);
-        fprintf(stderr, "(comandos com ! desativados: %s)\n", err);
+        if (o->shell_escape > 0) fprintf(stderr, "(comandos com ! desativados: %s)\n", err);
         return NULL;
     }
     return on ? shell : NULL;
@@ -652,6 +666,38 @@ static int check_commands_file(const Options *o) {
     return 0;
 }
 
+#define MANUAL_LINE 1024u
+
+/* --manual: answers each question with manual.h, no model; never runs a command. */
+static int run_manual(const Options *o) {
+    char line[MANUAL_LINE], reply[2048];
+    const ManualOS host = manual_host_os();
+    if (o->prompt) {
+        manual_reply_text(o->prompt, host, reply, sizeof(reply));
+        fputs(reply, stdout);
+        return fflush(stdout) ? 1 : 0;
+    }
+    fprintf(stderr, "smolmoe " SMOLMOE_VERSION " - Manual (sem modelo): comandos fixos de leitura para o %s, ou para o "
+                    "sistema citado na pergunta. Nada é executado. /sair encerra.\n",
+            manual_os_name(host));
+    for (;;) {
+        int cut, len;
+        fputs("\nmanual > ", stderr);
+        fflush(stderr);
+        len = read_line_utf8(line, sizeof(line), &cut);
+        if (len < 0 || !strcmp(line, "/sair") || !strcmp(line, "/exit")) break;
+        if (!len) continue;
+        if (cut) {
+            fputs("Manual: a pergunta é longa demais: faça uma pergunta curta, de uma linha.\n", stdout);
+            continue;
+        }
+        manual_reply_text(line, host, reply, sizeof(reply));
+        fputs(reply, stdout);
+        if (fflush(stdout)) return 1;
+    }
+    return 0;
+}
+
 static void run_chat(const Run *r) {
     Engine engine;
     ChatContext cc;
@@ -679,6 +725,7 @@ static void run_chat(const Run *r) {
     cc.line_cap = r->prompt_cap;
     cc.terminal = stdin_is_terminal();
     cc.shell = chat_shell(r->o, cc.terminal, &shell);
+    cc.run_commands = r->o->shell_escape > 0;
     cc.check_shell = chat_check_shell(r->o, cc.terminal, cc.shell, &check_shell);
     cc.book = r->o->book >= 0;
     cc.book_shell = book_shell(r->o, cc.check_shell ? cc.check_shell : cc.shell);
@@ -743,6 +790,7 @@ int main(int argc, char **argv) {
     platform_init(&argc, &argv);
     parse_args(argc, argv, &o);
     if (o.check_commands) return check_commands_file(&o);
+    if (o.manual) return run_manual(&o);
     check_output_paths(&o);
     if (sizeof(float) != 4 || FLT_RADIX != 2 || FLT_MANT_DIG != 24) die("requires IEEE binary32 floats");
 

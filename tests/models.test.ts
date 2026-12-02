@@ -128,12 +128,14 @@ describe.skipIf(!qwen)("the 0.5B chat with the command book", () => {
    * tool descriptions, repeated (docs/DECISIONS.md, iteration 14): with the book on, it chats without tools. */
   test("turns the tools off and answers a maintenance question with the book's command", () => {
     const r = runWithInput([...modelArgs(qwen!), "--tokens", 120],
-      "Como verificar com o PowerShell quanto tempo o computador esta ligado?\n/sair\n");
+      "Como ver há quanto tempo o computador está ligado?\n/sair\n");
     expect(r.code).toBe(0);
     expect(r.stderr).toContain("(ferramentas desligadas neste modelo pequeno");
     expect(r.stderr).not.toContain("Ferramentas:");
     expect(r.stderr).toContain("(livro de comandos: uptime)");
-    expect(r.stdout.toString()).toContain("LastBootUpTime");
+    /* The book gives the host's catalog (PowerShell, Linux or macOS), so the question names no shell: `uptime`
+     * in bash, LastBootUpTime in PowerShell. */
+    expect(r.stdout.toString().toLowerCase()).toContain("uptime");
     expect(r.stdout.toString()).not.toContain("Data de hoje");
   }, SLOW);
 

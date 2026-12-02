@@ -44,7 +44,7 @@ describe.skipIf(!guiBuilt)("window program", () => {
     expect(version.code).toBe(0);
     expect(version.stdout.toString()).toMatch(/^smolmoe-gui \d+\.\d+\.\d+\n$/);
     const help = run(["--help"], GUI_BINARY).stdout.toString();
-    for (const option of ["--context", "--threads", "MODELO.smoe"]) expect(help).toContain(option);
+    for (const option of ["--context", "--threads", "--manual", "MODELO.smoe"]) expect(help).toContain(option);
   });
 
   test("a bad command line fails on stderr before any window", () => {
@@ -53,6 +53,7 @@ describe.skipIf(!guiBuilt)("window program", () => {
       [["--context"], "missing argument for --context"],
       [["--nada"], "unknown option: --nada"],
       [["a.smoe", "b.smoe"], "only one model file"],
+      [["--manual", "a.smoe"], "--manual needs no model file"],
     ] as const) {
       const result = run(args, GUI_BINARY);
       expect(result.code).toBe(1);

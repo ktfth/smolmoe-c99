@@ -1,7 +1,10 @@
 /**
- * "!comando" in the chat: a line typed on its own runs in the user's shell. A
- * pasted line never runs, piped input runs nothing without --shell-escape, and
- * nothing the model writes is ever a command. Runs the real chat, so it needs
+ * "!comando" in the chat: with --shell-escape, a line typed on its own runs in
+ * the user's shell. Without it (the default) nothing typed runs, in a terminal
+ * or on piped input, while recipes and the command check still show what to
+ * read. A pasted line never runs, and nothing the model writes is ever a
+ * command. The last of --shell-escape and --no-shell-escape wins. Only benign
+ * commands that write a marker file run here. Runs the real chat, so it needs
  * the Qwen weights (skipped without them).
  */
 import { afterAll, describe, expect, test } from "bun:test";
@@ -99,10 +102,19 @@ describe.skipIf(!qwen)("!comando with piped input and --shell-escape", () => {
 
   test("--no-shell-escape keeps \"!\" as text even with --shell-escape before it", () => {
     const dir = folder("off");
-    const r = runWithInput(chatArgs(["--shell-escape", "--no-shell-escape"]), "!echo x > off.txt\n/sair\n", BINARY,
+    const r = runWithInput(chatArgs(["--shell-escape", "--no-shell-escape"]), "!echo x > off.txt\n/rodar\n/sair\n", BINARY,
       dir);
     expect(r.code).toBe(0);
     expect(existsSync(join(dir, "off.txt"))).toBe(false);
+    expect(r.stderr).not.toContain("(rodando:");
+  }, SLOW);
+
+  test("the last flag wins: --shell-escape after --no-shell-escape runs a typed line", () => {
+    const dir = folder("last-wins");
+    const r = runWithInput(chatArgs(["--no-shell-escape", "--shell-escape", "--shell", WINDOWS ? "cmd" : "sh"]),
+      "!echo x > marcador-ultima.txt\n/sair\n", BINARY, dir);
+    expect(r.code).toBe(0);
+    expect(existsSync(join(dir, "marcador-ultima.txt"))).toBe(true);
   }, SLOW);
 
   test("a command cut at the line limit is refused, not run in part", () => {
@@ -134,7 +146,7 @@ const READY = "] > ";
  * "?TEXT" waits for TEXT on the screen. */
 describe.skipIf(!qwen || !WINDOWS)("!comando in a Windows console", () => {
   const session = (steps: readonly string[], dir: string) =>
-    Bun.spawnSync([CONSOLE_INPUT_BINARY, `?${READY}`, ...steps, "--", BINARY, ...chatArgs(["--shell", "cmd"])],
+    Bun.spawnSync([CONSOLE_INPUT_BINARY, `?${READY}`, ...steps, "--", BINARY, ...chatArgs(["--shell-escape", "--shell", "cmd"])],
       { cwd: dir, stdout: "pipe", stderr: "pipe" });
 
   test("a line typed on its own runs", () => {
@@ -162,7 +174,7 @@ describe.skipIf(!qwen || !WINDOWS)("!comando in a Windows console", () => {
     const dir = folder("console-gap");
     const steps = [`?${READY}`, "texto copiado\n", "+300", "!echo x > lacuna.txt\n", "+6000", "/sair\n"];
     const r = Bun.spawnSync([CONSOLE_INPUT_BINARY, ...steps, "--", BINARY,
-      ...chatArgs(["--shell", "cmd", "--tokens", "32"])], { cwd: dir, stdout: "pipe", stderr: "pipe" });
+      ...chatArgs(["--shell-escape", "--shell", "cmd", "--tokens", "32"])], { cwd: dir, stdout: "pipe", stderr: "pipe" });
     expect(r.exitCode).toBe(0);
     expect(existsSync(join(dir, "lacuna.txt"))).toBe(false);
   }, SLOW);
@@ -177,7 +189,7 @@ const prompts = (n: number) =>
   `k=0; until [ "$(grep -cE '^\\[[^]]+\\] > ' transcript.txt 2>/dev/null)" -ge ${n} ] || [ $k -ge 1200 ]; do sleep 0.1; k=$((k+1)); done`;
 describe.skipIf(!qwen || process.platform !== "linux" || !Bun.which("script"))("!comando in a Linux terminal", () => {
   const session = (input: string, dir: string) => {
-    const chat = [BINARY, ...chatArgs(["--shell", "sh", "--tokens", "32"])].map(q).join(" ");
+    const chat = [BINARY, ...chatArgs(["--shell-escape", "--shell", "sh", "--tokens", "32"])].map(q).join(" ");
     return Bun.spawnSync(["sh", "-c", `(${input}) | script -qec ${q(chat)} /dev/null > transcript.txt 2>&1`],
       { cwd: dir, stdout: "pipe", stderr: "pipe" });
   };
@@ -229,5 +241,54 @@ describe.skipIf(!qwen || process.platform !== "linux" || !Bun.which("script"))("
       "printf '/sair\\n'";
     expect(session(input, dir).exitCode).toBe(0);
     expect(existsSync(join(dir, "lacuna.txt"))).toBe(false);
+  }, SLOW);
+});
+
+/* In a terminal, by default: the recipe and the command check still show what
+ * to read, and nothing typed runs. util-linux `script` on Linux, BSD `script`
+ * on macOS. */
+const PTY = process.platform === "linux" ? "linux" : process.platform === "darwin" ? "darwin" : null;
+describe.skipIf(!qwen || PTY === null || !Bun.which("script"))("terminal: execution is opt-in", () => {
+  const session = (flags: readonly string[], input: string, dir: string) => {
+    const argv = [BINARY, ...chatArgs([...flags, "--shell", "sh", "--tokens", "16"])];
+    const wrap = PTY === "linux" ? `script -qec ${q(argv.map(q).join(" "))} /dev/null`
+      : `script -q /dev/null ${argv.map(q).join(" ")}`;
+    const r = Bun.spawnSync(["sh", "-c", `(${input}) | ${wrap} > transcript.txt 2>&1`], { cwd: dir, stdout: "pipe", stderr: "pipe" });
+    return { code: r.exitCode, transcript: readFileSync(join(dir, "transcript.txt"), "utf8") };
+  };
+  /* Each line waits for its prompt and then 1.2 s, past PASTE_FOLLOW_MS: a person typing, not a paste. */
+  const typed = (lines: readonly string[]) =>
+    [...lines.map((l, i) => `${prompts(i + 1)}; sleep 1.2; printf '%s\\n' ${q(l)}`),
+      `${prompts(lines.length + 1)}; printf '/sair\\n'`].join("; ");
+
+  test("default: a recipe to read and the command check, but neither !comando nor /rodar runs", () => {
+    const dir = folder("pty-default");
+    const r = session([], typed(["!echo x > marcador-padrao.txt", "verifique o espaço livre do disco", "/rodar"]), dir);
+    expect(r.code).toBe(0);
+    expect(existsSync(join(dir, "marcador-padrao.txt"))).toBe(false);
+    expect(r.transcript).toContain("Comandos sugeridos são só para ler");
+    expect(r.transcript).toContain("Conferência: os comandos das respostas são procurados");
+    expect(r.transcript).toContain("(comandos com ! desligados");
+    expect(r.transcript).toContain("Comando para ver o espaço em disco");
+    expect(r.transcript).toContain("df -h");
+    expect(r.transcript).toContain("copie a linha para o seu terminal");
+    expect(r.transcript).toContain("(/rodar desligado");
+    expect(r.transcript).not.toContain("(rodando:");
+  }, SLOW);
+
+  test("--no-shell-escape after --shell-escape: nothing runs", () => {
+    const dir = folder("pty-no-escape");
+    const r = session(["--shell-escape", "--no-shell-escape"], typed(["!echo x > marcador-desligado.txt"]), dir);
+    expect(r.code).toBe(0);
+    expect(existsSync(join(dir, "marcador-desligado.txt"))).toBe(false);
+  }, SLOW);
+
+  test("--shell-escape: a typed line and /rodar run", () => {
+    const dir = folder("pty-escape");
+    const r = session(["--shell-escape"], typed(["!echo x > marcador-ligado.txt", "verifique o espaço livre do disco", "/rodar"]), dir);
+    expect(r.code).toBe(0);
+    expect(existsSync(join(dir, "marcador-ligado.txt"))).toBe(true);
+    expect(r.transcript).toContain("Comandos: !comando roda no");
+    expect(r.transcript).toContain("(rodando: df -h)");
   }, SLOW);
 });

@@ -99,6 +99,10 @@ export class WasmEngine {
           fd_read: () => EBADF,
           fd_seek: () => EBADF,
           fd_close: () => EBADF,
+          /* No preopened directories: wasi-libc's startup asks fd 3, 4, ... until EBADF
+           * and aborts _initialize (exit 71) on any other answer, ENOSYS included. */
+          fd_prestat_get: () => EBADF,
+          fd_prestat_dir_name: () => EBADF,
         } as Record<string, (...args: never[]) => number>,
         { get: (target, name: string) => target[name] ?? (() => ENOSYS) },
       ),

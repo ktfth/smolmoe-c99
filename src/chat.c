@@ -1,6 +1,7 @@
 #include "chat.h"
 #include "cmdcheck.h"
 #include "config.h"
+#include "manual.h"
 #include "papel.h"
 #include "platform.h"
 #include "process.h"
@@ -128,8 +129,10 @@ static int recipe_reply(const ChatContext *c, int truncated) {
     char text[2048];
     int n;
     if (!c->shell || truncated || !recipe_find(c->line, c->shell->kind, recipe_host_os(), &r)) return 0;
-    n = snprintf(text, sizeof(text), "Comando para ver %s no %s:\n\n    %s\n\nDigite /rodar para executá-lo.\n",
-                 r.topic, c->shell->name, r.command);
+    n = snprintf(text, sizeof(text), "Comando para ver %s no %s:\n\n    %s\n\n%s\n", r.topic, c->shell->name, r.command,
+                 c->run_commands ? "Digite /rodar para executá-lo."
+                                 : "Para executá-lo, copie a linha para o seu terminal (ou inicie o chat com --shell-escape "
+                                   "e digite /rodar).");
     if (n < 0 || (size_t)n >= sizeof(text)) return 0;
     output_bytes(c->out, (const unsigned char *)text, (uint32_t)n);
     output_finish(c->out);
@@ -138,9 +141,25 @@ static int recipe_reply(const ChatContext *c, int truncated) {
     return 1;
 }
 
+/* "/manual PERGUNTA": the Manual mode's fixed answer (manual.h), without the model, which does not see
+ * the exchange. Nothing runs, and /rodar does not run it either. Returns 1 when the line was one. */
+static int manual_line(const ChatContext *c) {
+    char reply[2048];
+    size_t n;
+    if (strncmp(c->line, "/manual", 7) || (c->line[7] && c->line[7] != ' ')) return 0;
+    n = manual_reply_text(c->line[7] ? c->line + 8 : "", manual_host_os(), reply, sizeof(reply));
+    if (n >= sizeof(reply)) n = sizeof(reply) - 1;
+    output_bytes(c->out, (const unsigned char *)reply, (uint32_t)n);
+    output_finish(c->out);
+    if (fflush(c->out->f)) die("output flush failed");
+    last_recipe = NULL;
+    return 1;
+}
+
 /* "/rodar": runs the last recipe, only when typed (a pasted line runs nothing). */
 static void run_recipe(const ChatContext *c, int pasted) {
     if (!c->shell) fputs("(comandos desligados: sem shell para o !)\n", stderr);
+    else if (!c->run_commands) fputs("(/rodar desligado: o chat só executa comandos quando é iniciado com --shell-escape)\n", stderr);
     else if (pasted) fputs("(texto colado: /rodar só executa quando é digitado sozinho)\n", stderr);
     else if (!last_recipe) fputs("(nenhum comando sugerido ainda)\n", stderr);
     else {
@@ -153,10 +172,16 @@ static int has_command_line(const char *text) {
     return text[0] == '!' || strstr(text, "\n!") != NULL;
 }
 
-/* A "!comando" line typed on its own runs in the shell. Returns 1 when the
- * message was such a line (run, or refused because it was cut). */
+/* A "!comando" line typed on its own runs in the shell, with --shell-escape.
+ * Returns 1 when the message was such a line (run, or refused because it was
+ * cut or execution is off). */
 static int command_line(const ChatContext *c, int truncated, int pasted) {
     if (!c->shell) return 0;
+    if (!c->run_commands) {
+        if (pasted || c->line[0] != '!') return 0;
+        fputs("(comandos com ! desligados: o chat só executa quando é iniciado com --shell-escape; nada rodou)\n", stderr);
+        return 1;
+    }
     if (pasted) {
         if (has_command_line(c->line))
             fputs("(texto colado: vai para o modelo como uma mensagem só; um comando com ! só roda quando é digitado "
@@ -267,13 +292,18 @@ void chat_run(const ChatContext *c) {
         terminal_input_unbuffered();
         bracketed_paste_start();
     }
-    fprintf(stderr, "smolmoe " SMOLMOE_VERSION " - chat local. Digite sua mensagem; /limpar reinicia, /sair encerra.\n");
+    fprintf(stderr, "smolmoe " SMOLMOE_VERSION " - chat local. Digite sua mensagem; /limpar reinicia, /sair encerra, "
+                    "/manual PERGUNTA responde sem o modelo.\n");
     if (e->tools) {
         char names[128];
         tools_on_offer(names, sizeof(names));
         fprintf(stderr, "Ferramentas: %s.\n", names);
     }
-    if (c->shell) fprintf(stderr, "Comandos: !comando roda no %s; /rodar executa o comando sugerido.\n", c->shell->name);
+    if (c->shell && c->run_commands)
+        fprintf(stderr, "Comandos: !comando roda no %s; /rodar executa o comando sugerido.\n", c->shell->name);
+    else if (c->shell)
+        fprintf(stderr, "Comandos sugeridos são só para ler; !comando e /rodar executam no %s só com --shell-escape.\n",
+                c->shell->name);
     if (reply.checker)
         fprintf(stderr,
                 "Conferência: os comandos das respostas são procurados no %s desta máquina (nada da resposta roda).\n",
@@ -282,7 +312,7 @@ void chat_run(const ChatContext *c) {
         fprintf(stderr, "(conferência dos comandos desligada: %s)\n", check_err);
     if (message)
         fprintf(stderr, "Livro de comandos: perguntas de manutenção levam ao modelo exemplos reais de %s.\n",
-                c->book_shell == BOOK_POWERSHELL ? "PowerShell" : "bash");
+                book_shell_name(c->book_shell));
     papel_anunciar(&papel, stderr_color(), stderr);
     for (;;) {
         int len, truncated, pasted;
@@ -301,6 +331,10 @@ void chat_run(const ChatContext *c) {
             last_recipe = NULL;
             follow_paste = 0;
             fputs("(conversa reiniciada)\n", stderr);
+            continue;
+        }
+        if (!truncated && manual_line(c)) {
+            follow_paste = 0;
             continue;
         }
         if (command_line(c, truncated, pasted)) {

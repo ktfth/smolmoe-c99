@@ -100,9 +100,47 @@ void ChatSession::open(const std::string &path, uint64_t offset, uint64_t length
     worker_ = std::thread(&ChatSession::run, this, path, offset, length);
 }
 
+void ChatSession::open_manual() {
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (state_.phase != Phase::NoModel || worker_running_) return;
+    state_.phase = Phase::Ready;
+    state_.manual = true;
+    state_.error.clear();
+    state_.entries.clear();
+    state_.model_name = "Manual";
+    state_.info = DesktopInfo{};
+    state_.last_rate = 0;
+    state_.last_stopped = false;
+    state_.phase_started = now_seconds();
+    changed();
+}
+
+void ChatSession::close_manual() {
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (!state_.manual) return;
+    state_.manual = false;
+    state_.phase = Phase::NoModel;
+    state_.entries.clear();
+    state_.model_name.clear();
+    state_.phase_started = now_seconds();
+    changed();
+}
+
 bool ChatSession::send(const std::string &text) {
     std::lock_guard<std::mutex> lock(mutex_);
     if (state_.phase != Phase::Ready || text.empty()) return false;
+    if (state_.manual) {
+        // A fixed answer, at once and on this thread: no model, no worker, nothing runs.
+        char reply[2048];
+        size_t n = manual_reply_text(text.c_str(), manual_host_os(), reply, sizeof(reply));
+        if (n >= sizeof(reply)) n = sizeof(reply) - 1;
+        while (n && reply[n - 1] == '\n') --n;
+        state_.entries.push_back({Role::User, text});
+        state_.entries.push_back({Role::Assistant, std::string(reply, n)});
+        state_.error.clear();
+        changed();
+        return true;
+    }
     state_.entries.push_back({Role::User, text});
     state_.error.clear();
     state_.phase = Phase::Busy;
@@ -120,6 +158,11 @@ void ChatSession::stop() { stop_ = true; }
 void ChatSession::reset() {
     std::lock_guard<std::mutex> lock(mutex_);
     if (state_.phase != Phase::Ready) return;
+    if (state_.manual) {
+        state_.entries.clear();
+        changed();
+        return;
+    }
     state_.entries.clear();
     state_.last_rate = 0;
     state_.last_stopped = false;
