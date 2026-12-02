@@ -76,6 +76,43 @@ biblioteca também é lida direto do APK (`extractNativeLibs="false"`).
 - **Barras do sistema:** a `NativeActivity` desenha atrás da barra de status e da de navegação; a tela usa
   `contentRect`, a parte que elas deixam livre. O alvo é a API 34, que não força o modo de ponta a ponta da API 35.
 
+### Publicar uma pré-release
+
+O APK (562 MB) não vai para o git: o GitHub recusa arquivos acima de 100 MB. Ele é gerado na máquina que publica e
+enviado como anexo da release. As notas de cada versão ficam em `docs/releases/apk-vX.Y.Z.md`, com `@SHA256@` no
+lugar do hash. Precisa do `gh` logado numa conta com escrita no repositório.
+
+1. **Código da tag.** `git fetch --tags && git checkout apk-vX.Y.Z` (a tag já existe no GitHub; se não, crie-a no
+   último commit da `feat/apk` e envie com `git push origin apk-vX.Y.Z`).
+2. **Pesos.** `bun scripts/fetch-models.ts` baixa e confere o Qwen em `models/` (se ainda não estiver lá).
+3. **Chave.** Use a chave de depuração das versões anteriores, senão o celular não atualiza por cima. Copie o
+   `debug.keystore` para fora do repositório ou deixe-o na raiz (o `.gitignore` ignora `*.keystore`) e confira o
+   certificado: tem que dar `d5183dd08d682a751b51d0ccc8a11861bde0c2878df0b10fe18a9d7b2dd36669`.
+   ```sh
+   keytool -list -v -keystore debug.keystore -storepass android | grep SHA256
+   ```
+4. **APK.**
+   ```sh
+   export ANDROID_HOME=~/Library/Android/sdk          # ou o caminho do SDK nessa máquina
+   make apk APK_KEYSTORE=$PWD/debug.keystore
+   "$(ls -d $ANDROID_HOME/build-tools/* | tail -1)/apksigner" verify --print-certs dist/smolmoe-qwen-pt.apk | grep SHA-256
+   ```
+   O `SHA-256 digest` do certificado tem que ser o mesmo do passo 3.
+5. **Notas com o hash.**
+   ```sh
+   V=apk-vX.Y.Z
+   SUM=$(shasum -a 256 dist/smolmoe-qwen-pt.apk | cut -d' ' -f1)   # no Linux: sha256sum
+   sed "s/@SHA256@/$SUM/" docs/releases/$V.md > dist/notas-$V.md
+   cp models/qwen2.5-0.5b-instruct/LICENSE-Qwen.txt dist/
+   ```
+6. **Release.**
+   ```sh
+   gh release create $V --repo ktfth/smolmoe-c99 --verify-tag --prerelease \
+     --title "smolmoe Android X.Y.Z (pré-release)" --notes-file dist/notas-$V.md \
+     dist/smolmoe-qwen-pt.apk dist/LICENSE-Qwen.txt
+   gh release view $V --repo ktfth/smolmoe-c99      # confere os dois anexos
+   ```
+
 ## O que foi testado
 
 | | Resultado |
