@@ -82,6 +82,9 @@ O APK (562 MB) não vai para o git: o GitHub recusa arquivos acima de 100 MB. El
 enviado como anexo da release. As notas de cada versão ficam em `docs/releases/apk-vX.Y.Z.md`, com `@SHA256@` no
 lugar do hash. Precisa do `gh` logado numa conta com escrita no repositório.
 
+As tags `apk-vX.Y.Z` dão a versão Android, separada de `SMOLMOE_VERSION`. Incremente `android:versionCode` no
+manifesto a cada release; `android:versionName` continua vindo de `SMOLMOE_VERSION`.
+
 1. **Código da tag.** `git fetch --tags && git checkout apk-vX.Y.Z` (a tag já existe no GitHub; se não, crie-a no
    último commit da `feat/apk` e envie com `git push origin apk-vX.Y.Z`).
 2. **Pesos.** `bun scripts/fetch-models.ts qwen2.5-0.5b-instruct` baixa e confere o Qwen em `models/` (se ainda não estiver lá).
@@ -95,7 +98,9 @@ lugar do hash. Precisa do `gh` logado numa conta com escrita no repositório.
    ```sh
    export ANDROID_HOME=~/Library/Android/sdk          # ou o caminho do SDK nessa máquina
    make apk APK_KEYSTORE=$PWD/debug.keystore
-   "$(ls -d $ANDROID_HOME/build-tools/* | tail -1)/apksigner" verify --print-certs dist/smolmoe-qwen-pt.apk | grep SHA-256
+   BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)
+   "$BUILD_TOOLS/zipalign" -c -P 16 4 dist/smolmoe-qwen-pt.apk
+   "$BUILD_TOOLS/apksigner" verify --print-certs dist/smolmoe-qwen-pt.apk | grep SHA-256
    ```
    O `SHA-256 digest` do certificado tem que ser o mesmo do passo 3.
 5. **Notas com o hash.**
