@@ -25,6 +25,7 @@
 #  include <fcntl.h>
 #  include <sys/mman.h>
 #  if !defined(__wasm__)
+#    include <pthread.h>
 #    include <sys/resource.h>
 #  endif
 #  include <sys/stat.h>
@@ -176,17 +177,25 @@ typedef struct PrefetchEntry {
 } PrefetchEntry;
 typedef BOOL(WINAPI *PrefetchFn)(HANDLE, ULONG_PTR, PrefetchEntry *, ULONG);
 
+static PrefetchFn prefetch;
+static INIT_ONCE prefetch_once = INIT_ONCE_STATIC_INIT;
+
+static BOOL CALLBACK find_prefetch(PINIT_ONCE once, PVOID arg, PVOID *ctx) {
+    HMODULE kernel = GetModuleHandleW(L"kernel32.dll");
+    FARPROC found = kernel ? GetProcAddress(kernel, "PrefetchVirtualMemory") : NULL;
+    (void)once;
+    (void)arg;
+    (void)ctx;
+    memcpy(&prefetch, &found, sizeof(prefetch));
+    return TRUE;
+}
+
+/* Expert prefetch calls this from worker threads: the lookup runs once, and
+ * InitOnceExecuteOnce publishes it to every thread. */
 void prefetch_range(const void *p, size_t n) {
-    static PrefetchFn prefetch;
-    static int looked;
     PrefetchEntry entry;
     if (!p || !n) return;
-    if (!looked) {
-        HMODULE kernel = GetModuleHandleW(L"kernel32.dll");
-        FARPROC found = kernel ? GetProcAddress(kernel, "PrefetchVirtualMemory") : NULL;
-        memcpy(&prefetch, &found, sizeof(prefetch));
-        looked = 1;
-    }
+    InitOnceExecuteOnce(&prefetch_once, find_prefetch, NULL, NULL);
     if (!prefetch) return;
     entry.address = (PVOID)p;
     entry.bytes = n;
@@ -484,19 +493,28 @@ int replace_file(const char *from, const char *to) {
     return rename(from, to) == 0; /* atomic replacement on POSIX */
 }
 
+#if !defined(__wasm__)
+/* Worker threads prefetch and release: the page size is read once, and
+ * pthread_once publishes it to every thread. */
+static size_t page_bytes;
+static pthread_once_t page_once = PTHREAD_ONCE_INIT;
+
+static void find_page(void) {
+    long size = sysconf(_SC_PAGESIZE);
+    page_bytes = size > 0 ? (size_t)size : 4096u;
+}
+#endif
+
 void prefetch_range(const void *p, size_t n) {
 #if defined(__wasm__)
     (void)p;
     (void)n;
 #else
-    static size_t page;
-    uintptr_t start, end;
+    uintptr_t start, end, page;
     if (!p || !n) return;
-    if (!page) {
-        long size = sysconf(_SC_PAGESIZE);
-        page = size > 0 ? (size_t)size : 4096u;
-    }
-    start = (uintptr_t)p & ~(uintptr_t)(page - 1);
+    pthread_once(&page_once, find_page);
+    page = (uintptr_t)page_bytes;
+    start = (uintptr_t)p & ~(page - 1);
     end = (uintptr_t)p + n;
     madvise((void *)start, (size_t)(end - start), MADV_WILLNEED);
 #endif
@@ -508,14 +526,11 @@ void release_range(const void *p, size_t n) {
     (void)p;
     (void)n;
 #else
-    static size_t page;
-    uintptr_t start, end;
+    uintptr_t start, end, page;
     if (!p || !n) return;
-    if (!page) {
-        long size = sysconf(_SC_PAGESIZE);
-        page = size > 0 ? (size_t)size : 4096u;
-    }
-    start = (uintptr_t)p & ~(uintptr_t)(page - 1);
+    pthread_once(&page_once, find_page);
+    page = (uintptr_t)page_bytes;
+    start = (uintptr_t)p & ~(page - 1);
     end = (uintptr_t)p + n;
     madvise((void *)start, (size_t)(end - start), MADV_DONTNEED);
 #endif
