@@ -50,6 +50,18 @@ typedef struct Engine {
     unsigned char *banned;  /* the sampler's ban list: the markers are allowed per message */
     const ToolClock *fixed_clock; /* NULL: the tools read the local clock at each call */
     const char *prefix_cache;     /* NULL, or the file caching the processed system prompt (prefixcache.h) */
+    /* NULL, or a processed system prompt kept by the caller (engine_export_system_kv,
+     * the browser's cache): loaded instead of the prefill when it matches this
+     * model and prompt (engine_system_kv_key). */
+    const unsigned char *system_kv;
+    size_t system_kv_len;
+    /* NULL, or the model file's identity (engine_checkpoint_id) worked out by
+     * the caller on the way in: the key then skips reading the whole file. */
+    const unsigned char *checkpoint_id;
+    /* NULL, or the stamp (MappedFile.stamp) of the file the checkpoint is
+     * mapped from: the identity worked out once is kept in the automatic
+     * cache under it, so the next start does not hash the whole file again. */
+    const uint64_t *checkpoint_stamp;
     EngineSink sink;
     Memory *mem; /* turn log; set before engine_start() */
     /* State. */
@@ -61,6 +73,10 @@ typedef struct Engine {
     int pasted;             /* set before engine_send(): the message was pasted, so no tool is forced; cleared by it */
     const char *message;    /* the user message being answered */
     const char *words;      /* the user's own words in it, after any prefix: what the tools decide from */
+    /* The processed system prompt's key (engine_system_kv_key), when
+     * engine_start worked it out: what engine_export_system_kv stamps. */
+    unsigned char system_key[32];
+    int system_keyed;
     ChatStats stats;
 } Engine;
 
@@ -76,6 +92,24 @@ const char *engine_tools_prompt(Tokenizer *tok, const char *system, uint32_t con
 /* Processes the system prompt. SM_ERR_RANGE when it does not fit in the context;
  * the message is sm_last_error(). */
 sm_status engine_start(Engine *e);
+
+/* The key of the processed system prompt for this model, prompt and build (the
+ * name of its file in the automatic cache). 0 when there is none. */
+int engine_system_kv_key(Engine *e, unsigned char key[32]);
+
+/* A model file's identity in that key: the SHA-256 of the SHA-256s of its
+ * consecutive ENGINE_ID_BLOCK-byte blocks (the last one may be shorter), so a
+ * host reading the file in blocks can work it out with its own SHA-256. With
+ * a pool (or NULL) its threads hash the blocks; the identity is the same. */
+#define ENGINE_ID_BLOCK (8u << 20)
+void engine_checkpoint_id(const unsigned char *bytes, uint64_t n, Pool *pool, unsigned char id[32]);
+
+/* After engine_start(): the processed system prompt, in the automatic cache's
+ * file format (stamped with its key), written to out when cap is enough.
+ * Returns its size; 0 when there is no key for it (a model not in memory).
+ * The first call may hash the whole model file, unless checkpoint_id is set.
+ * Between turns only: it reuses the engine's token buffer. */
+size_t engine_export_system_kv(Engine *e, unsigned char *out, size_t cap);
 
 /* Answers one user message: len bytes followed by a NUL (the tools read it as a
  * string). When the conversation no longer fits, the oldest turns are dropped

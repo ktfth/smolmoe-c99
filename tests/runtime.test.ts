@@ -255,7 +255,7 @@ describe("context window and KV cache", () => {
     expect(first.stats.system_kv).toBe("miss");
     expect(second.stats.system_kv).toBe("hit");
     expect(second.stdout).toBe(first.stdout);
-    const files = readdirSync(cache).filter((name) => !name.endsWith(".tmp"));
+    const files = readdirSync(cache).filter((name) => !name.endsWith(".tmp") && !name.startsWith("id-"));
     expect(files.length).toBe(1);
     const path = join(cache, files[0]!);
     const bytes = readFileSync(path);
@@ -264,6 +264,53 @@ describe("context window and KV cache", () => {
     const third = chatRun(args, "aa\n/sair\n", env);
     expect(third.stats.system_kv).toBe("miss");
     expect(third.stdout).toBe(first.stdout);
+  });
+
+  /* The model file's identity is hashed once and kept beside the records,
+   * under the file's stamp: the next start reads it instead of the whole
+   * file. A kept identity that is not this file's only costs the hit. */
+  test("keeps the model file's identity, and a wrong one only misses", () => {
+    const cache = join(work.path, "kv-id");
+    mkdirSync(cache, { recursive: true });
+    const args = chatArgs(["--tokens", "4", "--context", "128"]);
+    const env = { SMOLMOE_KV_CACHE: cache };
+    const first = chatRun(args, "aa\n/sair\n", env);
+    const ids = readdirSync(cache).filter((name) => name.startsWith("id-") && !name.endsWith(".tmp"));
+    expect(ids.length).toBe(1);
+    const memo = join(cache, ids[0]!);
+    const kept = readFileSync(memo);
+    expect(kept.length).toBe(72);
+    const second = chatRun(args, "aa\n/sair\n", env);
+    expect(second.stats.system_kv).toBe("hit");
+    expect(readFileSync(memo).equals(kept)).toBe(true);
+    const wrong = Buffer.from(kept);
+    wrong[wrong.length - 1] ^= 0xff;
+    writeFileSync(memo, wrong);
+    const third = chatRun(args, "aa\n/sair\n", env);
+    expect(third.stats.system_kv).toBe("miss");
+    expect(third.stdout).toBe(first.stdout);
+  });
+
+  /* A record carries the key it was made for: another prompt's record, filed
+   * under this prompt's key (a copy, a rename), is not this prompt's KV. Before
+   * the key went into the record, same-sized records were accepted. */
+  test("refuses another prompt's system-prompt record filed under this prompt's key", () => {
+    const cache = join(work.path, "kv-swap");
+    mkdirSync(cache, { recursive: true });
+    const env = { SMOLMOE_KV_CACHE: cache };
+    const ok = chatArgs(["--tokens", "4", "--context", "128"]);
+    const ko = [...ok, "--system", "ko"];
+    const listed = () => readdirSync(cache).filter((name) => !name.endsWith(".tmp") && !name.startsWith("id-"));
+    chatRun(ok, "aa\n/sair\n", env);
+    const okFile = listed()[0]!;
+    const fresh = chatRun(ko, "aa\n/sair\n", env);
+    const koFile = listed().find((name) => name !== okFile)!;
+    const okBytes = readFileSync(join(cache, okFile)), koBytes = readFileSync(join(cache, koFile));
+    expect(okBytes.length).toBe(koBytes.length); /* same token count: the dimensions alone cannot tell them apart */
+    writeFileSync(join(cache, koFile), okBytes);
+    const swapped = chatRun(ko, "aa\n/sair\n", env);
+    expect(swapped.stats.system_kv).toBe("miss");
+    expect(swapped.stdout).toBe(fresh.stdout);
   });
 });
 

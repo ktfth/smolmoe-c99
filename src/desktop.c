@@ -221,6 +221,7 @@ static int start_engine(Desktop *d, const DesktopOptions *o) {
     e->fixed_clock = NULL;
     e->sink = o->sink;
     e->mem = &d->mem;
+    e->checkpoint_stamp = d->file.data ? d->file.stamp : NULL;
     return engine_start(e) == SM_OK;
 }
 

@@ -155,6 +155,15 @@ int try_map_file(const char *path, MappedFile *m, char *err, size_t errlen) {
     }
     m->data = (const unsigned char *)view;
     m->size = (uint64_t)size.QuadPart;
+    {
+        BY_HANDLE_FILE_INFORMATION info;
+        if (GetFileInformationByHandle(file, &info)) {
+            m->stamp[0] = info.dwVolumeSerialNumber;
+            m->stamp[1] = (uint64_t)info.nFileIndexHigh << 32 | info.nFileIndexLow;
+            m->stamp[2] = m->size;
+            m->stamp[3] = (uint64_t)info.ftLastWriteTime.dwHighDateTime << 32 | info.ftLastWriteTime.dwLowDateTime;
+        }
+    }
     m->handle[0] = view;
     m->handle[1] = mapping;
     m->handle[2] = file;
@@ -496,6 +505,10 @@ int try_map_file(const char *path, MappedFile *m, char *err, size_t errlen) {
     if (p == MAP_FAILED) return 0;
     m->data = (const unsigned char *)p;
     m->size = (uint64_t)st.st_size;
+    m->stamp[0] = (uint64_t)st.st_dev;
+    m->stamp[1] = (uint64_t)st.st_ino;
+    m->stamp[2] = m->size;
+    m->stamp[3] = (uint64_t)st.st_mtime;
     return 1;
 }
 

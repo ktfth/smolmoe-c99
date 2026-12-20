@@ -20,6 +20,9 @@ typedef struct EngineSink {
     /* Polled before each generated token, possibly from another thread's
      * request: nonzero ends the reply there. NULL: replies are never stopped. */
     int (*stop)(void *ctx);
+    /* While the system prompt is processed: `done` of `total` tokens, after
+     * each batch. NULL: no reports. */
+    void (*progress)(void *ctx, uint32_t done, uint32_t total);
 } EngineSink;
 
 #endif

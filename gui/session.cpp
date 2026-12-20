@@ -154,6 +154,7 @@ void ChatSession::run(std::string path) {
     o.sink.reply_end = on_reply_end;
     o.sink.notice = on_notice;
     o.sink.stop = on_stop;
+    o.sink.progress = nullptr; // the window shows its stages (o.stage) instead
     o.stage = on_stage;
     Desktop *desktop = desktop_open(&o, err);
     if (!desktop) {

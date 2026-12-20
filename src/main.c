@@ -550,6 +550,7 @@ typedef struct Run {
     uint32_t tool_open, tool_close;
     unsigned char *banned; /* the sampler's; the chat allows the tool markers per message */
     Memory *mem;
+    const uint64_t *stamp; /* the weights' file (MappedFile.stamp), or NULL */
 } Run;
 
 static uint32_t default_threads(void) {
@@ -681,6 +682,7 @@ static void run_chat(const Run *r) {
     engine.mem = r->mem;
     engine.max_reply = r->o->tokens;
     engine.prefix_cache = r->o->prefix_cache;
+    engine.checkpoint_stamp = r->stamp;
     cc.engine = &engine;
     cc.out = r->out;
     cc.line = (char *)r->prompt;
@@ -779,6 +781,7 @@ int main(int argc, char **argv) {
                                                       o.kv_f16));
 
     run.o = &o;
+    run.stamp = src.present ? src.file.stamp : NULL;
     run.st = &st;
     run.out = &out;
     run.tok = load_tokenizer(&o, &src, c.vocab, &mem);

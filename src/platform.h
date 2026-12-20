@@ -14,6 +14,10 @@ typedef struct MappedFile {
     const unsigned char *data;
     uint64_t size;
     void *handle[3];
+    /* The file as it was opened: its volume (device), its number on it, its
+     * size and its last write. A rewrite, a copy or another file gives other
+     * values. All zero when the system gave none. */
+    uint64_t stamp[4];
 } MappedFile;
 
 /* Read-only shared mapping of a whole file. Dies on failure. On Windows the
