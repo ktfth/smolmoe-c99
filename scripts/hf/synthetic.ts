@@ -213,11 +213,24 @@ export function writeLlamaSynthetic(dir: string, seed = 3, tied = false,
 export const QWEN3MOE_SHAPE = { dim: 64, heads: 4, kvHeads: 2, headDim: 32, layers: 2, hidden: 48, experts: 8, topK: 2,
   vocab: 300 } as const;
 
+/** Weights that make a synthetic checkpoint fail on purpose, for the runtime's error paths. */
+export interface SyntheticFaults {
+  /** Scale of the router weights (default 2); 1e38 overflows every router logit. */
+  readonly routerScale?: number;
+  /**
+   * A one-byte character whose token alone overflows layer 0's value
+   * projection: embedding column 0 is zero for every other token and 1 for
+   * this one, and v_proj column 0 is 3e38. RMS norm keeps the rest finite.
+   */
+  readonly poisonChar?: string;
+}
+
 /**
  * A Qwen3-MoE-shaped directory: decoupled head_dim, per-head Q/K norms, a
  * router and 8 experts (2 per token) per layer, an untied head, two shards.
  */
-export function writeQwen3MoeSynthetic(dir: string, seed = 4, patch: (config: Record<string, unknown>) => void = () => {}): void {
+export function writeQwen3MoeSynthetic(dir: string, seed = 4, patch: (config: Record<string, unknown>) => void = () => {},
+  faults: SyntheticFaults = {}): void {
   const s = QWEN3MOE_SHAPE, rnd = seeded(seed), qd = s.heads * s.headDim, kd = s.kvHeads * s.headDim;
   mkdirSync(dir, { recursive: true });
   const config: Record<string, unknown> = {
@@ -253,12 +266,13 @@ export function writeQwen3MoeSynthetic(dir: string, seed = 4, patch: (config: Re
       t(`${p}self_attn.v_proj.weight`, [kd, s.dim]), t(`${p}self_attn.o_proj.weight`, [s.dim, qd]),
       norm(`${p}self_attn.q_norm.weight`, s.headDim), norm(`${p}self_attn.k_norm.weight`, s.headDim),
       /* A spread router and strong experts: the routing weights then move the output, so a wrong rule shows. */
-      t(`${p}mlp.gate.weight`, [s.experts, s.dim], 2));
+      t(`${p}mlp.gate.weight`, [s.experts, s.dim], faults.routerScale ?? 2));
     for (let e = 0; e < s.experts; e++)
       out.push(t(`${p}mlp.experts.${e}.gate_proj.weight`, [s.hidden, s.dim], 0.6),
         t(`${p}mlp.experts.${e}.up_proj.weight`, [s.hidden, s.dim], 0.6),
         t(`${p}mlp.experts.${e}.down_proj.weight`, [s.dim, s.hidden], 0.6));
   }
+  if (faults.poisonChar !== undefined) poison(shards.flat(), model.vocab, faults.poisonChar, s.dim);
   const names = ["model-00001-of-00002.safetensors", "model-00002-of-00002.safetensors"];
   const weightMap: Record<string, string> = {};
   shards.forEach((tensors, i) => {
@@ -266,4 +280,19 @@ export function writeQwen3MoeSynthetic(dir: string, seed = 4, patch: (config: Re
     for (const x of tensors) weightMap[x.name] = names[i]!;
   });
   writeFileSync(join(dir, "model.safetensors.index.json"), JSON.stringify({ metadata: {}, weight_map: weightMap }));
+}
+
+function poison(tensors: readonly SyntheticTensor[], vocab: Record<string, number>, char: string, dim: number): void {
+  const id = vocab[char];
+  if (id === undefined || char.length !== 1) throw new Error(`poisonChar must be a one-byte token: ${char}`);
+  const find = (name: string): SyntheticTensor => {
+    const x = tensors.find((t) => t.name === name);
+    if (!x) throw new Error(`no tensor ${name}`);
+    return x;
+  };
+  const embed = find("model.embed_tokens.weight").values, v = find("model.layers.0.self_attn.v_proj.weight").values;
+  for (let row = 0; row < embed.length / dim; row++) embed[row * dim] = 0;
+  embed.fill(0, id * dim, (id + 1) * dim);
+  embed[id * dim] = 1;
+  for (let row = 0; row < v.length / dim; row++) v[row * dim] = 3e38;
 }

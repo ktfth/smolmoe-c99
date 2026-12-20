@@ -83,4 +83,19 @@ describe("Qwen3-MoE synthetic checkpoint", () => {
     expect(meanKl).toBeLessThan(0.002);
     expect(agree / rows.length).toBeGreaterThanOrEqual(0.8);
   }, 120_000);
+
+  /* A router whose logits overflow: the run must stop with the numeric error.
+   * Before the fix, routed_experts went on after the failed router with an
+   * all-zero selection and handed expert 0 n * top_k rows for n-row buffers
+   * (a heap overflow); its group-size check then reported an internal error. */
+  test("a router that overflows stops with the numeric error, before any expert runs", async () => {
+    const src = join(work.path, "src-overflow"), out = join(work.path, "out-overflow");
+    writeQwen3MoeSynthetic(src, 4, () => {}, { routerScale: 1e38 });
+    await convertQwen3Moe({ source: src, output: out, container: "v2", threads: 2, pinned: false, log: () => {} });
+    const r = run(["--model", join(out, "model.smoe"), "--config", join(out, "config.ini"), "--tokenizer",
+      join(out, "tokenizer.qbp"), "--prompt", TEXT, "--perplexity", "--threads", 2]);
+    expect(r.code).not.toBe(0);
+    expect(r.stderr).toContain("non-finite activation");
+    expect(r.stderr).not.toContain("internal error");
+  }, 120_000);
 });

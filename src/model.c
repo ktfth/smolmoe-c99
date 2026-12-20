@@ -620,12 +620,17 @@ static void routed_experts(Model *m, const Layer *L, uint32_t n) {
     double clock = clock_start(m);
     matmul(m, &router, 1, m->xd, m->xq, n);
     route_tokens(m, n);
+    /* A failed router or routing leaves the selection unfilled: stop here. */
+    if (sm_failed()) return;
     if (m->prefetch_experts) prefetch_routed(m, L, n);
     for (e = 0; e < c->experts; ++e) {
         uint32_t g = 0;
         for (t = 0; t < n * c->top_k; ++t)
             if (m->selected[t] == e) m->members[g++] = t;
         if (!g) continue;
+        /* Each token picks an expert at most once, so a group never exceeds the
+         * batch the gather buffers hold (m->batch rows). */
+        if (g > n) sm_fail(SM_ERR_STATE, "internal error: expert %u has %u rows for a batch of %u", e, g, n);
         for (j = 0; j < g; ++j) {
             uint32_t tok = m->members[j] / c->top_k;
             memcpy(m->gxd + (size_t)j * nbd, m->xd + (size_t)tok * nbd, nbd * sizeof(float));
