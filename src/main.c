@@ -395,6 +395,7 @@ static char *beside_path(const char *path, const char *name, Memory *mem) {
     char *joined;
     while (dir && path[dir - 1] != '/' && path[dir - 1] != '\\') --dir;
     joined = (char *)mem_alloc(mem, add_size(dir, strlen(name) + 1), 1);
+    if (!joined) die("%s", sm_last_error());
     memcpy(joined, path, dir);
     strcpy(joined + dir, name);
     return file_exists(joined) ? joined : NULL;
@@ -422,6 +423,7 @@ static const char *resolve_model_target(const char *arg, Memory *mem) {
         int sep = len && (arg[len - 1] == '/' || arg[len - 1] == '\\');
         const char *suffix = sep ? "model.smoe" : "/model.smoe";
         joined = (char *)mem_alloc(mem, add_size(len, strlen(suffix) + 1), 1);
+        if (!joined) die("%s", sm_last_error());
         memcpy(joined, arg, len);
         strcpy(joined + len, suffix);
         if (file_exists(joined)) return joined;
@@ -436,7 +438,6 @@ static void open_source(Options *o, Source *s, Memory *mem) {
     char err[512];
     uint64_t offset, length;
     memset(s, 0, sizeof(*s));
-    o->model = resolve_model_target(o->model, mem);
     if (o->model) {
         map_file(o->model, &s->file);
         sm_check(modelfile_parse(&s->mf, s->file.data, s->file.size, mem));
@@ -461,12 +462,12 @@ static void open_source(Options *o, Source *s, Memory *mem) {
         if (bundle_sibling_path(self, sibling, sizeof(sibling)) && file_exists(sibling)) {
             size_t n = strlen(sibling);
             char *stored = (char *)mem_alloc(mem, n + 1, 1);
+            if (!stored) die("%s", sm_last_error());
             memcpy(stored, sibling, n + 1);
-            if (same_file(o->stats, stored) || same_file(o->trace, stored) || same_file(o->token_ids, stored))
-                die("output path aliases an input: %s", stored);
             o->model = stored;
+            check_output_paths(o);
             map_file(o->model, &s->file);
-            modelfile_parse(&s->mf, s->file.data, s->file.size, mem);
+            sm_check(modelfile_parse(&s->mf, s->file.data, s->file.size, mem));
             s->present = 1;
             return;
         }
@@ -743,11 +744,14 @@ int main(int argc, char **argv) {
     platform_init(&argc, &argv);
     parse_args(argc, argv, &o);
     if (o.check_commands) return check_commands_file(&o);
-    check_output_paths(&o);
     if (sizeof(float) != 4 || FLT_RADIX != 2 || FLT_MANT_DIG != 24) die("requires IEEE binary32 floats");
 
     memset(&mem, 0, sizeof(mem));
     mem.limit = mul_size(o.memory_mib, 1048576);
+    /* Resolve "qwen" or a directory first: the output check must see the
+     * file that will be read, or --stats DIR/model.smoe overwrites it. */
+    o.model = resolve_model_target(o.model, &mem);
+    check_output_paths(&o);
     open_source(&o, &src, &mem);
     if (!src.present && !o.tokenize_only) {
         usage(stderr);

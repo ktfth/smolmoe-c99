@@ -163,6 +163,16 @@ describe("command line", () => {
     expect(readFileSync(base.model).equals(before)).toBe(true);
   });
 
+  /* --model DIR means DIR/model.smoe: the output check must see that path,
+   * not the directory (it used to run before the name was resolved). */
+  test("an output may not overwrite the model named by its directory", () => {
+    const dir = join(work.path, "base"), model = join(dir, "model.smoe");
+    expect(model).toBe(base.model);
+    const before = readFileSync(model);
+    expectError(cli({ ...base, model: dir }, ["--tokens", 1, "--stats", model]), /aliases an input/);
+    expect(readFileSync(model).equals(before)).toBe(true);
+  });
+
   test("missing files fail cleanly", () => {
     expectError(cli({ ...base, model: join(work.path, "nope.smoe") }), /cannot open/);
     expectError(cli({ ...base, tokenizer: join(work.path, "nope.bpe") }), /cannot open .*nope.bpe/);
