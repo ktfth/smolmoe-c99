@@ -88,7 +88,7 @@ OBJ_SCALAR := $(SOURCES:%=$(BUILD)/scalar/%.o)
 OBJ_LIB    := $(LIB:%=$(BUILD)/obj/%.o)
 
 .PHONY: all scalar tools test test-unit test-integration sanitize release release-gui clean bench models qwen-pt wasi web gui \
-	qwen qwen-gui qwen-q5 qwen-q5-gui qwen-1.5b qwen-1.5b-gui qwen-1.5b-weights gemma gemma-gui gemma-weights phi phi-gui dolphin dolphin-gui dolphin-q5 dolphin-weights stories all-models phi-weights \
+	qwen qwen-gui qwen-q5 qwen-q5-gui qwen-1.5b qwen-1.5b-gui qwen-1.5b-weights gemma gemma-gui gemma-weights phi phi-gui dolphin dolphin-gui dolphin-q5 dolphin-weights deepseek deepseek-gui deepseek-weights stories all-models phi-weights \
 	chat run-gui run-web help inventario fuzz fuzz-run bench-kernels
 
 all: $(BIN) $(QUANTIZE) $(BUNDLE)
@@ -230,6 +230,7 @@ QWEN15      := models/qwen2.5-1.5b-instruct
 GEMMA       := models/gemma-3-1b-it
 PHI         := models/phi-4-mini-instruct
 DOLPHIN     := models/dolphin3.0-llama3.2-1b
+DEEPSEEK    := models/deepseek-r1-distill-qwen-1.5b
 STORIES     := models/tinystories-15m
 REL_CLI     := $(RELEASE_DIR)/smolmoe$(EXE)
 REL_GUI     := $(RELEASE_DIR)/smolmoe-gui$(EXE)
@@ -300,6 +301,10 @@ dolphin-gui: release-gui $(DOLPHIN)/model.smoe
 	$(call bundle,dolphin3-llama3.2-1b-gui,$(DOLPHIN)/model.smoe,$(DOLPHIN),tokenizer.qbp,$(REL_GUI))
 dolphin-q5: release $(DOLPHIN)/model-q5.smoe
 	$(call bundle,dolphin3-llama3.2-1b-q5,$(DOLPHIN)/model-q5.smoe,$(DOLPHIN),tokenizer.qbp,$(REL_CLI))
+deepseek: release $(DEEPSEEK)/model.smoe
+	$(call bundle,deepseek-r1-1.5b,$(DEEPSEEK)/model.smoe,$(DEEPSEEK),tokenizer.qbp,$(REL_CLI))
+deepseek-gui: release-gui $(DEEPSEEK)/model.smoe
+	$(call bundle,deepseek-r1-1.5b-gui,$(DEEPSEEK)/model.smoe,$(DEEPSEEK),tokenizer.qbp,$(REL_GUI))
 stories: release $(STORIES)/model.smoe $(STORIES)/tokenizer.spb
 	$(call bundle,tinystories,$(STORIES)/model.smoe,$(STORIES),tokenizer.spb,$(REL_CLI))
 endif
@@ -353,6 +358,13 @@ $(DOLPHIN)/model.smoe:
 dolphin-weights:
 	bun scripts/convert.ts fetch-llama downloads/dolphin3.0-llama3.2-1b
 	bun scripts/convert.ts llama downloads/dolphin3.0-llama3.2-1b $(DOLPHIN)
+# DeepSeek-R1-Distill-Qwen-1.5B: 3,6 GB de download, 2,0 GB em Q8; pensa antes de responder.
+$(DEEPSEEK)/model.smoe:
+	$(info Os pesos do DeepSeek-R1-Distill-Qwen-1.5B não estão em $(DEEPSEEK); baixando e convertendo automaticamente...)
+	$(MAKE) deepseek-weights
+deepseek-weights:
+	bun scripts/convert.ts fetch-deepseek downloads/deepseek-r1-distill-qwen-1.5b
+	bun scripts/convert.ts deepseek downloads/deepseek-r1-distill-qwen-1.5b $(DEEPSEEK)
 $(DOLPHIN)/model-q5.smoe: $(DOLPHIN)/model.smoe | release
 	$(RELEASE_DIR)/smolmoe-quantize$(EXE) --in $< --out $@
 
@@ -364,8 +376,8 @@ help:
 	$(info )
 	$(info $(EMPTY)  make                 programa de terminal: build/smolmoe, smolmoe-bundle, smolmoe-quantize)
 	$(info $(EMPTY)  make gui             janela: build/smolmoe-gui)
-	$(info $(EMPTY)  make chat            abre o chat no terminal (MODEL=qwen|qwen-q5|qwen-1.5b|gemma|phi|dolphin))
-	$(info $(EMPTY)  make run-gui         abre a janela desktop (MODEL=qwen|qwen-q5|qwen-1.5b|gemma|phi|dolphin))
+	$(info $(EMPTY)  make chat            abre o chat no terminal (MODEL=qwen|qwen-q5|qwen-1.5b|gemma|phi|dolphin|deepseek))
+	$(info $(EMPTY)  make run-gui         abre a janela desktop (MODEL=qwen|qwen-q5|qwen-1.5b|gemma|phi|dolphin|deepseek))
 	$(info $(EMPTY)  make run-web         abre a interface web em http://localhost:8080)
 	$(info $(EMPTY)  make test            testes (em C e com o bun))
 	$(info $(EMPTY)  make inventario      inventário defensivo só leitura (coleta no Linux) e os testes dele)
@@ -383,6 +395,8 @@ help:
 	$(info $(EMPTY)  make phi-gui         $(DIST)/phi-4-mini-gui      janela, Phi-4-mini)
 	$(info $(EMPTY)  make dolphin         $(DIST)/dolphin3-llama3.2-1b terminal, Dolphin 3.0 Llama 3.2 1B (pesos: make dolphin-weights))
 	$(info $(EMPTY)  make dolphin-gui     $(DIST)/dolphin3-llama3.2-1b-gui janela, Dolphin 3.0 Llama 3.2 1B)
+	$(info $(EMPTY)  make deepseek        $(DIST)/deepseek-r1-1.5b    terminal, DeepSeek-R1-Distill-Qwen 1,5B Q8 (2,0 GB; pesos: make deepseek-weights))
+	$(info $(EMPTY)  make deepseek-gui    $(DIST)/deepseek-r1-1.5b-gui janela, DeepSeek-R1 1,5B)
 	$(info $(EMPTY)  make dolphin-q5      $(DIST)/dolphin3-llama3.2-1b-q5 terminal, Dolphin em Q5 (850 MB))
 	$(info $(EMPTY)  make stories         $(DIST)/tinystories         historinhas em inglês, para testar)
 	$(info $(EMPTY)  make all-models      todos acima; Qwen 1.5B, Gemma, Phi e Dolphin só quando os pesos já estão em models/)

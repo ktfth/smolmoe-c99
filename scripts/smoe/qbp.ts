@@ -14,8 +14,8 @@
 export const NORMALIZER = { none: 0, nfc: 1 } as const;
 /** llama3 = the qwen2 regex with \p{N}{1,3}, plus ignore_merges (a pre-token that is a whole piece is that token). */
 export const PRETOKENIZER = { qwen2: 1, o200k: 2, gemma: 3, llama3: 4 } as const;
-/** chatmlBos = ChatML whose sequence (and plain text) starts with BOS (256). */
-export const TEMPLATE = { none: 0, chatml: 1, phi: 2, gemma: 3, chatmlBos: 4 } as const;
+/** chatmlBos = ChatML whose sequence (and plain text) starts with BOS (256); deepseek = the DeepSeek-R1 distills. */
+export const TEMPLATE = { none: 0, chatml: 1, phi: 2, gemma: 3, chatmlBos: 4, deepseek: 5 } as const;
 export type Normalizer = (typeof NORMALIZER)[keyof typeof NORMALIZER];
 export type PreTokenizer = (typeof PRETOKENIZER)[keyof typeof PRETOKENIZER];
 export type ChatTemplate = (typeof TEMPLATE)[keyof typeof TEMPLATE];
@@ -40,6 +40,9 @@ const MAX_PIECE = 65536;
 const MAX_PAYLOAD = 67108864;
 const MAGIC = [0x53, 0x4d, 0x51, 0x42, 0x50, 0x31, 0x00]; /* "SMQBP1\0" */
 const PHI_MARKERS = ["<|system|>", "<|user|>", "<|assistant|>"];
+export const DEEPSEEK_BOS = "<｜begin▁of▁sentence｜>";
+export const DEEPSEEK_EOS = "<｜end▁of▁sentence｜>";
+const DEEPSEEK_MARKERS = ["<｜User｜>", "<｜Assistant｜>"];
 
 const fail = (text: string): never => { throw new Error(text); };
 const encoder = new TextEncoder();
@@ -93,7 +96,7 @@ function parseHeader(view: DataView, vocab: number): { header: QbpHeader; size: 
   const normalizer = view.getUint32(20, true), pretokenizer = view.getUint32(24, true), template = view.getUint32(28, true);
   if (normalizer > 1) fail(`unknown normalizer ${normalizer}`);
   if (pretokenizer < 1 || pretokenizer > 4) fail(`unknown pre-tokenizer ${pretokenizer}`);
-  if (template > 4) fail(`unknown chat template ${template}`);
+  if (template > 5) fail(`unknown chat template ${template}`);
   return {
     header: { version: 2, normalizer: normalizer as Normalizer, pretokenizer: pretokenizer as PreTokenizer,
       template: template as ChatTemplate },
@@ -125,6 +128,11 @@ function checkTemplate(t: QbpTokenizer): void {
     if (!hasSpecial("<start_of_turn>")) fail("gemma template needs the special token <start_of_turn>");
     if (!same(t.pieces[257]!, "<end_of_turn>") || !same(t.pieces[256]!, "<bos>"))
       fail("gemma template needs <bos> at 256 and <end_of_turn> at 257");
+  } else if (t.header.template === TEMPLATE.deepseek) {
+    for (const m of DEEPSEEK_MARKERS) if (!hasSpecial(m)) fail(`deepseek template needs the special token ${m}`);
+    if (!t.pieces.some((p, i) => i >= 256 && !t.special[i] && same(p, "<think>"))) fail("deepseek template needs a plain <think> token");
+    if (!same(t.pieces[256]!, DEEPSEEK_BOS) || !same(t.pieces[257]!, DEEPSEEK_EOS))
+      fail(`deepseek template needs ${DEEPSEEK_BOS} at 256 and ${DEEPSEEK_EOS} at 257`);
   }
 }
 

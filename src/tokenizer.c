@@ -336,6 +336,8 @@ int tokenizer_tool_markers(const Tokenizer *t, uint32_t *open, uint32_t *close) 
     return t->kind == TOK_BBPE && qwen_tool_markers(t->qwen, open, close);
 }
 
+int tokenizer_thinks(const Tokenizer *t) { return t->kind == TOK_BBPE && qwen_thinks(t->qwen); }
+
 int tokenizer_is_control(const Tokenizer *t, uint32_t id) {
     if (id == BOS_ID) return 1;
     if (id == EOS_ID) return 0;

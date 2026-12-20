@@ -55,5 +55,8 @@ int tokenizer_is_control(const Tokenizer *t, uint32_t id);
  * enables tools). Returns 0 when the vocabulary has none or the template has
  * no tool-call protocol (Phi), so the chat runs without tools. */
 int tokenizer_tool_markers(const Tokenizer *t, uint32_t *open, uint32_t *close);
+/* The template opens each reply with <think> (DeepSeek-R1): the model reasons
+ * first and writes </think> before the answer. */
+int tokenizer_thinks(const Tokenizer *t);
 
 #endif

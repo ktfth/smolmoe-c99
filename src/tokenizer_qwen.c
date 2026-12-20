@@ -34,7 +34,7 @@ struct QwenTokenizer {
     uint32_t vocab, nmerge, hash_size, capacity, max_piece;
     uint32_t normalizer, pretok, chat;
     uint32_t im_start;                /* ChatML */
-    uint32_t role[PHI_ROLES];         /* Phi: <|system|>, <|user|>, <|assistant|> */
+    uint32_t role[PHI_ROLES];         /* Phi: <|system|>, <|user|>, <|assistant|>; DeepSeek: <｜User｜>, <｜Assistant｜>, <think> */
     uint32_t tool_open, tool_close;   /* ChatML tool calls, or UINT32_MAX */
     uint32_t heap_cap;
     uint32_t whole_size;              /* ignore_merges: open-addressing table of piece id + 1 */
@@ -91,6 +91,14 @@ static uint32_t require_special(const QwenTokenizer *q, const char *text) {
     return id;
 }
 
+/* A token the model writes itself (not special, so it is sampled and printed). */
+static uint32_t require_plain(const QwenTokenizer *q, const char *text) {
+    uint32_t i;
+    for (i = 256; i < q->vocab; ++i)
+        if (!q->special[i] && piece_is(q, i, text)) return i;
+    return sm_set(SM_ERR_FORMAT, "SMQBP1 chat template needs a plain %s token", text);
+}
+
 /* v1 implies NFC, the Qwen2 pre-tokenizer and ChatML with im_start in the header. */
 static uint32_t read_header(QwenTokenizer *q, ByteReader *f, uint32_t vocab) {
     unsigned char h[32];
@@ -114,7 +122,7 @@ static uint32_t read_header(QwenTokenizer *q, ByteReader *f, uint32_t vocab) {
         if (q->normalizer > QBP_NORM_NFC) return sm_set(SM_ERR_FORMAT, "unsupported SMQBP1 normalizer %u", q->normalizer);
         if (q->pretok < QBP_PRETOK_QWEN2 || q->pretok > QBP_PRETOK_LLAMA3)
             return sm_set(SM_ERR_FORMAT, "unsupported SMQBP1 pre-tokenizer %u", q->pretok);
-        if (q->chat > QBP_CHAT_CHATML_BOS) return sm_set(SM_ERR_FORMAT, "unsupported SMQBP1 chat template %u", q->chat);
+        if (q->chat > QBP_CHAT_DEEPSEEK) return sm_set(SM_ERR_FORMAT, "unsupported SMQBP1 chat template %u", q->chat);
     }
     if (q->nmerge > MAX_QBP_MERGES || total > MAX_PAYLOAD || (version == 1 && q->im_start >= vocab))
         return sm_set(SM_ERR_FORMAT, "invalid SMQBP1 tokenizer dimensions");
@@ -168,6 +176,14 @@ static void resolve_template(QwenTokenizer *q) {
         add_marker(q, 1, "</tool_call>", "</tool_call>", 0);
         q->tool_open = q->trusted[0].id;
         q->tool_close = q->trusted[1].id;
+    } else if (q->chat == QBP_CHAT_DEEPSEEK) {
+        if (!piece_is(q, BOS_ID, "<\xef\xbd\x9c" "begin\xe2\x96\x81of\xe2\x96\x81sentence\xef\xbd\x9c>"))
+            sm_fail(SM_ERR_FORMAT, "SMQBP1 token 256 must be <｜begin▁of▁sentence｜> for the DeepSeek template");
+        if (!piece_is(q, EOS_ID, "<\xef\xbd\x9c" "end\xe2\x96\x81of\xe2\x96\x81sentence\xef\xbd\x9c>"))
+            sm_fail(SM_ERR_FORMAT, "SMQBP1 token 257 must be <｜end▁of▁sentence｜> for the DeepSeek template");
+        q->role[0] = require_special(q, "<\xef\xbd\x9cUser\xef\xbd\x9c>");
+        q->role[1] = require_special(q, "<\xef\xbd\x9c" "Assistant\xef\xbd\x9c>");
+        q->role[2] = require_plain(q, "<think>");
     }
 }
 
@@ -536,10 +552,37 @@ static void gemma_message(QwenTokenizer *q, const char *role, const unsigned cha
     }
 }
 
+/* DeepSeek-R1 distills: <｜begin▁of▁sentence｜>{system}, <｜User｜>{text}, and
+ * <｜Assistant｜>{text}<｜end▁of▁sentence｜>, with no newlines between turns;
+ * open_assistant adds <｜Assistant｜><think>\n, as the model card asks for.
+ * <｜end▁of▁sentence｜> is EOS (257). */
+static void deepseek_message(QwenTokenizer *q, const char *role, const unsigned char *text, uint32_t bytes,
+                             int open_assistant, uint32_t *ids, uint32_t *n) {
+    if (!strcmp(role, "system")) {
+        if (*n == 0) push_id(ids, n, q->capacity, BOS_ID);
+        encode_content(q, role, text, bytes, ids, n);
+    } else if (!strcmp(role, "user")) {
+        push_id(ids, n, q->capacity, q->role[0]);
+        encode_content(q, role, text, bytes, ids, n);
+    } else if (!strcmp(role, "assistant")) {
+        push_id(ids, n, q->capacity, q->role[1]);
+        encode_content(q, role, text, bytes, ids, n);
+        push_id(ids, n, q->capacity, EOS_ID);
+    } else {
+        sm_fail(SM_ERR_FORMAT, "the DeepSeek chat template has no role %s", role);
+    }
+    if (open_assistant) {
+        push_id(ids, n, q->capacity, q->role[1]);
+        push_id(ids, n, q->capacity, q->role[2]);
+        encode_literal(q, "\n", ids, n);
+    }
+}
+
 static void chat_message(QwenTokenizer *q, const char *role, const unsigned char *text, uint32_t bytes,
                          int open_assistant, uint32_t *ids, uint32_t *n) {
     if (q->chat == QBP_CHAT_PHI) phi_message(q, role, text, bytes, open_assistant, ids, n);
     else if (q->chat == QBP_CHAT_GEMMA) gemma_message(q, role, text, bytes, open_assistant, ids, n);
+    else if (q->chat == QBP_CHAT_DEEPSEEK) deepseek_message(q, role, text, bytes, open_assistant, ids, n);
     else if (q->chat == QBP_CHAT_CHATML || q->chat == QBP_CHAT_CHATML_BOS)
         chatml_message(q, role, text, bytes, open_assistant, ids, n);
     else sm_fail(SM_ERR_FORMAT, "this tokenizer has no chat template");
@@ -552,7 +595,8 @@ uint32_t qwen_encode(QwenTokenizer *q, const unsigned char *s, uint32_t bytes, u
         chat_message(q, "system", (const unsigned char *)system, (uint32_t)strlen(system), 0, ids, &n);
         chat_message(q, "user", s, bytes, 1, ids, &n);
     } else {
-        if (q->chat == QBP_CHAT_GEMMA || q->chat == QBP_CHAT_CHATML_BOS) push_id(ids, &n, q->capacity, BOS_ID);
+        if (q->chat == QBP_CHAT_GEMMA || q->chat == QBP_CHAT_CHATML_BOS || q->chat == QBP_CHAT_DEEPSEEK)
+            push_id(ids, &n, q->capacity, BOS_ID);
         encode_text(q, s, bytes, ids, &n);
     }
     if (!n) push_id(ids, &n, q->capacity, BOS_ID);
@@ -586,6 +630,8 @@ uint32_t qwen_max_piece(const QwenTokenizer *q) { return q->max_piece; }
 int qwen_is_special(const QwenTokenizer *q, uint32_t id) { return id < q->vocab && q->special[id]; }
 
 int qwen_supports_chat(const QwenTokenizer *q) { return q->chat != QBP_CHAT_NONE; }
+
+int qwen_thinks(const QwenTokenizer *q) { return q->chat == QBP_CHAT_DEEPSEEK; }
 
 int qwen_tool_markers(const QwenTokenizer *q, uint32_t *open, uint32_t *close) {
     if (q->tool_open == UINT32_MAX || q->tool_close == UINT32_MAX) return 0;
