@@ -27,4 +27,8 @@ RecipeOS recipe_host_os(void);
  * the message then goes to the model as usual. */
 int recipe_find(const char *message, ShellKind shell, RecipeOS os, Recipe *out);
 
+/* The table, for tests: how many recipes, and recipe i's command for that shell and system (NULL: none). */
+size_t recipe_count(void);
+const char *recipe_command_at(size_t i, ShellKind shell, RecipeOS os);
+
 #endif

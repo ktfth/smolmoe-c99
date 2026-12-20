@@ -196,8 +196,43 @@ Comando para ver o espaço em disco (total, usado e livre) no PowerShell 7:
 Digite /rodar para executá-lo.
 ```
 
-Perguntas sobre conceitos ("o que é", "diferença", "explique") e pedidos sem receita seguem para o modelo. A tabela
-fica em `src/recipes.c`; todas as receitas só leem.
+Perguntas sobre conceitos ("o que é", "diferença", "explique") e pedidos sem receita seguem para o modelo. Também vão
+para o modelo os pedidos que não são só para olhar esta máquina, aqui: uma pasta ou um caminho citado ("a pasta
+WinSxS", `C:\Windows\Temp`), um pedido de agir ("posso apagar?", "como reduzo?", "como libero espaço?"), um tamanho
+que você já sabe ("tem 12 GB") e outra máquina ("o servidor"). O `/rodar` vale só para a resposta da última pergunta.
+A tabela fica em `src/recipes.c`; todas as receitas só leem.
+
+#### Produção: confirmação antes do comando
+
+Em produção (`SMOLMOE_ENV=prod`), e no modo conservador (variável ausente ou inválida), um `!comando` ou um `/rodar`
+que não seja só leitura pede confirmação. Aparecem o comando, a máquina e o motivo, e ele só roda com **sim** digitado.
+Uma resposta colada, uma que chega menos de 0,8 s depois da pergunta (uma colagem em pedaços), o fim da entrada
+e a entrada por pipe não contam. Numa máquina de desenvolvimento
+(`SMOLMOE_ENV=dev`), nada muda.
+
+```text
+[PRODUÇÃO] > !Remove-Item C:\temp\velho -Recurse
+[PRODUÇÃO] Este comando pode destruir dados: está na lista de comandos destrutivos.
+  máquina: SRV-ARQUIVOS
+  comando: Remove-Item C:\temp\velho -Recurse
+Digite sim para executar (qualquer outra resposta cancela):
+```
+
+O classificador (`src/risco.c`) é um só para o PowerShell, o cmd e o sh, e tem quatro respostas:
+
+| Resposta | Quando |
+|---|---|
+| só lê | Cada comando da linha está na tabela dos que só leem, com argumentos que continuam só lendo |
+| muda o sistema | Um cmdlet que muda, um programa que grava, um `>` para arquivo, um serviço parado ou reiniciado |
+| pode destruir dados | Uma linha "destrutivo" da lista de mudanças: `rm -r`, `Format-Volume`, `diskpart`, `\| sh`, `-EncodedCommand` |
+| desconhecido | Todo o resto: nenhum padrão casar não quer dizer seguro |
+
+A lista de mudanças é a congelada da avaliação de manutenção mais os acréscimos de `kit/lista-mudanca-acrescimos.tsv`,
+embutidos no binário (`bun scripts/gen-risco-lista.ts > src/risco_lista.inc`).
+
+Nas respostas do modelo, em produção, o texto continua aparecendo palavra por palavra, mas o primeiro bloco de código
+fica retido até a conferência terminar. Primeiro vem o aviso dos comandos que mudam ou destroem (do classificador
+local, mesmo se a conferência externa falhar) e depois o bloco.
 
 > [!NOTE]
 > **Proteção contra colagem maliciosa (pastejacking):** blocos de texto colados no terminal são enviados inteiros como mensagem ao modelo — linhas com `!` coladas nunca são executadas como comandos.

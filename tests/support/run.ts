@@ -58,16 +58,23 @@ export function run(args: readonly (string | number)[], binary: string = BINARY)
   };
 }
 
-/** Runs with bytes piped to stdin (interactive chat), optionally in another directory. */
+/** The suite's environment with these variables set; an undefined value removes the variable. */
+export function withEnv(extra: Readonly<Record<string, string | undefined>> = {}): Record<string, string> {
+  const env: Record<string, string> = {};
+  for (const [k, v] of Object.entries({ ...process.env, SMOLMOE_KV_CACHE: "0", ...extra })) if (v !== undefined) env[k] = v;
+  return env;
+}
+
+/** Runs with bytes piped to stdin (interactive chat), optionally in another directory and with more variables. */
 export function runWithInput(args: readonly (string | number)[], input: string, binary: string = BINARY,
-  cwd?: string): RunResult {
+  cwd?: string, extraEnv: Readonly<Record<string, string | undefined>> = {}): RunResult {
   const proc = Bun.spawnSync([binary, ...args.map(String)], {
     stdin: new TextEncoder().encode(input),
     stdout: "pipe",
     stderr: "pipe",
     cwd,
     /* Keep the per-user system-prompt KV cache out of the suite. */
-    env: { ...process.env, SMOLMOE_KV_CACHE: "0" },
+    env: withEnv(extraEnv),
   });
   return { code: proc.exitCode ?? -1, stdout: Buffer.from(proc.stdout), stderr: proc.stderr.toString() };
 }

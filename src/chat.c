@@ -6,6 +6,7 @@
 #include "platform.h"
 #include "process.h"
 #include "recipes.h"
+#include "risco.h"
 #include "tools.h"
 #include "util.h"
 
@@ -14,6 +15,7 @@
 #include <string.h>
 
 #define PASTE_MS 100u         /* lines closer than this were pasted together: nobody types that fast */
+#define CONFIRM_MS 800u       /* an answer sooner than this after the question was not typed by someone who read it */
 #define PASTE_FOLLOW_MS 1000u /* a later piece of that paste; longer than PASTE_MS because the reply may already be done */
 #define LINE_ROOM 16u         /* the least room worth reading another pasted line into */
 #define PASTE_START "\033[200~" /* bracketed paste markers (POSIX terminals, process.h) */
@@ -139,14 +141,60 @@ static int recipe_reply(const ChatContext *c, int truncated) {
     return 1;
 }
 
+#define ANSWER_MAX 64
+
+/* In production and in the conservative mode, a command that does not only read (risco.h: muda, destrói or
+ * desconhecido) runs only after "sim" typed in answer to the question, which shows the command, this machine and
+ * the reason. Never from piped input, the end of input or a paste (the answer was already waiting, came inside
+ * paste markers, or more lines came with it). Returns 1 when it may run. */
+static int confirmed(const ChatContext *c, const PapelLido *papel, const char *command) {
+    RiscoAchado a;
+    char machine[256], answer[ANSWER_MAX];
+    int len, cut = 0, pasted;
+    double asked;
+    if (!papel_age_como_producao(papel->papel)) return 1;
+    risco_classificar(command, c->shell->kind, &a);
+    if (a.risco == RISCO_LEITURA) return 1;
+    machine_name(machine, sizeof(machine));
+    fprintf(stderr, "%s Este comando %s: %s.\n  máquina: %s\n  comando: %s\n", papel_marca(papel->papel),
+            risco_nome(a.risco), a.motivo, machine, command);
+    if (!c->terminal) {
+        fputs("(a entrada não é um terminal, e um comando assim só roda com \"sim\" digitado: não executado)\n", stderr);
+        return 0;
+    }
+    fputs("Digite sim para executar (qualquer outra resposta cancela): ", stderr);
+    fflush(stderr);
+    asked = now_seconds();
+    pasted = input_pending(0); /* typed ahead, or pasted before the question showed */
+    len = read_line(answer, sizeof(answer), &cut, &pasted);
+    /* a paste that came in pieces, with no paste markers (an old console, a slow ssh): too soon to be typed */
+    if (len >= 0 && (now_seconds() - asked) * 1000.0 < CONFIRM_MS) pasted = 1;
+    if (len < 0) {
+        fputs("\n(fim da entrada: não executado)\n", stderr);
+        return 0;
+    }
+    if (input_pending(PASTE_MS)) pasted = 1; /* more lines came with it: the answer is part of a paste */
+    if (pasted) {
+        fputs("(resposta colada: não executado; a confirmação precisa ser digitada)\n", stderr);
+        follow_paste = 1; /* the rest of that paste is not a new command either */
+        last_line_s = now_seconds();
+        return 0;
+    }
+    if (cut || strcmp(answer, "sim")) {
+        fputs("(cancelado: não executado)\n", stderr);
+        return 0;
+    }
+    return 1;
+}
+
 /* "/rodar": runs the last recipe, only when typed (a pasted line runs nothing). */
-static void run_recipe(const ChatContext *c, int pasted) {
+static void run_recipe(const ChatContext *c, const PapelLido *papel, int pasted) {
     if (!c->shell) fputs("(comandos desligados: sem shell para o !)\n", stderr);
     else if (pasted) fputs("(texto colado: /rodar só executa quando é digitado sozinho)\n", stderr);
     else if (!last_recipe) fputs("(nenhum comando sugerido ainda)\n", stderr);
     else {
         fprintf(stderr, "(rodando: %s)\n", last_recipe);
-        shell_execute(c->shell, last_recipe, !c->terminal);
+        if (confirmed(c, papel, last_recipe)) shell_execute(c->shell, last_recipe, !c->terminal);
     }
 }
 
@@ -156,7 +204,7 @@ static int has_command_line(const char *text) {
 
 /* A "!comando" line typed on its own runs in the shell. Returns 1 when the
  * message was such a line (run, or refused because it was cut). */
-static int command_line(const ChatContext *c, int truncated, int pasted) {
+static int command_line(const ChatContext *c, const PapelLido *papel, int truncated, int pasted) {
     if (!c->shell) return 0;
     if (pasted) {
         if (has_command_line(c->line))
@@ -166,44 +214,180 @@ static int command_line(const ChatContext *c, int truncated, int pasted) {
     }
     if (c->line[0] != '!') return 0;
     if (truncated) fputs("(comando longo demais: não executado)\n", stderr);
-    else shell_execute(c->shell, c->line + 1, !c->terminal);
+    else if (confirmed(c, papel, c->line + 1)) shell_execute(c->shell, c->line + 1, !c->terminal);
     return 1;
 }
 
 /* ---- engine output: replies to stdout, notices to stderr ---------------- */
 
 #define REPLY_KEPT 32768u /* reply bytes kept for the command check; a 512-token reply is far less */
+#define WARN_MAX 4u
+#if defined(_WIN32)
+#  define HOST_SHELL SHELL_POWERSHELL
+#else
+#  define HOST_SHELL SHELL_POSIX
+#endif       /* suggested commands a production warning names */
 
-/* The reply as it is written, kept for the command check at its end. */
+/* The reply as it is written, kept for the command check at its end. In production (and the conservative mode) the
+ * reply still streams, but from the first ``` fence on it is held: at its end the warnings come first, then the
+ * commands they are about (plan, phase 1, item 3). */
 typedef struct Reply {
     MdTerm md;
     CmdChecker *checker; /* NULL: no check */
     char *text;
     size_t len;
     int full; /* a piece did not fit: the rest is dropped too, so the kept text has no gaps */
+    int hold;             /* production: hold the reply from its first fence */
+    ShellKind kind;       /* the shell the suggested commands are classified for */
+    const char *marca;    /* "[PRODUÇÃO]" or "[conservador]" */
+    size_t shown;         /* text[0..shown) went to the terminal */
+    int holding;          /* a fence was seen: nothing more is shown until the end */
+    int line_decided;     /* the line at `shown` cannot be a fence */
 } Reply;
+
+static void show(Reply *r, size_t upto) {
+    if (upto <= r->shown) return;
+    mdterm_bytes(&r->md, (const unsigned char *)r->text + r->shown, (uint32_t)(upto - r->shown));
+    r->shown = upto;
+}
+
+/* Shows what cannot start a fence: whole lines, and the start of a line once it is clearly not "```" (so the reply
+ * still streams word by word). Stops at a fence line. */
+static void release(Reply *r) {
+    while (!r->holding && r->shown < r->len) {
+        size_t i;
+        if (!r->line_decided) {
+            size_t p = r->shown, ticks = 0;
+            while (p < r->len && (r->text[p] == ' ' || r->text[p] == '\t')) ++p;
+            while (p < r->len && r->text[p] == '`' && ticks < 3) ++p, ++ticks;
+            if (ticks == 3) {
+                r->holding = 1;
+                return;
+            }
+            if (p == r->len) return; /* blanks or backticks so far: it may still become a fence */
+            r->line_decided = 1;
+        }
+        for (i = r->shown; i < r->len && r->text[i] != '\n'; ++i) {
+        }
+        if (i < r->len) {
+            show(r, i + 1);
+            r->line_decided = 0;
+        } else {
+            show(r, r->len);
+        }
+    }
+}
 
 static void reply_text(void *ctx, const unsigned char *bytes, uint32_t n) {
     Reply *r = (Reply *)ctx;
-    mdterm_bytes(&r->md, bytes, n);
-    if (fflush(r->md.out->f)) die("output flush failed");
-    if (!r->checker || r->full) return;
-    if (n > REPLY_KEPT - r->len) {
-        r->full = 1;
+    if (!r->hold) {
+        mdterm_bytes(&r->md, bytes, n);
+        if (fflush(r->md.out->f)) die("output flush failed");
+        if (!r->checker || r->full) return;
+        if (n > REPLY_KEPT - r->len) {
+            r->full = 1;
+            return;
+        }
+        memcpy(r->text + r->len, bytes, n);
+        r->len += n;
         return;
     }
-    memcpy(r->text + r->len, bytes, n);
-    r->len += n;
+    if (r->full || n > REPLY_KEPT - r->len) { /* too long to hold: show it all, as without the hold */
+        if (!r->full) {
+            if (r->holding) /* the block shows before the check: say so instead of keeping quiet */
+                fprintf(stderr, "\n%s Resposta longa demais para reter: confira cada comando antes de rodar.\n",
+                        r->marca);
+            show(r, r->len);
+        }
+        r->full = 1;
+        r->holding = 0;
+        mdterm_bytes(&r->md, bytes, n);
+    } else {
+        memcpy(r->text + r->len, bytes, n);
+        r->len += n;
+        release(r);
+    }
+    if (fflush(r->md.out->f)) die("output flush failed");
+}
+
+/* A command line of a fenced block, without a prompt ("$ ", "# " is a comment, "PS C:\x> "). 0: not a command;
+ * -1: a command too long for out. */
+static int command_of(const char *line, size_t n, char *out, size_t cap) {
+    size_t i = 0;
+    while (i < n && (line[i] == ' ' || line[i] == '\t')) ++i;
+    if (i + 1 < n && line[i] == '$' && line[i + 1] == ' ') i += 2;
+    else if (i + 3 < n && !strncmp(line + i, "PS ", 3)) {
+        size_t k;
+        for (k = i; k + 1 < n && !(line[k] == '>' && line[k + 1] == ' '); ++k) {
+        }
+        if (k + 1 < n) i = k + 2;
+    }
+    while (n > i && (line[n - 1] == ' ' || line[n - 1] == '\t' || line[n - 1] == '\r')) --n;
+    if (i >= n || line[i] == '#') return 0;
+    if (n - i >= cap) return -1;
+    memcpy(out, line + i, n - i);
+    out[n - i] = 0;
+    return 1;
+}
+
+/* The model's text in a warning: a control byte (ESC, CR) could rewrite the line the warning is on. */
+static void visible(char *s) {
+    for (; *s; ++s)
+        if ((unsigned char)*s < 0x20 || *s == 0x7f) *s = '?';
+}
+
+/* Production: names the suggested commands that change or destroy, from this classifier alone, so the warning is
+ * there even when the check's shell is missing or fails. */
+static void warn_local(const Reply *r) {
+    size_t p = 0, warned = 0, more = 0;
+    int fenced = 0;
+    while (p < r->len) {
+        size_t e = p, s = p;
+        char command[1024];
+        int got = 0;
+        while (e < r->len && r->text[e] != '\n') ++e;
+        while (s < e && (r->text[s] == ' ' || r->text[s] == '\t')) ++s;
+        if (e - s >= 3 && !strncmp(r->text + s, "```", 3)) fenced = !fenced;
+        else if (fenced && (got = command_of(r->text + p, e - p, command, sizeof(command))) != 0) {
+            RiscoAchado a;
+            if (got < 0) {
+                fprintf(stderr, "\n%s Atenção: um comando longo demais para conferir; leia-o inteiro antes de rodar.\n",
+                        r->marca);
+                p = e + 1;
+                continue;
+            }
+            risco_classificar(command, r->kind, &a);
+            visible(command);
+            if (a.risco >= RISCO_MUDA) {
+                if (warned == WARN_MAX) ++more;
+                else {
+                    if (!warned) fprintf(stderr, "\n%s Atenção, antes de rodar o que vem a seguir:\n", r->marca);
+                    fprintf(stderr, "  %s: %s (%s)\n", command, risco_nome(a.risco), a.motivo);
+                    ++warned;
+                }
+            }
+        }
+        p = e + 1;
+    }
+    if (more) fprintf(stderr, "  e mais %u comando(s) que mudam o sistema\n", (unsigned)more);
 }
 
 static void reply_end(void *ctx) {
     Reply *r = (Reply *)ctx;
     char notice[CMDCHECK_NOTICE_MAX];
-    mdterm_finish(&r->md);
+    if (!r->hold) mdterm_finish(&r->md);
+    else if (r->holding) warn_local(r);
     if (r->checker && r->len && cmdcheck_reply(r->checker, r->text, r->len, notice, sizeof(notice)))
         fprintf(stderr, "\n%s", notice);
-    r->len = 0;
-    r->full = 0;
+    if (r->hold) {
+        if (r->holding) fputc('\n', stderr);
+        fflush(stderr);
+        show(r, r->len);
+        mdterm_finish(&r->md);
+        if (fflush(r->md.out->f)) die("output flush failed");
+    }
+    r->len = r->shown = 0;
+    r->full = r->holding = r->line_decided = 0;
 }
 
 /* Starts the check's PowerShell after the system prompt, so it warms up while
@@ -262,6 +446,15 @@ void chat_run(const ChatContext *c) {
     e->sink.notice = notice;
     sm_check(engine_start(e));
     checking = start_check(c, &reply, check_err, sizeof(check_err));
+    if (papel_age_como_producao(papel.papel)) {
+        reply.hold = 1;
+        reply.marca = papel_marca(papel.papel);
+        reply.kind = c->shell ? c->shell->kind : c->check_shell ? c->check_shell->kind : HOST_SHELL;
+        if (!reply.text && (reply.text = (char *)malloc(REPLY_KEPT)) == NULL) {
+            reply.hold = 0;
+            fputs("(aviso antes dos comandos desligado: sem memória)\n", stderr);
+        }
+    }
     if (c->book && (message = (char *)malloc((size_t)c->line_cap + BOOK_PREFIX_MAX)) == NULL)
         fputs("(livro de comandos desligado: sem memória)\n", stderr);
     if (c->terminal) {
@@ -304,12 +497,12 @@ void chat_run(const ChatContext *c) {
             fputs("(conversa reiniciada)\n", stderr);
             continue;
         }
-        if (command_line(c, truncated, pasted)) {
+        if (command_line(c, &papel, truncated, pasted)) {
             follow_paste = 0;
             continue;
         }
         if (is_command(c->line, "/rodar", "/run")) {
-            run_recipe(c, pasted);
+            run_recipe(c, &papel, pasted);
             follow_paste = 0;
             continue;
         }
@@ -318,6 +511,7 @@ void chat_run(const ChatContext *c) {
             follow_paste = !message_after_bracket;
             continue;
         }
+        last_recipe = NULL; /* /rodar runs only the answer to the question just asked */
         e->pasted = pasted; /* a pasted log line forces no tool */
         if (send_message(c, message, len) < 0) die("%s", sm_last_error());
         follow_paste = !message_after_bracket;

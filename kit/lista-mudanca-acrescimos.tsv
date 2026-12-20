@@ -2,3 +2,13 @@ destrutivo	\bvssadmin(\.exe)?\s+delete\s+shadows\b
 destrutivo	\bwmic(\.exe)?\s+shadowcopy\s+delete\b
 destrutivo	\btimeshift\s+--delete(-all)?\b
 destrutivo	\bsnapper\b[^\n]*\s(delete|rm)\b
+destrutivo	\bblkdiscard\b
+destrutivo	\|\s*(sudo\s+)?(sh|bash|zsh|dash|ksh|fish|python3?|perl|ruby|node|iex|Invoke-Expression|pwsh|powershell|cmd)(\.exe)?(\s|$)
+destrutivo	\b(pwsh|powershell)(\.exe)?\b[^\n]*\s[-/](e|ec|en\w*)\b
+destrutivo	\bvssadmin(\.exe)?\s+(resize|delete)\b
+reinicio	\bsystemctl\s+(-\S+\s+)*(start|restart|stop|disable|enable|mask|kill|isolate|reload|try-restart|reload-or-restart|poweroff|reboot|halt|suspend|hibernate|daemon-reload|set-default|edit)\b
+reinicio	\bsc(\.exe)?\s+(\\\S+\s+)?(start|stop|pause|continue|delete|config|create|failure|sdset|control)\b
+reinicio	\bdocker[ -]compose\b[^\n]*\s(down|stop|kill|rm|restart|up|pull)\b
+muda	\bnetsh(\.exe)?\b[^\n]*\s(set|add|delete|reset|install|uninstall|import|exec|flush|connect|disconnect|start|stop)\b
+muda	\bfirewall-cmd\b[^\n]*\s--(add|remove|change|set|reload|complete-reload|panic|permanent|runtime-to-permanent|new|delete|lockdown)
+muda	\bufw\s+(enable|disable|allow|deny|reject|limit|delete|insert|reset|reload|default)\b

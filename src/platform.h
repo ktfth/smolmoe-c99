@@ -42,6 +42,8 @@ FILE *open_file(const char *path, const char *mode);
 /* An environment variable in UTF-8 (on Windows, read wide). Returns 0 when it is not set, 1 when out holds the
  * whole value, 2 when the value was longer than cap and out holds only its start (never a split UTF-8 sequence). */
 int env_utf8(const char *name, char *out, size_t cap);
+/* This computer's name in UTF-8 (the DNS host name), or "esta máquina" when the system does not say. */
+void machine_name(char *out, size_t cap);
 int same_file(const char *a, const char *b);
 const char *self_executable_path(void);
 /* Marks a file executable (chmod 0755); no-op on Windows. */

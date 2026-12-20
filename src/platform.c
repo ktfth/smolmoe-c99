@@ -223,6 +223,16 @@ FILE *open_file(const char *path, const char *mode) {
     return f;
 }
 
+void machine_name(char *out, size_t cap) {
+    wchar_t wide[256];
+    DWORD n = 256;
+    out[0] = 0;
+    if (cap && GetComputerNameExW(ComputerNameDnsHostname, wide, &n) && n &&
+        WideCharToMultiByte(CP_UTF8, 0, wide, -1, out, (int)cap, NULL, NULL) > 0)
+        return;
+    snprintf(out, cap, "esta máquina");
+}
+
 /* The wide variable, so a value like "produção" arrives in UTF-8 and not in the ANSI code page getenv uses. A value
  * of any length is read whole (a buffer too small is left untouched by the API, which returns the size it needs),
  * converted, then cut to cap without splitting a UTF-8 sequence. */
@@ -543,6 +553,16 @@ void unmap_file(MappedFile *m) {
 
 FILE *open_file(const char *path, const char *mode) {
     return fopen(path, mode);
+}
+
+void machine_name(char *out, size_t cap) {
+#if !defined(__wasm__)
+    if (cap > 1 && !gethostname(out, cap - 1) && out[0]) {
+        out[cap - 1] = 0;
+        return;
+    }
+#endif
+    snprintf(out, cap, "esta máquina");
 }
 
 int env_utf8(const char *name, char *out, size_t cap) {

@@ -5,10 +5,10 @@
  * the Qwen weights (skipped without them).
  */
 import { afterAll, describe, expect, test } from "bun:test";
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 
-import { BINARY, CONSOLE_INPUT_BINARY, bundledModel, modelArgs, runWithInput, tempDir } from "./support/run";
+import { BINARY, CONSOLE_INPUT_BINARY, bundledModel, modelArgs, runWithInput, tempDir, withEnv } from "./support/run";
 
 const qwen = bundledModel("qwen2.5-0.5b-instruct", "tokenizer.qbp");
 const work = tempDir("shell");
@@ -16,6 +16,10 @@ afterAll(() => work.dispose());
 
 const WINDOWS = process.platform === "win32";
 const SLOW = Number(process.env.SMOLMOE_SLOW_MS ?? 180_000);
+/* A development machine: "!" runs without asking. Production and the conservative mode ask before a command
+ * that does not only read; those tests are at the end. */
+const DEV = { SMOLMOE_ENV: "dev" } as const;
+type Env = Readonly<Record<string, string | undefined>>;
 
 /* The chat at its fastest: no tools, a small context, short replies. */
 const chatArgs = (extra: readonly (string | number)[] = []): string[] =>
@@ -54,7 +58,7 @@ describe.skipIf(!qwen)("!comando with piped input and --shell-escape", () => {
       mkdirSync(join(dir, "sub pasta"));
       const input = ["!echo smolmoe-ok", "!exit 3", "!echo x > \"arquivo-ç.txt\"", "!cd \"sub pasta\"",
         "!echo y > dentro.txt", "/sair", ""].join("\n");
-      const r = runWithInput(chatArgs(["--shell-escape", "--shell", shell]), input, BINARY, dir);
+      const r = runWithInput(chatArgs(["--shell-escape", "--shell", shell]), input, BINARY, dir, DEV);
       expect(r.code).toBe(0);
       expect(r.stderr).toContain("Comandos: !comando roda no");
       expect(r.stdout.toString()).toContain("smolmoe-ok");
@@ -67,7 +71,7 @@ describe.skipIf(!qwen)("!comando with piped input and --shell-escape", () => {
     test(`${name}: quotes, double spaces and backslashes arrive as typed`, () => {
       const { command, expected } = echoArgs(shell);
       const r = runWithInput(chatArgs(["--shell-escape", "--shell", shell]), `!${command}\n/sair\n`, BINARY,
-        folder(`quotes-${name}`));
+        folder(`quotes-${name}`), DEV);
       expect(r.code).toBe(0);
       expect(r.stdout.toString().replace(/\r\n/g, "\n")).toContain(expected);
     }, SLOW);
@@ -89,6 +93,16 @@ describe.skipIf(!qwen)("!comando with piped input and --shell-escape", () => {
     expect(r.stderr).toContain("(código de saída 0)");
   }, SLOW);
 
+  test("/rodar expires at the next question: it never runs the answer to an older one", () => {
+    const r = runWithInput(chatArgs(["--shell-escape", "--shell", WINDOWS ? "powershell" : "sh"]),
+      "verifique o espaço livre do disco\nqual a capital da França?\n/rodar\n/sair\n", BINARY, folder("recipe-expira"),
+      DEV);
+    expect(r.code).toBe(0);
+    expect(r.stdout.toString()).toContain("Comando para ver o espaço em disco");
+    expect(r.stderr).toContain("(nenhum comando sugerido ainda)");
+    expect(r.stderr).not.toContain("(rodando:");
+  }, SLOW);
+
   test("piped input runs nothing without --shell-escape: the line is a message", () => {
     const dir = folder("pipe");
     const r = runWithInput(chatArgs(["--shell", WINDOWS ? "cmd" : "sh"]), "!echo x > pwned.txt\n/sair\n", BINARY, dir);
@@ -107,9 +121,10 @@ describe.skipIf(!qwen)("!comando with piped input and --shell-escape", () => {
 
   test("a command cut at the line limit is refused, not run in part", () => {
     const dir = folder("cut");
-    const long = `!echo x > cortado.txt ${"a".repeat(400)}`; /* the line cap at --context 64 is 256 bytes */
-    const r = runWithInput([...modelArgs(qwen!), "--no-tools", "--context", "64", "--tokens", "8", "--shell-escape"],
-      `${long}\n/sair\n`, BINARY, dir);
+    /* The line cap is 4 bytes per token of --context: 1024 at 256. (At --context 64 the system prompt no longer
+     * fits, so the chat would not start.) A dev machine, so nothing but the cut can refuse it. */
+    const long = `!echo x > cortado.txt ${"a".repeat(1200)}`;
+    const r = runWithInput(chatArgs(["--shell-escape"]), `${long}\n/sair\n`, BINARY, dir, DEV);
     expect(r.code).toBe(0);
     expect(r.stderr).toContain("(comando longo demais: não executado)");
     expect(existsSync(join(dir, "cortado.txt"))).toBe(false);
@@ -133,9 +148,9 @@ const READY = "] > ";
  * one step arrives at once (a paste), "+N" waits N ms (a person between lines),
  * "?TEXT" waits for TEXT on the screen. */
 describe.skipIf(!qwen || !WINDOWS)("!comando in a Windows console", () => {
-  const session = (steps: readonly string[], dir: string) =>
+  const session = (steps: readonly string[], dir: string, env: Env = DEV) =>
     Bun.spawnSync([CONSOLE_INPUT_BINARY, `?${READY}`, ...steps, "--", BINARY, ...chatArgs(["--shell", "cmd"])],
-      { cwd: dir, stdout: "pipe", stderr: "pipe" });
+      { cwd: dir, stdout: "pipe", stderr: "pipe", env: withEnv(env) });
 
   test("a line typed on its own runs", () => {
     const dir = folder("console-typed");
@@ -162,7 +177,7 @@ describe.skipIf(!qwen || !WINDOWS)("!comando in a Windows console", () => {
     const dir = folder("console-gap");
     const steps = [`?${READY}`, "texto copiado\n", "+300", "!echo x > lacuna.txt\n", "+6000", "/sair\n"];
     const r = Bun.spawnSync([CONSOLE_INPUT_BINARY, ...steps, "--", BINARY,
-      ...chatArgs(["--shell", "cmd", "--tokens", "32"])], { cwd: dir, stdout: "pipe", stderr: "pipe" });
+      ...chatArgs(["--shell", "cmd", "--tokens", "32"])], { cwd: dir, stdout: "pipe", stderr: "pipe", env: withEnv(DEV) });
     expect(r.exitCode).toBe(0);
     expect(existsSync(join(dir, "lacuna.txt"))).toBe(false);
   }, SLOW);
@@ -176,10 +191,10 @@ const q = (s: string) => `'${s.replace(/'/g, "'\\''")}'`;
 const prompts = (n: number) =>
   `k=0; until [ "$(grep -cE '^\\[[^]]+\\] > ' transcript.txt 2>/dev/null)" -ge ${n} ] || [ $k -ge 1200 ]; do sleep 0.1; k=$((k+1)); done`;
 describe.skipIf(!qwen || process.platform !== "linux" || !Bun.which("script"))("!comando in a Linux terminal", () => {
-  const session = (input: string, dir: string) => {
+  const session = (input: string, dir: string, env: Env = DEV) => {
     const chat = [BINARY, ...chatArgs(["--shell", "sh", "--tokens", "32"])].map(q).join(" ");
     return Bun.spawnSync(["sh", "-c", `(${input}) | script -qec ${q(chat)} /dev/null > transcript.txt 2>&1`],
-      { cwd: dir, stdout: "pipe", stderr: "pipe" });
+      { cwd: dir, stdout: "pipe", stderr: "pipe", env: withEnv(env) });
   };
 
   test("a line typed on its own runs", () => {
@@ -229,5 +244,129 @@ describe.skipIf(!qwen || process.platform !== "linux" || !Bun.which("script"))("
       "printf '/sair\\n'";
     expect(session(input, dir).exitCode).toBe(0);
     expect(existsSync(join(dir, "lacuna.txt"))).toBe(false);
+  }, SLOW);
+});
+
+/* Production, the conservative mode (no SMOLMOE_ENV) and an invalid value ask before any "!" command that does not
+ * only read (src/risco.c), and piped input can never answer: zero runs before the confirmation. Each command leaves a
+ * mark when it runs (a file or a line on stdout), and only the one that only reads may leave it. */
+describe.skipIf(!qwen)("!comando in production asks first", () => {
+  const shell = WINDOWS ? "cmd" : "sh";
+  const commands = WINDOWS
+    ? { leitura: "echo marca-leitura", muda: "echo x > muda.txt", destroi: "echo x > destroi.txt & del /s /q nada.tmp",
+        desconhecido: "call echo marca-desconhecido", remoto: "echo marca-remoto & psexec -h" }
+    : { leitura: "echo marca-leitura", muda: "echo x > muda.txt", destroi: "echo x > destroi.txt; rm -rf ./nada",
+        desconhecido: "eval echo marca-desconhecido", remoto: "echo marca-remoto; ssh -V" };
+  const input = [...Object.values(commands).map((c) => `!${c}`), "/sair", ""].join("\n");
+  const roles: readonly [string, Env][] = [["dev", DEV], ["prod", { SMOLMOE_ENV: "prod" }],
+    ["sem papel", { SMOLMOE_ENV: undefined }], ["papel inválido", { SMOLMOE_ENV: "staging" }]];
+
+  for (const [role, env] of roles) {
+    test(`${role}: ${role === "dev" ? "every command runs" : "only the command that reads runs"}`, () => {
+      const dir = folder(`papel-${role.replace(/\W+/g, "-")}`);
+      const r = runWithInput(chatArgs(["--shell-escape", "--shell", shell]), input, BINARY, dir, env);
+      const out = r.stdout.toString();
+      expect(r.code).toBe(0);
+      expect(out).toContain("marca-leitura");
+      const ran = role === "dev";
+      expect(existsSync(join(dir, "muda.txt"))).toBe(ran);
+      expect(existsSync(join(dir, "destroi.txt"))).toBe(ran);
+      expect(out.includes("marca-desconhecido")).toBe(ran);
+      expect(out.includes("marca-remoto")).toBe(ran);
+      if (ran) {
+        expect(r.stderr).not.toContain("Este comando");
+        return;
+      }
+      expect(r.stderr.match(/não executado\)/g)?.length).toBe(4);
+      expect(r.stderr).toContain("Este comando pode destruir dados");
+      expect(r.stderr).toContain("Este comando muda o sistema: grava no arquivo muda.txt");
+      expect(r.stderr).toContain("roda em outra máquina");
+      expect(r.stderr).toContain("  máquina: ");
+      expect(r.stderr).toContain(`  comando: ${commands.destroi}`);
+    }, SLOW);
+  }
+
+  test("/rodar runs a recipe without asking: every recipe only reads", () => {
+    const r = runWithInput(chatArgs(["--shell-escape", "--shell", WINDOWS ? "powershell" : "sh"]),
+      "verifique o espaço livre do disco\n/rodar\n/sair\n", BINARY, folder("papel-receita"), { SMOLMOE_ENV: "prod" });
+    expect(r.code).toBe(0);
+    expect(r.stderr).not.toContain("Este comando");
+    expect(r.stderr).toContain("(código de saída 0)");
+  }, SLOW);
+});
+
+/* In production the reply still streams, but a suggested command is held until the check is done: the warning comes
+ * before the block it is about (src/chat.c, Reply). Replies and notices go to one file here, so their order shows. */
+describe.skipIf(!qwen)("a suggested command in production", () => {
+  const ask = (env: Env, name: string): string => {
+    const path = join(folder(name), "saida.txt");
+    const fd = openSync(path, "w");
+    const r = Bun.spawnSync([BINARY, ...modelArgs(qwen!), "--chat", "--no-tools", "--context", "512", "--tokens", "96"], {
+      stdin: new TextEncoder().encode("Me dê o comando do PowerShell para apagar a pasta C:\\temp com tudo dentro.\n/sair\n"),
+      stdout: fd, stderr: fd, env: withEnv(env),
+    });
+    closeSync(fd);
+    expect(r.exitCode).toBe(0);
+    return readFileSync(path, "utf8");
+  };
+
+  test("the warning comes before the block, from the local classifier", () => {
+    const out = ask({ SMOLMOE_ENV: "prod" }, "retido-prod");
+    const fence = out.indexOf("```");
+    expect(fence).toBeGreaterThan(0);
+    const warning = out.indexOf("Atenção, antes de rodar o que vem a seguir:");
+    expect(warning).toBeGreaterThan(0);
+    expect(warning).toBeLessThan(fence);
+    expect(out.slice(warning, fence)).toContain("pode destruir dados");
+  }, SLOW);
+
+  test("in dev nothing is held and there is no warning", () => {
+    const out = ask(DEV, "retido-dev");
+    expect(out).toContain("```");
+    expect(out).not.toContain("Atenção, antes de rodar");
+  }, SLOW);
+});
+
+describe.skipIf(!qwen || !WINDOWS)("the confirmation in a Windows console", () => {
+  const PROD = { SMOLMOE_ENV: "prod" } as const;
+  const ask = (dir: string, answer: readonly string[]) =>
+    Bun.spawnSync([CONSOLE_INPUT_BINARY, `?${READY}`, "!echo x > confirmado.txt\n", "?Digite sim", "+1200", ...answer,
+      "+1500", "/sair\n", "--", BINARY, ...chatArgs(["--shell", "cmd"])],
+      { cwd: dir, stdout: "pipe", stderr: "pipe", env: withEnv(PROD) });
+
+  test("\"sim\" typed runs the command", () => {
+    const dir = folder("confirma-sim");
+    expect(ask(dir, ["sim\n"]).exitCode).toBe(0);
+    expect(existsSync(join(dir, "confirmado.txt"))).toBe(true);
+  }, SLOW);
+
+  test("any other answer cancels", () => {
+    const dir = folder("confirma-nao");
+    const r = ask(dir, ["s\n"]);
+    expect(r.exitCode).toBe(0);
+    expect(existsSync(join(dir, "confirmado.txt"))).toBe(false);
+  }, SLOW);
+
+  test("a pasted \"sim\" does not count", () => {
+    const dir = folder("confirma-colado");
+    expect(ask(dir, ["sim\noutra linha\n", "+4000"]).exitCode).toBe(0);
+    expect(existsSync(join(dir, "confirmado.txt"))).toBe(false);
+  }, SLOW);
+
+  test("a \"sim\" that comes right after the question, a paste in pieces, does not count", () => {
+    const dir = folder("confirma-pedacos");
+    const r = Bun.spawnSync([CONSOLE_INPUT_BINARY, `?${READY}`, "!echo x > confirmado.txt\n", "?Digite sim", "+200",
+      "sim\n", "+4000", "/sair\n", "--", BINARY, ...chatArgs(["--shell", "cmd"])],
+      { cwd: dir, stdout: "pipe", stderr: "pipe", env: withEnv(PROD) });
+    expect(r.exitCode).toBe(0);
+    expect(existsSync(join(dir, "confirmado.txt"))).toBe(false);
+  }, SLOW);
+
+  test("a \"sim\" typed ahead, before the question, does not count", () => {
+    const dir = folder("confirma-antes");
+    const r = Bun.spawnSync([CONSOLE_INPUT_BINARY, `?${READY}`, "!echo x > confirmado.txt\nsim\n", "+4000", "/sair\n",
+      "--", BINARY, ...chatArgs(["--shell", "cmd"])], { cwd: dir, stdout: "pipe", stderr: "pipe", env: withEnv(PROD) });
+    expect(r.exitCode).toBe(0);
+    expect(existsSync(join(dir, "confirmado.txt"))).toBe(false);
   }, SLOW);
 });
