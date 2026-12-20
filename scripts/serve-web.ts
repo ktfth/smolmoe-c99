@@ -25,6 +25,7 @@ const TYPES: Record<string, string> = {
   ".wasm": "application/wasm",
   ".smoe": "application/octet-stream",
 };
+const LARGE_FILE = 1 << 30;
 const HEADERS = {
   "Cross-Origin-Opener-Policy": "same-origin",
   "Cross-Origin-Embedder-Policy": "require-corp",
@@ -66,6 +67,14 @@ function handleRequest(request: Request): Response {
         url: existsSync(localBundled) ? "./qwen2.5-0.5b-instruct-q8.smoe" : "",
       },
       {
+        name: "DeepSeek R1 Distill Qwen 1.5B (Q8)",
+        file: "deepseek-r1-distill-qwen-1.5b-q8.smoe",
+        bytes: existsSync(join(root, "deepseek-r1-distill-qwen-1.5b-q8.smoe"))
+          ? statSync(join(root, "deepseek-r1-distill-qwen-1.5b-q8.smoe")).size : 2003728384,
+        sha256: "local",
+        url: existsSync(join(root, "deepseek-r1-distill-qwen-1.5b-q8.smoe")) ? "./deepseek-r1-distill-qwen-1.5b-q8.smoe" : "",
+      },
+      {
         name: "Qwen 2.5 0.5B Instruct (Q5)",
         file: "qwen2.5-0.5b-instruct-q5.smoe",
         bytes: 343932928,
@@ -86,13 +95,6 @@ function handleRequest(request: Request): Response {
         sha256: "",
         url: existsSync(join(root, "gemma-3-270m-it-q8.smoe")) ? "./gemma-3-270m-it-q8.smoe" : "",
       },
-      {
-        name: "Phi-4-mini Instruct 3.8B (Q8)",
-        file: "phi-4-mini-instruct-q8.smoe",
-        bytes: 4080218931,
-        sha256: "",
-        url: existsSync(join(root, "phi-4-mini-instruct-q8.smoe")) ? "./phi-4-mini-instruct-q8.smoe" : "",
-      },
     ];
     return new Response(JSON.stringify(list), { headers: { ...HEADERS, "Content-Type": TYPES[".json"]! } });
   }
@@ -100,9 +102,12 @@ function handleRequest(request: Request): Response {
   const inside = relative(root, file);
   if (inside === ".." || inside.startsWith(`..${sep}`) || isAbsolute(inside) || !existsSync(file) || !statSync(file).isFile())
     return new Response("not found", { status: 404, headers: HEADERS });
-  return new Response(Bun.file(file), {
-    headers: { ...HEADERS, "Content-Type": TYPES[extname(file)] ?? "application/octet-stream" },
-  });
+  const headers = { ...HEADERS, "Content-Type": TYPES[extname(file)] ?? "application/octet-stream" };
+  const size = statSync(file).size;
+  /* Bun sends a file of 2 GB or more as one piece and stalls on Windows past its 10 s
+   * idle limit (the DeepSeek model is 2.0 GB); a stream goes out piece by piece. */
+  if (size >= LARGE_FILE) return new Response(Bun.file(file).stream(), { headers: { ...headers, "Content-Length": String(size) } });
+  return new Response(Bun.file(file), { headers });
 }
 
 function startServer(): ReturnType<typeof Bun.serve> {

@@ -56,6 +56,9 @@
   .msg.bot { align-self: flex-start; background: var(--panel); border: 1px solid var(--line); }
   .msg.notice { align-self: flex-start; color: var(--notice); font: 0.8rem/1.4 ui-monospace, Consolas, monospace; padding: 0 4px; white-space: pre-wrap; }
   .msg-actions { display: flex; justify-content: flex-end; margin-top: 6px; }
+  .thinking { margin-bottom: 8px; color: var(--muted); font-size: 0.85rem; }
+  .thinking summary { cursor: pointer; }
+  .thinking .thought { white-space: pre-wrap; margin-top: 4px; padding-left: 10px; border-left: 2px solid var(--line); }
   .copy-btn {
     font: 0.75rem/1.2 system-ui, sans-serif; padding: 3px 8px; border-radius: 6px;
     border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer;
@@ -107,7 +110,8 @@
     <p id="model-help"></p>
     <div class="actions">
       <button class="primary" id="download" hidden>Baixar e abrir</button>
-      <label class="file"><input type="file" id="file" accept=".smoe">Abrir arquivo .smoe</label>
+      <label class="file"><input type="file" id="file" accept=".smoe,.ini,.qbp" multiple>Abrir arquivos</label>
+      <label class="file"><input type="file" id="folder" webkitdirectory>Abrir pasta do modelo</label>
     </div>
     <progress id="progress" max="1" value="0" hidden></progress>
     <div class="status" id="status"></div>
@@ -118,6 +122,7 @@
     <form id="form">
       <textarea id="input" rows="1" placeholder="Escreva sua mensagem (Enter envia, Shift+Enter quebra a linha)" aria-label="Mensagem"></textarea>
       <button class="primary" id="send" type="submit">Enviar</button>
+      <button id="stop" type="button" hidden>Parar</button>
     </form>
     <footer>
       <span id="stats"></span>

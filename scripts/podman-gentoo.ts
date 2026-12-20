@@ -114,7 +114,7 @@ const PARTS: PartSpec[] = [
     description: "WebAssembly (WASI + browser reactor SIMD128/threads via Gentoo zig-bin)",
     cmd: [
       COPY_SRC,
-      "ZIG_LOCAL_CACHE_DIR=/tmp/zig-local ZIG_GLOBAL_CACHE_DIR=/tmp/zig-global make -j\"$JOBS\" WASI_MAX_MEMORY=2147418112 wasi build/web/smolmoe.wasm",
+      "ZIG_LOCAL_CACHE_DIR=/tmp/zig-local ZIG_GLOBAL_CACHE_DIR=/tmp/zig-global make -j\"$JOBS\" WASI_MAX_MEMORY=2147418112 WEB_MAX_MEMORY=4294901760 wasi build/web/smolmoe.wasm",
       "mkdir -p /out/wasi /out/web",
       "cp -f build/wasi/smolmoe.wasm build/wasi/smolmoe-mt.wasm build/wasi/test-kernels.wasm /out/wasi/",
       "cp -f build/web/smolmoe.wasm /out/web/",

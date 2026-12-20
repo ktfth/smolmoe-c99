@@ -463,10 +463,16 @@ wasi: $(WASI)/smolmoe.wasm $(WASI)/smolmoe-mt.wasm $(WASI)/test-kernels.wasm
 WEB        := build/web
 WEB_OBJ    := $(LIB:%=$(WASI)/mt/%.o) $(WASI)/mt/web.o
 WEB_TS     := $(wildcard web/*.ts)
+# The page's memory goes up to WebAssembly's 4 GiB minus one page, so a 1.5B
+# model in Q8 (1.9 GB) fits with its KV cache. Hexadecimal for zig 0.13, as
+# above; zig 0.14+ takes 4294901760.
+WEB_MAX_MEMORY ?= FFFF0000
+WEB_LINK   := $(WASI_LINK) -Wl,--shared-memory -Wl,--import-memory -Wl,--max-memory=$(WEB_MAX_MEMORY) \
+	-Wl,--export=__stack_pointer
 
 $(WEB)/smolmoe.wasm: $(WEB_OBJ)
 	@mkdir -p $(dir $@)
-	$(WASI_CC) -mcpu=generic+atomics+bulk_memory+simd128 -mexec-model=reactor $^ $(WASI_MT_LINK) -o $@
+	$(WASI_CC) -mcpu=generic+atomics+bulk_memory+simd128 -mexec-model=reactor $^ $(WEB_LINK) -o $@
 
 $(WEB)/app.js: $(WEB_TS)
 	bun build web/app.ts web/engine-worker.ts web/pool-worker.ts --outdir $(WEB) --target browser --minify
