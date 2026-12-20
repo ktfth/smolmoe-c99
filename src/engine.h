@@ -27,6 +27,10 @@
 typedef struct ChatStats {
     uint32_t turns, prompt_tokens, generated, tool_calls;
     double prefill_seconds, decode_seconds, first_token_seconds;
+    /* Parts of the time, for the bench: the system prompt's cache key, the system prompt (prefilled or loaded,
+     * key included), the history replayed after the context filled, and the first byte the user saw after a
+     * message (set by the chat; tool calls and hidden thinking are not visible). */
+    double key_seconds, system_seconds, replay_seconds, first_visible_seconds;
     /* 0: no disk cache, 1: the system prompt was prefilled, 2: loaded from disk. */
     int system_kv;
     int prefix_cache; /* PrefixCacheState of the system prompt */

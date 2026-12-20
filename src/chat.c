@@ -243,11 +243,23 @@ typedef struct Reply {
     size_t shown;         /* text[0..shown) went to the terminal */
     int holding;          /* a fence was seen: nothing more is shown until the end */
     int line_decided;     /* the line at `shown` cannot be a fence */
+    ChatStats *stats;     /* first_visible_seconds, of the first message */
+    double sent;          /* when the message went to the model; 0: its first byte was already seen */
 } Reply;
+
+/* Bytes the user sees. The first ones after the first message are what the bench calls the first visible byte:
+ * tool calls and the hold before a fence are not visible. */
+static void visible(Reply *r, const unsigned char *bytes, uint32_t n) {
+    if (n && r->sent > 0) {
+        if (r->stats && r->stats->first_visible_seconds == 0) r->stats->first_visible_seconds = now_seconds() - r->sent;
+        r->sent = 0;
+    }
+    mdterm_bytes(&r->md, bytes, n);
+}
 
 static void show(Reply *r, size_t upto) {
     if (upto <= r->shown) return;
-    mdterm_bytes(&r->md, (const unsigned char *)r->text + r->shown, (uint32_t)(upto - r->shown));
+    visible(r, (const unsigned char *)r->text + r->shown, (uint32_t)(upto - r->shown));
     r->shown = upto;
 }
 
@@ -281,7 +293,7 @@ static void release(Reply *r) {
 static void reply_text(void *ctx, const unsigned char *bytes, uint32_t n) {
     Reply *r = (Reply *)ctx;
     if (!r->hold) {
-        mdterm_bytes(&r->md, bytes, n);
+        visible(r, bytes, n);
         if (fflush(r->md.out->f)) die("output flush failed");
         if (!r->checker || r->full) return;
         if (n > REPLY_KEPT - r->len) {
@@ -301,7 +313,7 @@ static void reply_text(void *ctx, const unsigned char *bytes, uint32_t n) {
         }
         r->full = 1;
         r->holding = 0;
-        mdterm_bytes(&r->md, bytes, n);
+        visible(r, bytes, n);
     } else {
         memcpy(r->text + r->len, bytes, n);
         r->len += n;
@@ -331,7 +343,7 @@ static int command_of(const char *line, size_t n, char *out, size_t cap) {
 }
 
 /* The model's text in a warning: a control byte (ESC, CR) could rewrite the line the warning is on. */
-static void visible(char *s) {
+static void printable(char *s) {
     for (; *s; ++s)
         if ((unsigned char)*s < 0x20 || *s == 0x7f) *s = '?';
 }
@@ -357,7 +369,7 @@ static void warn_local(const Reply *r) {
                 continue;
             }
             risco_classificar(command, r->kind, &a);
-            visible(command);
+            printable(command);
             if (a.risco >= RISCO_MUDA) {
                 if (warned == WARN_MAX) ++more;
                 else {
@@ -441,6 +453,7 @@ void chat_run(const ChatContext *c) {
     memset(&reply, 0, sizeof(reply));
     mdterm_init(&reply.md, c->out, c->terminal && stdout_color());
     e->sink.ctx = &reply;
+    reply.stats = &e->stats;
     e->sink.text = reply_text;
     e->sink.reply_end = reply_end;
     e->sink.notice = notice;
@@ -513,6 +526,7 @@ void chat_run(const ChatContext *c) {
         }
         last_recipe = NULL; /* /rodar runs only the answer to the question just asked */
         e->pasted = pasted; /* a pasted log line forces no tool */
+        reply.sent = now_seconds();
         if (send_message(c, message, len) < 0) die("%s", sm_last_error());
         follow_paste = !message_after_bracket;
     }

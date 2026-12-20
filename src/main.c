@@ -52,6 +52,8 @@ typedef struct Options {
 
 typedef struct Stats {
     double start, loaded, prefill_end, ended, first;
+    double verify_start, verified, inited; /* the open, the payload check and the model's setup end here */
+    double key, system, replay, first_visible; /* chat: ChatStats' parts of the time */
     uint32_t prompt_tokens, generated, processed, tool_calls;
     const char *prefix_cache; /* chat: PrefixCacheState name, or NULL */
     uint64_t logits_hash;
@@ -355,12 +357,13 @@ static void print_stats(FILE *f, const char *backend, const Options *o, const Mo
             "\"prompt_tokens\":%u,\"generated_tokens\":%u,\"processed_tokens\":%u,"
             "\"load_seconds\":%.6f,\"prefill_seconds\":%.6f,\"decode_seconds\":%.6f,\"ttft_seconds\":%.6f,"
             "\"prefill_tokens_per_second\":%.3f,\"decode_tokens_per_second\":%.3f,"
+            "\"open_seconds\":%.6f,\"verify_seconds\":%.6f,\"init_seconds\":%.6f,"
             "\"expert_calls\":%" PRIu64 ",\"logits_hash\":\"%016" PRIx64 "\"",
             SMOLMOE_VERSION, backend, pool_threads(m->pool), m->batch, mem->limit, mem->peak, rss_peak_bytes(),
             mapped, model_kv_bytes(m), st->prompt_tokens, st->generated, st->processed,
             st->loaded - st->start, prefill, decode, st->first > 0 ? st->first - st->start : 0,
             prefill > 0 ? st->prompt_tokens / prefill : 0, decode > 0 ? decode_forwards / decode : 0,
-            m->expert_calls, o->hash_logits ? st->logits_hash : 0);
+            st->verify_start - st->start, st->verified - st->verify_start, st->inited - st->verified, m->expert_calls, o->hash_logits ? st->logits_hash : 0);
     if (o->perplexity) {
         double mean = st->nll_tokens ? st->nll / st->nll_tokens : 0;
         fprintf(f, ",\"perplexity_tokens\":%u,\"nll\":%.6f,\"perplexity\":%.6f", st->nll_tokens, mean, exp(mean));
@@ -368,6 +371,8 @@ static void print_stats(FILE *f, const char *backend, const Options *o, const Mo
     if (o->interactive) {
         const char *kv = st->system_kv == 2 ? "hit" : (st->system_kv == 1 ? "miss" : "off");
         fprintf(f, ",\"tool_calls\":%u,\"system_kv\":\"%s\"", st->tool_calls, kv);
+        fprintf(f, ",\"key_seconds\":%.6f,\"system_seconds\":%.6f,\"replay_seconds\":%.6f,\"first_visible_seconds\":%.6f",
+                st->key, st->system, st->replay, st->first_visible);
     }
     if (st->prefix_cache) fprintf(f, ",\"prefix_cache\":\"%s\"", st->prefix_cache);
     if (o->profile) {
@@ -695,6 +700,10 @@ static void run_chat(const Run *r) {
     st->tool_calls = cs->tool_calls;
     st->system_kv = cs->system_kv;
     st->prefix_cache = prefix_cache_state_name((PrefixCacheState)cs->prefix_cache);
+    st->key = cs->key_seconds;
+    st->system = cs->system_seconds;
+    st->replay = cs->replay_seconds;
+    st->first_visible = cs->first_visible_seconds;
 }
 
 /* Narrower models (Qwen2.5-0.5B: 896) read the tool declarations as part of the
@@ -814,13 +823,16 @@ int main(int argc, char **argv) {
     backend = kernels_select(o.scalar);
     pool = pool_create(o.threads ? o.threads : default_threads(), &mem);
     if (!pool) die("%s", sm_last_error());
+    st.verify_start = now_seconds();
     sm_check(modelfile_verify_payload(&src.mf, pool));
+    st.verified = now_seconds();
     {
         uint32_t batch = o.batch < context ? o.batch : context;
         int every_logit = o.trace || o.hash_logits || o.perplexity;
         sm_check(model_init(&model, &c, &src.mf, context, batch, every_logit ? batch : 1, pool, &mem, o.kv_f16));
         model.profiling = o.profile;
     }
+    st.inited = now_seconds();
     banned = (unsigned char *)mem_alloc(&mem, c.vocab, 1);
     if (!banned) die("%s", sm_last_error());
     for (i = 0; i < c.vocab; ++i) banned[i] = (unsigned char)tokenizer_is_control(run.tok, i);

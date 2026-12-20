@@ -146,7 +146,14 @@ void ChatSession::run(std::string path) {
     o.path = path.empty() ? nullptr : path.c_str();
     o.context = options_.context;
     o.threads = options_.threads;
-    o.sink = EngineSink{this, on_text, on_reply_end, on_notice, on_stop};
+    // Field by field (C++17 has no designated initializers): a field added to
+    // EngineSink starts zeroed here instead of breaking the build.
+    o.sink = EngineSink{};
+    o.sink.ctx = this;
+    o.sink.text = on_text;
+    o.sink.reply_end = on_reply_end;
+    o.sink.notice = on_notice;
+    o.sink.stop = on_stop;
     o.stage = on_stage;
     Desktop *desktop = desktop_open(&o, err);
     if (!desktop) {

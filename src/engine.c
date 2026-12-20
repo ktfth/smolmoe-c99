@@ -325,10 +325,13 @@ static void replay(Engine *e) {
     double t0 = now_seconds();
     e->pos = e->system_len;
     if (e->hist_len) {
+        /* On failure pos stays at system_len with the history kept: the
+         * caller sees the error and engine_send rolls everything back. */
         if (model_prefill(e->model, e->hist, e->hist_len, e->pos, 0) != SM_OK) return;
         e->pos += e->hist_len;
     }
     e->stats.prefill_seconds += now_seconds() - t0;
+    e->stats.replay_seconds += now_seconds() - t0;
     e->stats.prompt_tokens += e->hist_len;
 }
 
@@ -355,6 +358,7 @@ static int ensure_room(Engine *e, uint32_t n) {
     e->nturns -= drop;
     e->anchor -= skip;
     replay(e);
+    if (sm_failed()) return 0;
     say(e, "(contexto cheio: mensagens antigas saíram da conversa)");
     return 1;
 }
@@ -404,13 +408,16 @@ static void first_reply(Engine *e, Calls *calls, uint32_t len) {
     if (sm_failed()) return;
     offer_tools(e, e->tools && tools_relevant(e->words));
     assistant_turn(e, n, calls, NULL, 0);
+    if (sm_failed()) return;
     if (e->stopped) {
         drop_stopped_call(e, calls);
         return;
     }
     if (calls->count ? all_grounded(e, calls) : (!e->tools || !chosen_tool(e))) return;
     trim_hist(e, e->anchor);
+    if (sm_failed()) return;
     if (forced_reply(e, calls, len)) {
+        if (sm_failed()) return;
         if (e->stopped) {
             drop_stopped_call(e, calls);
             return;
@@ -418,6 +425,8 @@ static void first_reply(Engine *e, Calls *calls, uint32_t len) {
         if (calls->count && all_grounded(e, calls)) return;
         trim_hist(e, e->anchor);
     }
+    /* forced_reply's 0 may carry an error; the tokenizer below would clear it. */
+    if (sm_failed()) return;
     offer_tools(e, 0);
     n = tokenizer_chat_turn(e->tok, "user", text, len, 1, e->ids);
     if (sm_failed()) return;
@@ -442,8 +451,11 @@ static int tool_round(Engine *e, Calls *calls) {
  * that attempt. */
 static void answer(Engine *e, uint32_t len) {
     Calls calls;
+    /* reply() fills it, but a prefill that fails returns before reply(). */
+    memset(&calls, 0, sizeof(calls));
     first_reply(e, &calls, len);
     if (sm_failed() || e->stopped || tool_round(e, &calls)) return;
+    if (sm_failed()) return;
     trim_hist(e, e->anchor);
     say(e, "(o resultado da ferramenta não cabe no contexto; aumente --context)");
 }
@@ -659,8 +671,10 @@ static void save_system_kv(Engine *e, const char *dir, const unsigned char key[3
 static void auto_system_kv(Engine *e, uint32_t n) {
     char dir[CACHE_PATH];
     unsigned char key[32];
+    double k0 = now_seconds();
     int keyed = kv_directory(dir, sizeof(dir)) && system_kv_key(e, e->ids, n, key);
     double t0;
+    e->stats.key_seconds = now_seconds() - k0;
     if (keyed) {
         char path[CACHE_PATH], hex[65];
         int npath;
@@ -709,8 +723,12 @@ static void engine_start_body(Engine *e) {
     }
     e->hist_len = e->nturns = e->anchor = 0;
     if (n + CLOSE_RESERVE + 16 > e->model->context) sm_fail(SM_ERR_RANGE, "the system prompt does not fit in --context");
-    if (e->prefix_cache) named_prefix_cache(e, n);
-    else auto_system_kv(e, n);
+    {
+        double s0 = now_seconds();
+        if (e->prefix_cache) named_prefix_cache(e, n);
+        else auto_system_kv(e, n);
+        e->stats.system_seconds = now_seconds() - s0;
+    }
     if (sm_failed()) return;
     e->system_len = e->pos = n;
     e->message = e->words = NULL;
@@ -734,7 +752,7 @@ static int engine_send_body(Engine *e, const char *text, uint32_t len, uint32_t 
     /* Anything already committed may leave; the message about to be added may not. */
     e->anchor = e->hist_len;
     if (!ensure_room(e, n)) {
-        say(e, "(mensagem longa demais para o contexto; aumente --context)");
+        if (!sm_failed()) say(e, "(mensagem longa demais para o contexto; aumente --context)");
         return 0;
     }
     e->message = text;
@@ -770,8 +788,11 @@ int engine_send_prefixed(Engine *e, const char *text, uint32_t len, uint32_t pre
     st = sm_protect(engine_send_protected, &a);
     e->pasted = 0; /* holds for one message, whatever the outcome */
     if (st != SM_OK) {
+        /* Back to the system prompt, history and KV position together, as
+         * engine.h promises; the reply-time ban on EOS goes with them. */
+        engine_reset(e);
+        e->banned[EOS_ID] = 0;
         e->message = e->words = NULL;
-        e->pos = e->system_len;
         e->stopped = 1;
         return -1;
     }

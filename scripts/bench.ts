@@ -12,8 +12,8 @@
  * usage: bun scripts/bench.ts [--model-dir DIR] [--binary PATH] [--runs N] [--threads N] [--batch N]
  *                             [--save FILE] [--compare FILE | --ab OLD_BINARY] [--threshold PCT]
  */
-import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { cpus, platform, release } from "node:os";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpus, platform, release, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 
@@ -22,6 +22,7 @@ const EXE = process.platform === "win32" ? ".exe" : "";
 const CHAT_PROMPT =
   "Explique em um parágrafo como funciona a fotossíntese, citando a luz, a água, o gás carbônico e a glicose, " +
   "e por que ela é importante para a vida na Terra.";
+const CHAT_NOW = "2026-11-06T10:30"; /* a fixed clock, so the tools' date does not change the text */
 const LONG_PROMPT_BYTES = 1400; /* about 390 Qwen tokens of tests/goldens/eval-pt.txt */
 
 export interface RunStats {
@@ -36,7 +37,29 @@ export interface RunStats {
   readonly rss_peak_bytes: number;
   readonly output_hash: string; /* of the generated text, added by the runner */
   readonly profile?: Readonly<Record<string, number>>;
+  /* The parts of the time (builds before the bench's phase 2 lack them; the chat ones only in -i). */
+  readonly load_seconds?: number;
+  readonly open_seconds?: number;
+  readonly verify_seconds?: number;
+  readonly init_seconds?: number;
+  readonly key_seconds?: number;
+  readonly system_seconds?: number;
+  readonly replay_seconds?: number;
+  readonly first_visible_seconds?: number;
+  readonly decode_seconds?: number;
 }
+
+/* What the owner feels, in seconds, in the order it happens: opening the file, checking it, setting up the model,
+ * the system prompt's cache key, the system prompt (prefilled or loaded), the history replayed after a full
+ * context, the first byte on screen after the question, and writing the answer. */
+const PARTS = ["open", "verify", "init", "key", "system", "replay", "first_visible", "decode"] as const;
+type Part = (typeof PARTS)[number];
+const PART_NAMES: Readonly<Record<Part, string>> = {
+  open: "abertura", verify: "verificação", init: "preparo", key: "chave do cache", system: "prompt de sistema",
+  replay: "replay", first_visible: "1º byte visível", decode: "escrita",
+};
+/* The parts compared with the base: all are times, so lower is better. */
+const KEY_PARTS: readonly Part[] = ["open", "verify", "key", "system", "first_visible"];
 
 export interface ScenarioReport {
   readonly prompt_tokens: number;
@@ -47,6 +70,8 @@ export interface ScenarioReport {
   readonly rss_mib: number;
   /* Median seconds per forward phase over the whole run (prefill + decode). */
   readonly phases: Readonly<Record<string, number>>;
+  /* Median seconds of each part of the time (PARTS) the runs report. */
+  readonly parts?: Readonly<Partial<Record<Part, number>>>;
 }
 
 export interface BenchReport {
@@ -99,7 +124,17 @@ export function summarize(runs: readonly RunStats[]): ScenarioReport {
     ttft_seconds: median(runs.map((r) => r.ttft_seconds)),
     rss_mib: Math.max(...runs.map((r) => r.rss_peak_bytes)) / 1048576,
     phases: Object.fromEntries(names.map((n) => [n, median(runs.map((r) => r.profile?.[n] ?? 0))])),
+    parts: partsOf(runs),
   };
+}
+
+function partsOf(runs: readonly RunStats[]): Partial<Record<Part, number>> {
+  const parts: Partial<Record<Part, number>> = {};
+  for (const p of PARTS) {
+    const xs = runs.map((r) => r[`${p}_seconds` as keyof RunStats]).filter((x): x is number => typeof x === "number");
+    if (xs.length === runs.length && xs.some((x) => x > 0)) parts[p] = median(xs);
+  }
+  return parts;
 }
 
 /* Percent change where positive means better; within ±threshold is "igual".
@@ -122,6 +157,17 @@ export function compare(base: BenchReport, now: BenchReport, thresholdPercent: n
       const verdict: Verdict = percent > thresholdPercent ? "melhor" : percent < -thresholdPercent ? "pior" : "igual";
       deltas.push({ scenario, metric, base: bv, now: nv, percent, verdict });
     }
+    for (const part of KEY_PARTS) {
+      const bv = b.parts?.[part] ?? 0, nv = n?.parts?.[part] ?? 0;
+      if (!(bv > 0)) continue;
+      if (!(nv > 0)) {
+        deltas.push({ scenario, metric: part, base: bv, now: nv, percent: -100, verdict: "pior" });
+        continue;
+      }
+      const percent = -((nv - bv) / bv) * 100;
+      const verdict: Verdict = percent > thresholdPercent ? "melhor" : percent < -thresholdPercent ? "pior" : "igual";
+      deltas.push({ scenario, metric: part, base: bv, now: nv, percent, verdict });
+    }
   }
   return deltas;
 }
@@ -132,27 +178,59 @@ function tokenizerIn(dir: string): string {
   return join(dir, name);
 }
 
-function runOnce(binary: string, args: readonly string[]): RunStats {
-  const proc = Bun.spawnSync([binary, ...args], { stdout: "pipe", stderr: "pipe" });
+/* A scenario: the arguments, and for the chat the typed lines and the system prompt cache's state. */
+export interface Scenario {
+  readonly args: readonly string[];
+  readonly input?: string;
+  /* "fria": an empty cache directory each run (the key and the prefill are paid); "quente": one directory the
+   * warm-up fills, so the system prompt is loaded. */
+  readonly cache?: "fria" | "quente";
+}
+
+function runOnce(binary: string, s: Scenario, extra: readonly string[], warm: string): RunStats {
+  const cold = s.cache === "fria" ? mkdtempSync(join(tmpdir(), "smolmoe-bench-")) : undefined;
+  const env: Record<string, string> = { ...(process.env as Record<string, string>), SMOLMOE_ENV: "dev",
+    SMOLMOE_KV_CACHE: cold ?? (s.cache === "quente" ? warm : "0") };
+  try {
+    return runWith(binary, [...s.args, ...extra], s.input, env);
+  } finally {
+    if (cold) rmSync(cold, { recursive: true, force: true });
+  }
+}
+
+function runWith(binary: string, args: readonly string[], input: string | undefined, env: Record<string, string>): RunStats {
+  const proc = Bun.spawnSync([binary, ...args], { stdout: "pipe", stderr: "pipe", env,
+    stdin: input === undefined ? "ignore" : new TextEncoder().encode(input) });
   const stderr = proc.stderr.toString();
   if (proc.exitCode !== 0) throw new Error(`benchmark run failed: ${stderr}`);
-  const stats = JSON.parse(stderr.trim().split("\n").at(-1) ?? "{}") as Omit<RunStats, "output_hash">;
+  /* The statistics are the last thing on stderr; in the chat, the "[dev] > " prompt shares their line. */
+  const at = stderr.lastIndexOf('{"version"');
+  if (at < 0) throw new Error(`no statistics in the run's output: ${stderr.slice(-400)}`);
+  const stats = JSON.parse(stderr.slice(at).trim()) as Omit<RunStats, "output_hash">;
   return { ...stats, output_hash: Bun.hash(proc.stdout).toString(16) };
 }
 
 /* Runs every scenario `runs` times per binary, alternating binaries (and their
  * order on each round) so slow drifts such as heat hit all of them alike. */
-function measure(binaries: readonly string[], scenarios: Readonly<Record<string, string[]>>, runs: number):
+function measure(binaries: readonly string[], scenarios: Readonly<Record<string, Scenario>>, runs: number):
     Record<string, RunStats[]>[] {
   const extra = binaries.map((b) => (supportsProfile(b) ? ["--profile"] : []));
   const results = binaries.map(() => Object.fromEntries(Object.keys(scenarios).map((s) => [s, [] as RunStats[]])));
-  binaries.forEach((b, i) => runOnce(b, [...scenarios.chat, ...extra[i]])); /* warm the page cache */
-  for (let round = 0; round < runs; ++round)
-    for (const [name, args] of Object.entries(scenarios))
-      for (let k = 0; k < binaries.length; ++k) {
-        const b = round % 2 ? binaries.length - 1 - k : k;
-        results[b][name].push(runOnce(binaries[b], [...args, ...extra[b]]));
-      }
+  /* One warm cache directory per binary: a build that changes the key must not load the other's copy. */
+  const warm = binaries.map(() => mkdtempSync(join(tmpdir(), "smolmoe-bench-quente-")));
+  try {
+    binaries.forEach((b, i) => { /* warm the page cache, and the warm system prompt cache */
+      for (const s of Object.values(scenarios)) if (s.cache !== "fria") runOnce(b, s, extra[i], warm[i]);
+    });
+    for (let round = 0; round < runs; ++round)
+      for (const [name, s] of Object.entries(scenarios))
+        for (let k = 0; k < binaries.length; ++k) {
+          const b = round % 2 ? binaries.length - 1 - k : k;
+          results[b][name].push(runOnce(binaries[b], s, extra[b], warm[b]));
+        }
+  } finally {
+    for (const w of warm) rmSync(w, { recursive: true, force: true });
+  }
   return results;
 }
 
@@ -187,6 +265,9 @@ function printReport(r: BenchReport): void {
     console.log(`\n${name}: ${s.prompt_tokens} tokens de entrada, ${s.generated_tokens} gerados`);
     console.log(`  leitura ${s.prefill_tokens_per_second.toFixed(1)} tok/s · escrita ${s.decode_tokens_per_second.toFixed(1)} tok/s` +
       ` · 1º token ${s.ttft_seconds.toFixed(2)} s · RSS ${s.rss_mib.toFixed(0)} MiB`);
+    const parts = Object.entries(s.parts ?? {});
+    if (parts.length)
+      console.log("  tempos: " + parts.map(([p, sec]) => `${PART_NAMES[p as Part]} ${sec.toFixed(2)} s`).join(" · "));
     for (const [phase, sec] of Object.entries(s.phases).sort((a, b) => b[1] - a[1]))
       if (total > 0 && sec / total >= 0.005)
         console.log(`  ${phase.padEnd(11)} ${(sec * 1000).toFixed(0).padStart(6)} ms ${((100 * sec) / total).toFixed(1).padStart(5)}%`);
@@ -227,20 +308,26 @@ function main(): void {
   const common = ["--model", join(dir, "model.smoe"), "--config", join(dir, "config.ini"), "--tokenizer", tokenizer,
     "--context", "1024",
     ...(values.threads ? ["--threads", values.threads] : []), ...(values.batch ? ["--batch", values.batch] : [])];
-  const scenarios: Record<string, string[]> = {
+  const scenarios: Record<string, Scenario> = {
     /* Reading a long prompt: what the chat pays at startup and for tool results. */
-    leitura: [...common, "--prompt", longPrompt(), "--tokens", "1"],
+    leitura: { args: [...common, "--prompt", longPrompt(), "--tokens", "1"] },
     /* A short chat question and a 64-token answer: time to first token and writing speed. */
-    chat: [...common, "--prompt", chat ? CHAT_PROMPT : "Once upon a time, there was a little robot",
-      "--tokens", "64", ...(chat ? ["--chat"] : [])],
+    chat: { args: [...common, "--prompt", chat ? CHAT_PROMPT : "Once upon a time, there was a little robot",
+      "--tokens", "64", ...(chat ? ["--chat"] : [])] },
   };
+  if (chat) {
+    /* The chat as the owner uses it (-i, tools on): with the system prompt's cache missing, then hitting. */
+    const conversa = [...common, "-i", "--now", CHAT_NOW, "--tokens", "64", "--no-book"];
+    scenarios["conversa-fria"] = { args: conversa, input: `${CHAT_PROMPT}\n/sair\n`, cache: "fria" };
+    scenarios.conversa = { args: conversa, input: `${CHAT_PROMPT}\n/sair\n`, cache: "quente" };
+  }
   if (values.compare && values.ab) throw new Error("use either --compare or --ab");
   const threshold = Number(values.threshold);
   if (!Number.isFinite(threshold) || threshold < 0) throw new Error("--threshold must be a percentage >= 0");
   const binaries = [resolve(values.binary!), ...(values.ab ? [resolve(values.ab)] : [])];
   const machine = { cpu: cpus()[0]?.model.trim() ?? "unknown", logical_cores: cpus().length, os: `${platform()} ${release()}` };
   const reports = measure(binaries, scenarios, runs).map((results, i): BenchReport => {
-    const first = results.leitura[0];
+    const first = results.leitura[0]!;
     return {
       date: new Date().toISOString(),
       commit: i === 0 ? gitCommit() : `base: ${binaries[i]}`,

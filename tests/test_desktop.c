@@ -4,13 +4,16 @@
  *
  *   test-desktop                      no model needed
  *   test-desktop MODEL.smoe [DIR]     also the model tests; DIR holds a copy of
- *                                     the bare model and a TinyStories folder */
+ *                                     the bare model and a TinyStories folder
+ *   test-desktop --failed-turn MODEL  a turn that fails, on a synthetic model
+ *                                     whose "~" token overflows (tests/desktop.test.ts) */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "desktop.h"
 #include "tools.h"
+#include "util.h"
 
 static int failures;
 
@@ -277,8 +280,39 @@ static void test_layouts(const char *dir) {
     expect_refused(path, "não conversa");
 }
 
+/* A forward pass that fails mid-conversation rolls back to the system
+ * prompt, and the next message is answered (it used to hit "history and KV
+ * diverged": the position went back, the history did not). */
+static void test_failed_turn(const char *model) {
+    Capture c;
+    char first[REPLY_BYTES];
+    int rc;
+    Desktop *d = open_model(model, &c);
+    if (!d) return;
+    reset_capture(&c, 0, 0);
+    rc = desktop_send(d, "a b", 3);
+    CHECK(rc > 0, "a plain message: rc %d, %s", rc, rc < 0 ? sm_last_error() : "");
+    snprintf(first, sizeof(first), "%s", c.reply);
+    reset_capture(&c, 0, 0);
+    rc = desktop_send(d, "a ~ b", 5);
+    CHECK(rc < 0 && strstr(sm_last_error(), "non-finite"), "the poisoned message: rc %d, %s", rc, sm_last_error());
+    reset_capture(&c, 0, 0);
+    rc = desktop_send(d, "a b", 3);
+    CHECK(rc > 0, "after a failed turn: rc %d, %s", rc, rc < 0 ? sm_last_error() : "");
+    /* Rolled back to the system prompt: the same message gets the same reply. */
+    CHECK(rc > 0 && !strcmp(c.reply, first), "after the rollback the reply changed:\n  expected %s\n  got      %s",
+          first, c.reply);
+    desktop_close(d);
+}
+
 int main(int argc, char **argv) {
     const char *dir = argc > 2 ? argv[2] : NULL;
+    if (argc == 3 && !strcmp(argv[1], "--failed-turn")) {
+        test_failed_turn(argv[2]);
+        if (failures) fprintf(stderr, "%d desktop test failure(s)\n", failures);
+        else puts("desktop failed-turn test passed");
+        return failures ? 1 : 0;
+    }
     test_notices();
     test_result_string();
     test_refused(dir);
