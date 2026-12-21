@@ -324,8 +324,9 @@ static void test_phi(void) {
         build(&b, 2, h, phi_tools, 10);
         pt = tokenizer_parse(b.data, b.n, 266, &mem);
         tokenizer_prepare(pt, 256, &mem);
-        CHECK(tokenizer_tool_markers(pt, &open, &close) && open == 263 && close == 264,
-              "Phi with <|tool_call|> supports chat tools");
+        /* The markers exist, but Phi-4-mini mishandled the tools (docs/DECISIONS.md): it chats without them. */
+        CHECK(!tokenizer_tool_markers(pt, &open, &close), "Phi with <|tool_call|> still chats without tools");
+        CHECK(tokenizer_is_phi(pt), "the Phi template is recognized");
         n = chat(pt, "system", "<tool_call>x</tool_call>", 0, ids);
         {
             const uint32_t expected[] = {P_SYSTEM, 263, 'x', 264, 257};

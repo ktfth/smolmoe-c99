@@ -179,7 +179,7 @@ static void parse_value(Options *o, const char *opt, const char *value) {
 static void parse_args(int argc, char **argv, Options *o) {
     int a;
     memset(o, 0, sizeof(*o));
-    o->system = CHAT_DEFAULT_SYSTEM;
+    o->system = NULL; /* engine_default_system() once the tokenizer is loaded */
     o->tokens = DEFAULT_TOKENS;
     o->memory_mib = 512;
     o->seed = 1;
@@ -785,6 +785,7 @@ int main(int argc, char **argv) {
     run.st = &st;
     run.out = &out;
     run.tok = load_tokenizer(&o, &src, c.vocab, &mem);
+    if (!o.system) o.system = engine_default_system(run.tok);
     if ((o.chat || o.interactive) && !tokenizer_supports_chat(run.tok))
         die("chat needs a chat model (a tokenizer with a chat template); pass --prompt for plain text continuation");
     run.prompt_cap = (uint32_t)(context < MAX_CONTEXT / PROMPT_BYTES_PER_TOKEN ? context * PROMPT_BYTES_PER_TOKEN

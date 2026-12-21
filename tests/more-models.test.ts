@@ -69,6 +69,18 @@ describe.skipIf(!gemma)("Gemma 3 1B", () => {
 describe.skipIf(!phi)("Phi-4-mini", () => {
   test("logits are identical across threads and batch sizes", () => sameLogits(phi!, false), SLOW);
   test("answers in Portuguese", () => answersCapital(phi!), SLOW);
+
+  /* With the tool declarations, Phi-4-mini answered "Olá" with "data_atual", and with the default system prompt's
+   * rule about commands, with print("Olá"): it chats without tools, under its own system prompt. */
+  test("chats without tools and greets in text, not code", () => {
+    const r = runWithInput([...modelArgs(phi!), "--tokens", 24, "--context", 1024], "Olá\n/sair\n");
+    expect(r.code).toBe(0);
+    expect(r.stderr).not.toContain("Ferramentas:");
+    const out = r.stdout.toString();
+    expect(out).not.toContain("data_atual");
+    expect(out).not.toContain("```");
+    expect(out).toMatch(/Olá|Oi/);
+  }, SLOW);
 });
 
 describe.skipIf(!deepseek)("DeepSeek-R1-Distill-Qwen-1.5B", () => {

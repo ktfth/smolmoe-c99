@@ -40,5 +40,6 @@ int qwen_supports_chat(const QwenTokenizer *q);
 /* ChatML's <tool_call> and </tool_call>; 0 for templates without a tool-call protocol. */
 int qwen_tool_markers(const QwenTokenizer *q, uint32_t *open, uint32_t *close);
 int qwen_thinks(const QwenTokenizer *q);
+int qwen_is_phi(const QwenTokenizer *q);
 
 #endif

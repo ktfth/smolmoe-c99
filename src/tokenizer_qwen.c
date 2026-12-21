@@ -166,8 +166,10 @@ static void resolve_template(QwenTokenizer *q) {
         add_marker(q, 3, "<|/tool_call|>", "<|/tool_call|>", 1);
         add_marker(q, 4, "<tool_call>", "<|tool_call|>", 1);
         add_marker(q, 5, "</tool_call>", "<|/tool_call|>", 1);
-        q->tool_open = q->trusted[2].id;
-        q->tool_close = q->trusted[3].id;
+        /* No tool calls: given the declarations, Phi-4-mini called a tool for
+         * every message, echoed the call instead of answering and wrote the
+         * tool's name in quotes when the markers were banned (docs/DECISIONS.md).
+         * The markers above still keep a user's text from opening a call. */
     } else if (q->chat == QBP_CHAT_GEMMA) {
         if (!piece_is(q, BOS_ID, "<bos>")) sm_fail(SM_ERR_FORMAT, "SMQBP1 token 256 must be <bos> for the Gemma template");
         if (!piece_is(q, EOS_ID, "<end_of_turn>")) sm_fail(SM_ERR_FORMAT, "SMQBP1 token 257 must be <end_of_turn> for the Gemma template");
@@ -632,6 +634,8 @@ int qwen_is_special(const QwenTokenizer *q, uint32_t id) { return id < q->vocab 
 int qwen_supports_chat(const QwenTokenizer *q) { return q->chat != QBP_CHAT_NONE; }
 
 int qwen_thinks(const QwenTokenizer *q) { return q->chat == QBP_CHAT_DEEPSEEK; }
+
+int qwen_is_phi(const QwenTokenizer *q) { return q->chat == QBP_CHAT_PHI; }
 
 int qwen_tool_markers(const QwenTokenizer *q, uint32_t *open, uint32_t *close) {
     if (q->tool_open == UINT32_MAX || q->tool_close == UINT32_MAX) return 0;

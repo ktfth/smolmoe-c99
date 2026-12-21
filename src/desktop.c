@@ -196,7 +196,7 @@ static int start_engine(Desktop *d, const DesktopOptions *o) {
     unsigned char *banned;
     const char *tools;
     d->message_cap = d->model.context * DESKTOP_BYTES_PER_TOKEN;
-    encode_cap = (uint32_t)strlen(CHAT_DEFAULT_SYSTEM) + TOOLS_PROMPT_BYTES;
+    encode_cap = (uint32_t)strlen(engine_default_system(d->tok)) + TOOLS_PROMPT_BYTES;
     ids = tokenizer_prepare(d->tok, encode_cap > d->message_cap ? encode_cap : d->message_cap, &d->mem);
     if (sm_failed() || !ids) return 0;
     d->message = (char *)mem_alloc(&d->mem, (size_t)d->message_cap + 1, 1);
@@ -205,14 +205,14 @@ static int start_engine(Desktop *d, const DesktopOptions *o) {
     banned = (unsigned char *)mem_alloc(&d->mem, d->c.vocab, 1);
     if (sm_failed()) return 0;
     for (i = 0; i < d->c.vocab; ++i) banned[i] = (unsigned char)tokenizer_is_control(d->tok, i);
-    tools = engine_tools_prompt(d->tok, CHAT_DEFAULT_SYSTEM, d->model.context, e->ids, &open_marker, &close_marker,
-                                &needed, &d->mem);
+    tools = engine_tools_prompt(d->tok, engine_default_system(d->tok), d->model.context, e->ids, &open_marker,
+                                &close_marker, &needed, &d->mem);
     if (sm_failed()) return 0;
     if (sampler_init(&d->sampler, d->c.vocab, banned, 0.0f, 40, 0.95f, 1, &d->mem) != SM_OK) return 0;
     e->model = &d->model;
     e->tok = d->tok;
     e->sampler = &d->sampler;
-    e->system = tools ? tools : CHAT_DEFAULT_SYSTEM;
+    e->system = tools ? tools : engine_default_system(d->tok);
     e->max_reply = DESKTOP_REPLY_TOKENS;
     e->tools = tools != NULL;
     e->tool_open = open_marker;

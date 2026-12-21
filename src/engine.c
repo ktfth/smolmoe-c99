@@ -461,6 +461,10 @@ static void answer(Engine *e, uint32_t len) {
     say(e, "(o resultado da ferramenta não cabe no contexto; aumente --context)");
 }
 
+const char *engine_default_system(const Tokenizer *tok) {
+    return tokenizer_is_phi(tok) ? CHAT_PHI_SYSTEM : CHAT_DEFAULT_SYSTEM;
+}
+
 const char *engine_tools_prompt(Tokenizer *tok, const char *system, uint32_t context, uint32_t *ids,
                                 uint32_t *tool_open, uint32_t *tool_close, uint32_t *needed, Memory *mem) {
     size_t cap = strlen(system) + TOOLS_PROMPT_BYTES;

@@ -21,6 +21,15 @@
     "Responda somente em português do Brasil. Seja breve e direto. Quando pedirem um comando, devolva "       \
     "apenas o comando pronto para copiar e colar em um bloco de código, com saída legível (GB/MB quando "     \
     "couber), sem explicar a menos que peçam."
+/* Phi-4-mini read the rule about commands above as one for every message: it
+ * answered "Olá" with print("Olá") and `ls -l`. Saying first that it converses,
+ * and that a command is only for an explicit request, keeps both. */
+#define CHAT_PHI_SYSTEM                                                                                       \
+    "Você é um assistente prestativo que conversa em português do Brasil, de forma breve e direta. "         \
+    "Responda saudações e perguntas com texto normal. Somente se o usuário pedir explicitamente um comando, " \
+    "devolva apenas o comando em um bloco de código, com saída legível (GB/MB quando couber)."
+/* The chat's system prompt for this model when the user gives none. */
+const char *engine_default_system(const Tokenizer *tok);
 /* Room for the "# Tools" section the chat appends to the system prompt. */
 #define TOOLS_PROMPT_BYTES 4096u
 

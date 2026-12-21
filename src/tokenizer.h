@@ -58,5 +58,7 @@ int tokenizer_tool_markers(const Tokenizer *t, uint32_t *open, uint32_t *close);
 /* The template opens each reply with <think> (DeepSeek-R1): the model reasons
  * first and writes </think> before the answer. */
 int tokenizer_thinks(const Tokenizer *t);
+/* The Phi chat template (engine_default_system picks its own system prompt). */
+int tokenizer_is_phi(const Tokenizer *t);
 
 #endif

@@ -521,8 +521,16 @@ e o ganho esperado é pequeno pelo mesmo motivo: a fórmula continuaria sendo do
 - **Custo:** a declaração da `calcular` soma 118 tokens ao prompt de sistema, que vai a 397. Abrir o chat leva cerca
   de 5,9 s com as ferramentas e 0,4 s com `--no-tools` (mediana de 3, alternadas).
 - **Reavaliar com um modelo que escreve fórmulas melhor.** Sem ferramenta, o Phi-4-mini já acertou "15% de 230" e o
-  desconto (iteração 6). Desde a v0.5.0, o runtime oferece as ferramentas ao Phi; o protocolo continua sendo usar um
-  conjunto novo às cegas e comparar pergunta a pergunta.
+  desconto (iteração 6). A v0.5.0 passou a oferecer as ferramentas ao Phi sem testá-las nele. Em 2026-12-20, testado à
+  mão, ele chamava uma ferramenta para toda mensagem: respondia "Olá" com `"data_atual"`, repetia a chamada em vez
+  de responder e usava `contar` para "Qual a capital do Brasil?". O Phi voltou a conversar sem ferramentas. O
+  protocolo para religá-las continua sendo usar um conjunto novo às cegas e comparar pergunta a pergunta.
+- **Prompt de sistema do Phi:** sem ferramentas, o Phi leu a regra de devolver só o comando como uma ordem para
+  toda mensagem: respondeu "Olá" com `print("Olá")` e "Tudo bem?" com `df -h`. Ele tem o próprio prompt
+  (`CHAT_PHI_SYSTEM`), que diz primeiro que ele conversa e só depois que comando é só para pedido explícito. Com ele,
+  cumprimenta, responde "Brasília" e devolve o comando do PowerShell, mas com uma explicação depois. O prompt dos
+  outros modelos não mudou, para não mexer no Qwen 0,5B já ajustado nem nos prompts processados já publicados para a
+  web.
 - **Lição de processo:** a maquinaria toda (aterramento, chamada forçada, revisão) foi construída antes de testar a
   hipótese central às cegas. No ajudante de comandos, primeiro se mede às cegas o modelo com os exemplos recuperados,
   contra o modelo sem eles. A maquinaria de segurança só é construída se esse ganho aparecer.
