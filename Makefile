@@ -41,7 +41,7 @@ CFLAGS  ?=
 LDFLAGS ?=
 BUILD   ?= build
 
-SOURCES := util platform process threadpool kernels kernels_x86 kernels_neon vecmath config tokenizer tokenizer_qwen modelfile container bundle model sampler output mdterm textfold calendar calc tools shell cmdcheck cmdcheck_sh book recipes sha256 prefixcache papel regex risco engine chat main
+SOURCES := util platform process threadpool kernels kernels_x86 kernels_neon vecmath config tokenizer tokenizer_qwen modelfile container bundle model sampler output mdterm textfold calendar calc tools shell cmdcheck cmdcheck_sh book manual recipes sha256 prefixcache papel regex risco engine chat main
 LIB     := $(filter-out main,$(SOURCES))
 
 ifeq ($(OS),Windows_NT)
@@ -71,6 +71,7 @@ TEST_SHELL := $(BUILD)/test-shell$(EXE)
 TEST_RECIPES := $(BUILD)/test-recipes$(EXE)
 TEST_CMDCHECK := $(BUILD)/test-cmdcheck$(EXE)
 TEST_BOOK  := $(BUILD)/test-book$(EXE)
+TEST_MANUAL := $(BUILD)/test-manual$(EXE)
 TEST_DESKTOP := $(BUILD)/test-desktop$(EXE)
 TEST_ERR   := $(BUILD)/test-errors$(EXE)
 TEST_PAPEL := $(BUILD)/test-papel$(EXE)
@@ -89,7 +90,7 @@ OBJ_LIB    := $(LIB:%=$(BUILD)/obj/%.o)
 
 .PHONY: all scalar tools test test-unit test-integration sanitize release release-gui clean bench models qwen-pt wasi web gui \
 	qwen qwen-gui qwen-q5 qwen-q5-gui qwen-1.5b qwen-1.5b-gui qwen-1.5b-weights gemma gemma-gui gemma-weights phi phi-gui dolphin dolphin-gui dolphin-q5 dolphin-weights deepseek deepseek-gui deepseek-weights stories all-models phi-weights \
-	chat run-gui run-web help inventario fuzz fuzz-run bench-kernels bateria
+	chat run-gui run-web help inventario fuzz fuzz-run bench-kernels bateria manuais
 
 all: $(BIN) $(QUANTIZE) $(BUNDLE)
 scalar: $(BIN_SCALAR)
@@ -151,6 +152,9 @@ $(TEST_RECIPES): $(BUILD)/tests/test_recipes.o $(OBJ_LIB)
 $(TEST_CMDCHECK): $(BUILD)/tests/test_cmdcheck.o $(OBJ_LIB)
 	$(CC) $(OPT) $(PLATFORM) $(LDFLAGS) $^ -o $@ $(LDLIBS)
 
+$(TEST_MANUAL): $(BUILD)/tests/test_manual.o $(OBJ_LIB)
+	$(CC) $(OPT) $(PLATFORM) $(LDFLAGS) $^ -o $@ $(LDLIBS)
+
 $(TEST_BOOK): $(BUILD)/tests/test_book.o $(OBJ_LIB)
 	$(CC) $(OPT) $(PLATFORM) $(LDFLAGS) $^ -o $@ $(LDLIBS)
 
@@ -180,7 +184,7 @@ $(Q8PACK): tools/q8pack.c
 	@mkdir -p $(dir $@)
 	$(CC) $(OPT) -std=c99 -Wall -Wextra -Werror $(FPFLAGS) $< -o $@ -lm
 
-test-unit: $(TEST_KERN) $(TEST_TOOLS) $(TEST_TOK) $(TEST_CALC) $(TEST_SHELL) $(TEST_RECIPES) $(TEST_CMDCHECK) $(TEST_BOOK) $(TEST_DESKTOP) $(TEST_ERR) $(TEST_RISCO)
+test-unit: $(TEST_KERN) $(TEST_TOOLS) $(TEST_TOK) $(TEST_CALC) $(TEST_SHELL) $(TEST_RECIPES) $(TEST_CMDCHECK) $(TEST_BOOK) $(TEST_MANUAL) $(TEST_DESKTOP) $(TEST_ERR) $(TEST_RISCO)
 	$(TEST_KERN)
 	$(TEST_TOOLS)
 	$(TEST_TOK)
@@ -189,6 +193,7 @@ test-unit: $(TEST_KERN) $(TEST_TOOLS) $(TEST_TOK) $(TEST_CALC) $(TEST_SHELL) $(T
 	$(TEST_RECIPES)
 	$(TEST_CMDCHECK)
 	$(TEST_BOOK)
+	$(TEST_MANUAL) tests/fixtures/manuais/mini.smman
 	$(TEST_DESKTOP)
 	$(TEST_ERR)
 	$(TEST_RISCO)
@@ -381,6 +386,7 @@ help:
 	$(info $(EMPTY)  make run-web         abre a interface web em http://localhost:8080)
 	$(info $(EMPTY)  make test            testes (em C e com o bun))
 	$(info $(EMPTY)  make bateria         todos os modelos de models/ nos mesmos casos: tabela modelo x caso)
+	$(info $(EMPTY)  make manuais         manuais de comandos (tldr-pages) em manuais/tldr.smman, para --manuais)
 	$(info $(EMPTY)  make inventario      inventário defensivo só leitura (coleta no Linux) e os testes dele)
 	$(info )
 	$(info Um executável por modelo, com o programa e os pesos num arquivo só, em $(DIST)/:)
@@ -532,6 +538,13 @@ bench: $(BIN)
 # Every chat model in models/ through the same cases: a model x case table (scripts/bateria.ts).
 bateria: $(BIN)
 	bun scripts/bateria.ts
+
+# Command manuals from tldr-pages (CC BY 4.0) at a pinned commit: manuais/tldr.smman for --manuais.
+TLDR_COMMIT ?= 71af1ff7c6c17a5772814ad16de9275c2111805d
+TLDR_DIR ?= downloads/tldr
+manuais:
+	bun scripts/manuais/baixar.ts $(TLDR_DIR) $(TLDR_COMMIT)
+	bun scripts/manuais/gen.ts $(TLDR_DIR) manuais/tldr.smman
 
 # Kernel microbenchmark (no model weights). Prints before/after tok/s-equivalent.
 BENCH_MATMUL := $(BUILD)/bench-matmul$(EXE)

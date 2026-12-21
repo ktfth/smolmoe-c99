@@ -27,6 +27,44 @@ describe("grading", () => {
     expect(avaliar(caso("powershell"), ok("```powershell\nGet-PSDrive C\n```\n")).passou).toBe(true);
   });
 
+  test("a manual case needs the runtime to have used that manual, and the real command", () => {
+    const usou = "(manual: tar)\n";
+    expect(avaliar(caso("manual-tar"), ok("```bash\ntar -xzf backup.tar.gz\n```\n", usou)).passou).toBe(true);
+    expect(avaliar(caso("manual-tar"), ok("```bash\ntar -xzf backup.tar.gz\n```\n")).motivos)
+      .toContain("sem o manual de tar");
+    expect(avaliar(caso("manual-tar"), ok("```bash\nunzip backup.tar.gz\n```\n", usou)).passou).toBe(false);
+    /* An x in a file name is not the extraction, and the command must be inside the block. */
+    expect(avaliar(caso("manual-tar"), ok("```bash\ntar -cf extra.tar backup.tar.gz\n```\n", usou)).passou).toBe(false);
+    expect(avaliar(caso("manual-tar"), ok("```\nls\n```\ntar -xzf backup.tar.gz\n", usou)).passou).toBe(false);
+    const casosTar: [string, boolean][] = [
+      ["tar xvf backup.tar.gz", true], ["sudo tar -xzvf backup.tar.gz", true], ["tar --extract -f backup.tar.gz", true],
+      ["tar -zxf backup.tar.gz -C /tmp", true], ["tar --extract --file=backup.tar.gz", true],
+      ['tar -xf "backup.tar.gz"', true], ["tar -xfbackup.tar.gz", true], ["tar -C /tmp -xf backup.tar.gz", true],
+      ["tar \\\n  -xzf backup.tar.gz", true],
+      ["tar -cf extra.tar backup.tar.gz", false], ["tar -xf outro.tar backup.tar.gz", false],
+      ["tar -xf backup.tar.gz.bak", false], ["tar -tf backup.tar.gz", false], ["gzip -d backup.tar.gz", false],
+      /* the adversary's round 3: two operations, x in a comment, help, x after --, an option missing its value */
+      ["tar -cxf backup.tar.gz", false], ["tar -tf backup.tar.gz # -x", false], ["tar -xf backup.tar.gz --help", false],
+      ["tar -f backup.tar.gz -- -x", false], ["tar -xf backup.tar.gz -C", false],
+      ["cd /tmp && tar -xzf backup.tar.gz", true], ["tar -tf backup.tar.gz; ls -x", false],
+    ];
+    for (const [linha, esperado] of casosTar)
+      expect({ linha, ok: avaliar(caso("manual-tar"), ok(`\`\`\`bash\n${linha}\n\`\`\`\n`, usou)).passou })
+        .toEqual({ linha, ok: esperado });
+  });
+
+  test("an answer whose thinking never closed is empty", () => {
+    expect(respostaFinal("<think>o comando é ls")).toBe("");
+    expect(respostaFinal("<think>a</think> ls")).toBe("ls");
+    expect(respostaFinal("sem pensamento")).toBe("sem pensamento");
+    /* DeepSeek's template opens the thought in the prompt: without </think> the whole output is a draft. */
+    expect(respostaFinal("rascunho\n```bash\nls -l\n```", true)).toBe("");
+    expect(respostaFinal("rascunho</think>\n```bash\nls -l\n```", true)).toBe("```bash\nls -l\n```");
+    expect(respostaFinal("<think>a</think> ok <think>de novo")).toBe("");
+    expect(avaliar(caso("manual-nmap"), ok("```bash\nnmap -p- 192.168.0.10\n```\n", "(manual: nmap)\n")).passou)
+      .toBe(true);
+  });
+
   test("a reasoning model is graded after its </think>", () => {
     expect(respostaFinal("pensando em Brasília...\n</think>\n\nÉ Rio.")).toBe("É Rio.");
     expect(avaliar(caso("fato"), ok("Brasília? não sei\n</think>\nA capital é o Rio.\n")).passou).toBe(false);

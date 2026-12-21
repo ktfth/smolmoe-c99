@@ -6,6 +6,8 @@ página web (`src/engine.c`), os mesmos padrões (menos o contexto, que aqui é 
 na velocidade do terminal: 20 a 25 tokens/s com o Qwen no notebook de testes, contra 23 a 27 no terminal. Nada sai
 do computador.
 
+Com `--manuais ARQUIVO` (ou a variável `SMOLMOE_MANUAIS`), cada mensagem leva antes os exemplos do manual do comando que ela cita, como no terminal (`docs/MANUAIS.md`), e a conversa mostra `(manual: nome)`. Nesse modo as ferramentas ficam desligadas: um modelo pequeno confunde o comando do exemplo com uma ferramenta.
+
 ![A janela no tema escuro, respondendo "Que dia é hoje?" com a ferramenta de data](images/desktop-escuro.png)
 
 ## Abrir

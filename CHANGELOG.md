@@ -3,6 +3,10 @@
 ## Não lançado
 
 ### Adicionado
+- **Manuais de comandos (`--manuais`, `make manuais`, experimental):** exemplos do tldr-pages para mais de 7 mil
+  comandos. O manual vai junto da mensagem quando ela cita o comando pelo nome, ou, quando ela não casa com o livro
+  de comandos, pela tarefa (com um glossário português → inglês). O arquivo de dados fica separado do binário.
+  Ficam desligados até o eval cego (`scripts/manuais/eval.ts`) mostrar ganho. Veja `docs/MANUAIS.md`.
 - **Atalho do Qwen2.5-1.5B:** `make chat qwen-1.5b`, `make run-gui MODEL=qwen-1.5b`, `make qwen-1.5b` e
   `make qwen-1.5b-gui` (em `dist/`), o apelido `qwen-1.5b` no programa e na janela, e `make qwen-1.5b-weights`
   (3,1 GB de download). Era o 2º no eval de manutenção e só rodava com os três caminhos à mão.

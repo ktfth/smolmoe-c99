@@ -205,8 +205,9 @@ static int start_engine(Desktop *d, const DesktopOptions *o) {
     banned = (unsigned char *)mem_alloc(&d->mem, d->c.vocab, 1);
     if (sm_failed()) return 0;
     for (i = 0; i < d->c.vocab; ++i) banned[i] = (unsigned char)tokenizer_is_control(d->tok, i);
-    tools = engine_tools_prompt(d->tok, engine_default_system(d->tok), d->model.context, e->ids, &open_marker,
-                                &close_marker, &needed, &d->mem);
+    tools = o->no_tools ? NULL
+                        : engine_tools_prompt(d->tok, engine_default_system(d->tok), d->model.context, e->ids,
+                                              &open_marker, &close_marker, &needed, &d->mem);
     if (sm_failed()) return 0;
     if (sampler_init(&d->sampler, d->c.vocab, banned, 0.0f, 40, 0.95f, 1, &d->mem) != SM_OK) return 0;
     e->model = &d->model;

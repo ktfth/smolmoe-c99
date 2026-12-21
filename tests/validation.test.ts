@@ -163,6 +163,17 @@ describe("command line", () => {
     expect(readFileSync(base.model).equals(before)).toBe(true);
   });
 
+  test("an output may not overwrite the manuals, from --manuais or SMOLMOE_MANUAIS", () => {
+    const manuais = join(work.path, "copia.smman");
+    writeFileSync(manuais, readFileSync(join(import.meta.dir, "fixtures", "manuais", "mini.smman")));
+    const before = readFileSync(manuais);
+    expectError(cli(base, ["--manuais", manuais, "--stats", manuais]), /aliases an input/);
+    const env = run(cli(base, ["--trace", manuais]), undefined, { SMOLMOE_MANUAIS: manuais });
+    expect(env.code).not.toBe(0);
+    expect(env.stderr).toMatch(/aliases an input/);
+    expect(readFileSync(manuais).equals(before)).toBe(true);
+  });
+
   /* --model DIR means DIR/model.smoe: the output check must see that path,
    * not the directory (it used to run before the name was resolved). */
   test("an output may not overwrite the model named by its directory", () => {

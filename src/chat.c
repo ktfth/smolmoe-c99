@@ -421,20 +421,20 @@ static int start_check(const ChatContext *c, Reply *r, char *err, size_t cap) {
 
 /* ---- the command book ----------------------------------------------------- */
 
-/* Sends the message, after the command book's examples when it matches a task.
- * `message` has room for line_cap + BOOK_PREFIX_MAX bytes; NULL: no book.
- * Returns what engine_send returns (-1: sm_last_error()). */
+/* Sends the message, after the examples of a manual or of the command book
+ * when it matches one (context_prefix). `message` has room for line_cap +
+ * CONTEXT_PREFIX_MAX bytes; NULL: neither. Returns what engine_send returns
+ * (-1: sm_last_error()). */
 static int send_message(const ChatContext *c, char *message, int len) {
-    int found[BOOK_FOUND_MAX], n, i;
+    char note[160];
     size_t prefix;
-    if (!message || (n = book_find(c->line, c->book_shell, found)) == 0 ||
-        (prefix = book_prefix(found, n, c->book_shell, message, BOOK_PREFIX_MAX)) == 0) {
+    if (!message ||
+        (prefix = context_prefix(c->manual, c->book, c->book_shell, c->line, message, CONTEXT_PREFIX_MAX, note,
+                                 sizeof(note))) == 0) {
         return engine_send(c->engine, c->line, (uint32_t)len);
     }
     memcpy(message + prefix, c->line, (size_t)len + 1);
-    fputs("(livro de comandos:", stderr);
-    for (i = 0; i < n; ++i) fprintf(stderr, "%s %s", i ? "," : "", book_task_id(found[i]));
-    fputs(")\n", stderr);
+    fprintf(stderr, "%s\n", note);
     return engine_send_prefixed(c->engine, message, (uint32_t)(prefix + (size_t)len), (uint32_t)prefix);
 }
 
@@ -468,8 +468,8 @@ void chat_run(const ChatContext *c) {
             fputs("(aviso antes dos comandos desligado: sem memória)\n", stderr);
         }
     }
-    if (c->book && (message = (char *)malloc((size_t)c->line_cap + BOOK_PREFIX_MAX)) == NULL)
-        fputs("(livro de comandos desligado: sem memória)\n", stderr);
+    if ((c->book || c->manual) && (message = (char *)malloc((size_t)c->line_cap + CONTEXT_PREFIX_MAX)) == NULL)
+        fputs("(livro de comandos e manuais desligados: sem memória)\n", stderr);
     if (c->terminal) {
         terminal_input_unbuffered();
         bracketed_paste_start();
@@ -487,9 +487,12 @@ void chat_run(const ChatContext *c) {
                 c->check_shell->name);
     else if (!checking)
         fprintf(stderr, "(conferência dos comandos desligada: %s)\n", check_err);
-    if (message)
+    if (message && c->book)
         fprintf(stderr, "Livro de comandos: perguntas de manutenção levam ao modelo exemplos reais de %s.\n",
                 c->book_shell == BOOK_POWERSHELL ? "PowerShell" : "bash");
+    if (message && c->manual)
+        fprintf(stderr, "Manuais: %d páginas (tldr-pages); um comando citado leva os exemplos dele ao modelo.\n",
+                manual_page_count(c->manual));
     papel_anunciar(&papel, stderr_color(), stderr);
     for (;;) {
         int len, truncated, pasted;

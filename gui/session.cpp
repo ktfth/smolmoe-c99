@@ -3,6 +3,7 @@
 #include <utility>
 
 extern "C" {
+#include "manual.h"
 #include "platform.h"
 #include "util.h"
 }
@@ -15,6 +16,7 @@ constexpr size_t kNoticeBytes = 1100;  // engine notices are at most 1024 bytes
 // (before the window exists, or while reading the command line) is shown by
 // the platform layer instead.
 ChatSession *g_session = nullptr;
+Memory g_manual_mem;  // the manuals' own budget, as in the terminal's chat (they are not the model's)
 std::thread::id g_window_thread;
 void (*g_window_die)(const char *message) = nullptr;
 
@@ -26,7 +28,11 @@ std::string display_name(const std::string &path) {
     const size_t slash = full.find_last_of("/\\");
     const std::string file = slash == std::string::npos ? full : full.substr(slash + 1);
     const size_t dot = file.rfind('.');
-    const std::string stem = dot == std::string::npos || dot == 0 ? file : file.substr(0, dot);
+    // Only a file's extension goes: an alias such as "qwen-1.5b" keeps its ".5b".
+    const bool extension = dot != std::string::npos && dot != 0 &&
+                           (file.compare(dot, std::string::npos, ".smoe") == 0 ||
+                            file.compare(dot, std::string::npos, ".exe") == 0);
+    const std::string stem = extension ? file.substr(0, dot) : file;
     if (slash == std::string::npos || (stem != "model" && stem.rfind("model-", 0) != 0)) return stem;
     const std::string folder = full.substr(0, slash);
     const size_t parent = folder.find_last_of("/\\");
@@ -49,6 +55,11 @@ size_t complete_utf8(const std::string &s) {
 ChatSession::ChatSession(SessionOptions options, std::function<void()> wake)
     : options_(options), wake_(std::move(wake)) {
     g_session = this;
+    if (!options_.manuais.empty()) {
+        g_manual_mem.limit = static_cast<size_t>(256) << 20;
+        manual_ = manual_load(options_.manuais.c_str(), &g_manual_mem);
+        if (!manual_) die("%s", sm_last_error());
+    }
 }
 
 ChatSession::~ChatSession() {
@@ -146,6 +157,7 @@ void ChatSession::run(std::string path) {
     o.path = path.empty() ? nullptr : path.c_str();
     o.context = options_.context;
     o.threads = options_.threads;
+    o.no_tools = manual_ != nullptr ? 1 : 0;  // as the evaluation of the manuals ran (--no-tools)
     // Field by field (C++17 has no designated initializers): a field added to
     // EngineSink starts zeroed here instead of breaking the build.
     o.sink = EngineSink{};
@@ -194,9 +206,12 @@ void ChatSession::serve(Desktop *desktop) {
         DesktopInfo before{}, after{};
         int rc = 1;
         desktop_info(desktop, &before);
-        if (request.kind == Request::Kind::Send)
-            rc = desktop_send(desktop, request.text.data(), request.text.size());
-        else desktop_reset(desktop);
+        if (request.kind == Request::Kind::Send) {
+            const std::string message = with_manual(request.text);
+            rc = desktop_send(desktop, message.data(), message.size());
+        } else {
+            desktop_reset(desktop);
+        }
         desktop_info(desktop, &after);
         std::lock_guard<std::mutex> lock(mutex_);
         state_.info = after;
@@ -218,6 +233,27 @@ void ChatSession::serve(Desktop *desktop) {
         }
         changed();
     }
+}
+
+// The message after the examples of the manual of the command it names or of the task it matches, as in the
+// terminal's chat (context_prefix, without the command book); the transcript keeps what was typed and a notice
+// says which manual came.
+std::string ChatSession::with_manual(const std::string &text) {
+    if (!manual_) return text;
+    char prefix[CONTEXT_PREFIX_MAX], note[160];
+#ifdef _WIN32
+    const BookShell shell = BOOK_POWERSHELL;
+#else
+    const BookShell shell = BOOK_POSIX;
+#endif
+    const size_t len = context_prefix(manual_, 0, shell, text.c_str(), prefix, sizeof(prefix), note, sizeof(note));
+    if (!len) return text;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        state_.entries.push_back({Role::Notice, note});
+        changed();
+    }
+    return std::string(prefix, len) + text;
 }
 
 void ChatSession::on_text(void *ctx, const unsigned char *bytes, uint32_t n) {

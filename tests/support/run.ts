@@ -44,12 +44,13 @@ export interface RunResult {
   readonly stderr: string;
 }
 
-export function run(args: readonly (string | number)[], binary: string = BINARY): RunResult {
+export function run(args: readonly (string | number)[], binary: string = BINARY,
+  extraEnv: Readonly<Record<string, string | undefined>> = {}): RunResult {
   const proc = Bun.spawnSync([binary, ...args.map(String)], {
     stdout: "pipe",
     stderr: "pipe",
     /* Keep the per-user system-prompt KV cache out of the suite. */
-    env: { ...process.env, SMOLMOE_KV_CACHE: "0" },
+    env: withEnv(extraEnv),
   });
   return {
     code: proc.exitCode ?? -1,
@@ -58,10 +59,12 @@ export function run(args: readonly (string | number)[], binary: string = BINARY)
   };
 }
 
-/** The suite's environment with these variables set; an undefined value removes the variable. */
+/** The suite's environment with these variables set; an undefined value removes the variable. Manuals the
+ * machine has set up (SMOLMOE_MANUAIS) stay out unless a test asks for them. */
 export function withEnv(extra: Readonly<Record<string, string | undefined>> = {}): Record<string, string> {
   const env: Record<string, string> = {};
-  for (const [k, v] of Object.entries({ ...process.env, SMOLMOE_KV_CACHE: "0", ...extra })) if (v !== undefined) env[k] = v;
+  const all = { ...process.env, SMOLMOE_KV_CACHE: "0", SMOLMOE_MANUAIS: undefined, ...extra };
+  for (const [k, v] of Object.entries(all)) if (v !== undefined) env[k] = v;
   return env;
 }
 

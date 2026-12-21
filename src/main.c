@@ -12,6 +12,7 @@
 #include "cmdcheck.h"
 #include "config.h"
 #include "kernels.h"
+#include "manual.h"
 #include "model.h"
 #include "modelfile.h"
 #include "output.h"
@@ -38,6 +39,7 @@ typedef struct Options {
     const char *shell; /* --shell */
     const char *tools; /* --tools: the names on offer, or NULL for all */
     const char *check_commands; /* --check-commands: check a reply file and exit */
+    const char *manuais; /* --manuais: the command manuals file (manual.h), or NULL: SMOLMOE_MANUAIS, else none */
     uint32_t tokens, context, memory_mib, seed, threads, batch, top_k;
     float temperature, top_p;
     int scalar, fast, chat, hash_logits, tokenize_only, perplexity, interactive, tokens_given, no_tools, fixed_clock,
@@ -96,6 +98,8 @@ static void usage(FILE *out) {
           "  --command-check      also look them up when input is piped (off there by default)\n"
           "  --no-book            no command book examples before maintenance questions (PowerShell or bash)\n"
           "  --book               also put them before a --chat prompt (off there by default)\n"
+          "  --manuais FILE       command manuals (make manuais): a command named in a message brings its examples\n"
+          "                       (default: SMOLMOE_MANUAIS, else none)\n"
           "generation\n"
           "  --tokens N           max new tokens (default 64; 512 per reply in chat)\n"
           "  --temperature X      0 = greedy (default), positive = sample\n"
@@ -133,6 +137,7 @@ static void parse_value(Options *o, const char *opt, const char *value) {
     else if (!strcmp(opt, "--tokenizer")) o->tokenizer = value;
     else if (!strcmp(opt, "--prompt")) o->prompt = value;
     else if (!strcmp(opt, "--prompt-file")) o->prompt_file = value;
+    else if (!strcmp(opt, "--manuais")) o->manuais = value;
     else if (!strcmp(opt, "--system")) o->system = value;
     else if (!strcmp(opt, "--stats")) o->stats = value;
     else if (!strcmp(opt, "--trace")) o->trace = value;
@@ -226,13 +231,14 @@ static void parse_args(int argc, char **argv, Options *o) {
 }
 
 static void check_output_paths(const Options *o) {
-    const char *inputs[4], *outputs[4];
+    const char *inputs[5], *outputs[4];
     size_t i, j;
     inputs[0] = o->model; inputs[1] = o->config; inputs[2] = o->tokenizer; inputs[3] = o->prompt_file;
+    inputs[4] = o->manuais;
     outputs[0] = o->stats; outputs[1] = o->trace; outputs[2] = o->token_ids; outputs[3] = o->prefix_cache;
     for (i = 0; i < 4; ++i) {
         if (!outputs[i]) continue;
-        for (j = 0; j < 4; ++j)
+        for (j = 0; j < 5; ++j)
             if (same_file(outputs[i], inputs[j])) die("output path aliases an input: %s", outputs[i]);
         for (j = 0; j < i; ++j)
             if (same_file(outputs[i], outputs[j])) die("output paths alias each other: %s", outputs[i]);
@@ -269,23 +275,41 @@ static BookShell book_shell(const Options *o, const Shell *chosen) {
 #endif
 }
 
-/* --chat --book: the prompt (n bytes of buf, which holds cap + 1) after the
- * command book's examples when it matches a task, as the chat does. */
-static uint32_t book_before_prompt(const Options *o, unsigned char *buf, uint32_t n, uint32_t cap) {
-    char prefix[BOOK_PREFIX_MAX];
-    int found[BOOK_FOUND_MAX], count, i;
-    BookShell shell = book_shell(o, NULL);
+/* --chat: the prompt (n bytes of buf, which holds cap + 1) after the examples of a manual (--manuais) or, with
+ * --book, of the command book, as the chat does (context_prefix). */
+static uint32_t book_before_prompt(const Options *o, const Manual *m, unsigned char *buf, uint32_t n, uint32_t cap) {
+    char prefix[CONTEXT_PREFIX_MAX], note[160];
     size_t len;
     buf[n] = 0;
-    if ((count = book_find((const char *)buf, shell, found)) == 0) return n;
-    if ((len = book_prefix(found, count, shell, prefix, sizeof(prefix))) == 0 || len > cap - n)
-        die("prompt too long for the command book: at most %u bytes for this --context", cap);
+    len = context_prefix(m, o->book > 0, book_shell(o, NULL), (const char *)buf, prefix, sizeof(prefix), note,
+                         sizeof(note));
+    if (!len) return n;
+    if (len > cap - n) die("prompt too long for the examples before it: at most %u bytes for this --context", cap);
     memmove(buf + len, buf, n);
     memcpy(buf, prefix, len);
-    fputs("(livro de comandos:", stderr);
-    for (i = 0; i < count; ++i) fprintf(stderr, "%s %s", i ? "," : "", book_task_id(found[i]));
-    fputs(")\n", stderr);
+    fprintf(stderr, "%s\n", note);
     return n + (uint32_t)len;
+}
+
+/* --manuais, else SMOLMOE_MANUAIS: set before check_output_paths, so no output can overwrite the file read. */
+static void resolve_manuals(Options *o) {
+    static char path[1024];
+    int got;
+    if (o->manuais) return;
+    got = env_utf8("SMOLMOE_MANUAIS", path, sizeof(path));
+    if (got == 2) die("SMOLMOE_MANUAIS is longer than %u bytes", (unsigned)sizeof(path) - 1);
+    if (got == 1 && path[0]) o->manuais = path;
+}
+
+/* The manuals of o->manuais, in their own budget (they are not the model's). NULL: none. */
+static const Manual *load_manuals(const Options *o) {
+    static Memory manual_mem;
+    Manual *m;
+    if (!o->manuais) return NULL;
+    manual_mem.limit = (size_t)256 << 20;
+    m = manual_load(o->manuais, &manual_mem);
+    if (!m) die("%s", sm_last_error());
+    return m;
 }
 
 static FILE *open_output(const char *path) {
@@ -551,6 +575,7 @@ typedef struct Run {
     unsigned char *banned; /* the sampler's; the chat allows the tool markers per message */
     Memory *mem;
     const uint64_t *stamp; /* the weights' file (MappedFile.stamp), or NULL */
+    const Manual *manual; /* --manuais, or NULL */
 } Run;
 
 static uint32_t default_threads(void) {
@@ -692,6 +717,7 @@ static void run_chat(const Run *r) {
     cc.check_shell = chat_check_shell(r->o, cc.terminal, cc.shell, &check_shell);
     cc.book = r->o->book >= 0;
     cc.book_shell = book_shell(r->o, cc.check_shell ? cc.check_shell : cc.shell);
+    cc.manual = r->manual;
     st->loaded = now_seconds();
     chat_run(&cc);
     /* Stats count time spent computing, not time spent waiting for the user. */
@@ -764,6 +790,7 @@ int main(int argc, char **argv) {
     /* Resolve "qwen" or a directory first: the output check must see the
      * file that will be read, or --stats DIR/model.smoe overwrites it. */
     o.model = resolve_model_target(o.model, &mem);
+    resolve_manuals(&o);
     check_output_paths(&o);
     open_source(&o, &src, &mem);
     if (!src.present && !o.tokenize_only) {
@@ -786,6 +813,7 @@ int main(int argc, char **argv) {
     run.out = &out;
     run.tok = load_tokenizer(&o, &src, c.vocab, &mem);
     if (!o.system) o.system = engine_default_system(run.tok);
+    if (o.chat || o.interactive) run.manual = load_manuals(&o);
     if ((o.chat || o.interactive) && !tokenizer_supports_chat(run.tok))
         die("chat needs a chat model (a tokenizer with a chat template); pass --prompt for plain text continuation");
     run.prompt_cap = (uint32_t)(context < MAX_CONTEXT / PROMPT_BYTES_PER_TOKEN ? context * PROMPT_BYTES_PER_TOKEN
@@ -805,7 +833,7 @@ int main(int argc, char **argv) {
     out = output_to(stdout);
     if (!o.interactive) {
         uint32_t n = read_prompt(&o, run.prompt, run.prompt_cap);
-        if (o.chat && o.book > 0) n = book_before_prompt(&o, run.prompt, n, run.prompt_cap);
+        if (o.chat && (o.book > 0 || run.manual)) n = book_before_prompt(&o, run.manual, run.prompt, n, run.prompt_cap);
         run.np = tokenizer_encode(run.tok, run.prompt, n, run.ids, o.chat, o.system);
         if (sm_failed()) die("%s", sm_last_error());
         if (run.np > context) die("encoded prompt (%u tokens) exceeds --context (%u)", run.np, context);

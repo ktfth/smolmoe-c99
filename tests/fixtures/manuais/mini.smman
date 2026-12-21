@@ -1,0 +1,846 @@
+SMMAN1	desconhecido	15	112	366	143	97	3000	2
+!a
+!ali
+!aqui
+!as
+!bash
+!com
+!comando
+!comandos
+!como
+!computador
+!consigo
+!da
+!das
+!de
+!debian
+!do
+!dos
+!e
+!em
+!essa
+!esse
+!esta
+!estar
+!este
+!estou
+!eu
+!faco
+!fazer
+!foi
+!isso
+!ja
+!linux
+!mais
+!maquina
+!me
+!meu
+!meus
+!minha
+!minhas
+!muito
+!na
+!nao
+!nas
+!no
+!nos
+!num
+!numa
+!o
+!onde
+!os
+!ou
+!para
+!pc
+!pela
+!pelo
+!pode
+!por
+!posso
+!powershell
+!pra
+!preciso
+!quais
+!qual
+!quando
+!quanto
+!que
+!quem
+!quero
+!saber
+!sao
+!se
+!sei
+!sem
+!ser
+!seu
+!shell
+!sim
+!sobre
+!sua
+!ta
+!tem
+!ter
+!terminal
+!toda
+!todo
+!tudo
+!ubuntu
+!um
+!uma
+!umas
+!uns
+!vai
+!veja
+!vejo
+!ver
+!vou
+!windows
+~00	4043
+~10	4043
+~1000	4043
+~1080	4727
+~16	4727
+~168	4727
+~192	4727
+~1970	4727
+~24h	4727
+~3339	4727
+~3xx	4727
+~443	4043
+~53	4727
+~65535	4727
+~80	4043
+~8080	4727
+~8601	4727
+~9999	4727
+~abort	4727
+~abr	4043
+~adapt	3367
+~addres	4043
+~adicio	3367
+~aggres	4727
+~alloca	4727
+~alocac	4727
+~along	4043
+~alter	4727
+~altera	3367
+~alv	4043
+~antig	4727
+~aos	4727
+~apen	4043
+~app	4727
+~applic	4727
+~apropr	4727
+~arp	4727
+~arquiv	1770
+~assin	4727
+~ativ	4043
+~atrav	4727
+~attemp	4727
+~atual	3367
+~atuali	4727
+~atualm	4727
+~autoas	4727
+~automa	4043
+~baix	4043
+~befor	4727
+~brev	4043
+~burpsu	4727
+~cabeca	3646
+~cach	4043
+~camad	4043
+~caminh	4727
+~cancel	4727
+~certif	4043
+~chav	3646
+~client	4727
+~clock	4727
+~clon	4727
+~closin	4727
+~codifi	4727
+~colon	4727
+~comman	4727
+~commit	2335
+~compac	3153
+~compre	4727
+~comun	4043
+~conect	3646
+~config	4727
+~connec	2979
+~conten	4727
+~conteu	3646
+~conver	4043
+~corres	4727
+~creden	2833
+~cri	2979
+~cuidad	4727
+~curren	4727
+~dad	3646
+~dat	2335
+~dd	4727
+~decoy	4727
+~decres	4727
+~defaul	4727
+~defini	4727
+~desati	4727
+~descar	4043
+~descri	4727
+~desd	4727
+~destin	4043
+~detail	4727
+~detalh	4727
+~detecc	4043
+~determ	4043
+~direto	3367
+~disabl	4727
+~discov	4727
+~displa	2979
+~dispon	4727
+~dll	4727
+~dns	3367
+~don	4727
+~down	3153
+~dynami	4727
+~edit	4727
+~editor	4043
+~endere	4043
+~entir	4727
+~envi	3367
+~epoch	4727
+~escane	3367
+~escrev	3367
+~especi	2599
+~estad	4727
+~etc	4727
+~evad	4727
+~exampl	4727
+~exclud	4727
+~exclui	4727
+~exe	4727
+~execut	3646
+~exib	3153
+~exibid	4727
+~exitin	4043
+~expir	4727
+~extens	4727
+~extrai	3646
+~faz	2599
+~fech	4727
+~feit	4727
+~fil	4043
+~filt	4727
+~final	4727
+~forc	4727
+~form	4727
+~format	2414
+~formul	4727
+~forwar	4043
+~found	4043
+~fragme	4727
+~fre	4727
+~ftp	4727
+~get	4043
+~gib	4727
+~git	4043
+~gpg	4727
+~gues	2833
+~gzip	4043
+~halt	4727
+~hash	4727
+~hh	4727
+~hibern	4727
+~histor	4727
+~host	2979
+~hostna	4727
+~http	2979
+~human	4727
+~hydr	4727
+~id	4727
+~identi	4727
+~ids	4727
+~ignor	4727
+~imap	4727
+~immedi	3646
+~inclu	4727
+~indica	4727
+~indivi	4727
+~inform	3646
+~insegu	4727
+~intera	4727
+~interf	3153
+~interm	4727
+~intern	4727
+~ip	2979
+~ips	4727
+~ipv4	4043
+~ipv6	4727
+~iso	4043
+~janeir	4727
+~json	4727
+~kib	4727
+~kill	4727
+~legive	4727
+~ler	4727
+~lid	4727
+~lik	4727
+~linh	4727
+~link	4727
+~list	1807
+~listen	4727
+~locai	4727
+~local	3153
+~localh	4043
+~locali	4727
+~locall	4727
+~log	4727
+~long	3367
+~machin	2833
+~mei	4727
+~mensag	3153
+~metod	4727
+~mib	4727
+~minut	4727
+~mm	4727
+~mmddhh	4727
+~modifi	3646
+~mostr	4043
+~mysql	4727
+~nam	4043
+~nenhum	4727
+~networ	3367
+~nivei	4727
+~nom	4727
+~not	4727
+~nse	3646
+~numb	4727
+~numer	4727
+~oa	4727
+~ocult	4727
+~off	4043
+~operat	4727
+~option	4727
+~ordena	4043
+~org	4727
+~output	4727
+~over	4727
+~padra	2833
+~pair	3646
+~part	4043
+~pas	4727
+~pass	4727
+~passwo	2833
+~pedid	3367
+~pendin	4727
+~permis	4727
+~permit	4727
+~person	4043
+~ping	4727
+~pm	4727
+~pod	4727
+~pop3	4727
+~port	2263
+~post	4043
+~pow	4727
+~precis	4727
+~prepar	2708
+~primei	4727
+~privad	4727
+~proces	2979
+~procur	4727
+~progra	4727
+~proxy	4043
+~pseud	4727
+~pul	4727
+~random	4727
+~rang	4727
+~raw	4727
+~rdp	4727
+~reboot	3646
+~recurs	4727
+~red	4727
+~redire	4727
+~relati	4727
+~remot	2263
+~remov	4043
+~renew	4727
+~reposi	2979
+~reques	4727
+~resolu	4727
+~resolv	4727
+~respos	4727
+~restar	4727
+~restau	4727
+~result	4727
+~rfc	4727
+~rod	4727
+~rot	4727
+~roteam	4727
+~run	4727
+~runnin	3367
+~saf	4727
+~said	3367
+~salt	4727
+~salv	4043
+~scan	4727
+~script	3367
+~second	4727
+~segu	4727
+~segund	4727
+~seman	4727
+~separa	4043
+~sequen	4727
+~serv	4727
+~servic	4043
+~servid	2979
+~sessa	4727
+~set	4727
+~shorte	4727
+~show	2708
+~showin	4727
+~shut	3367
+~shutdo	4043
+~shutti	4727
+~simil	4727
+~slow	4727
+~sock	4727
+~socket	2708
+~sourc	4043
+~specif	3646
+~ss	4043
+~ssh	3153
+~start	4727
+~stat	4727
+~statu	4727
+~stdin	4727
+~stdout	4043
+~subnet	4043
+~sweep	4727
+~syn	4727
+~tabel	4043
+~tal	4727
+~tamanh	3646
+~tar	4727
+~tcp	2979
+~thread	4727
+~timeou	4043
+~timest	3646
+~tip	4043
+~tod	2708
+~tracer	4727
+~travad	4727
+~tty	4043
+~tunnel	4043
+~typ	4727
+~tz	4727
+~udp	4043
+~ultim	4043
+~unidad	4727
+~unix	3367
+~up	4727
+~url	4727
+~urlenc	4727
+~us	2599
+~usa	4043
+~use	4727
+~user	4727
+~userna	2833
+~utc	4043
+~valida	4727
+~vari	4043
+~vazi	4727
+~verbos	4043
+~versa	4043
+~verso	4727
+~very	4727
+~virgul	4727
+~vizinh	4727
+~wait	4727
+~web	4727
+~webfor	4727
+~wizard	4727
+~www	4727
+~yet	4727
+~yyyy	4043
+=abert	open
+=adivin	gues
+=agend	schedu
+=agress	aggres
+=aleato	random
+=alv	target
+=ambien	enviro
+=anonim	anonym
+=apag	delet remov
+=arquiv	fil
+=assin	sign
+=assina	signat
+=ataqu	attack
+=ativ	activ
+=atuali	updat upgrad
+=autent	authen
+=baix	downlo
+=banc	databa
+=bateri	batter
+=binari	binary
+=bloqu	block
+=busc	find search
+=cabeca	head
+=caminh	path
+=carg	load payloa
+=chav	key
+=colun	column
+=compac	archiv compre
+=compar	diff shar shared
+=compri	compre
+=comput	machin
+=conect	connec
+=conexa	connec
+=confer	check verify
+=consul	lookup query
+=cont	count
+=copi	backup copy
+=cri	creat
+=cripto	encryp
+=dad	dat databa
+=depur	debug
+=depura	debugg
+=descom	decomp extrac
+=descri	decryp
+=deslig	pow shutdo
+=desmon	disass
+=detecc	detect
+=dicion	dictio wordli
+=direto	direct
+=disc	disk driv
+=dispos	devic
+=domini	domain
+=don	own
+=encont	find
+=endere	addres
+=entrad	input
+=envi	send upload
+=escan	scan
+=escond	hid hidden
+=escrev	writ
+=escut	listen
+=espac	spac
+=exclu	delet
+=exib	displa show
+=explor	exploi
+=extr	extrac
+=falh	exploi vulner
+=farej	sniff
+=fechad	closed
+=fio	wifi wirele
+=fot	imag phot
+=furtiv	stealt
+=fuzzin	fuzz
+=ger	genera
+=grup	group
+=hoj	today
+=hor	tim
+=imedia	immedi
+=inici	start
+=injeca	inject
+=ler	read
+=liber	allow
+=linh	lin
+=list	wordli
+=livr	fre
+=maior	bigges larges
+=maquin	comput machin
+=mat	kill
+=memori	memory
+=mont	mount
+=mostr	displa show
+=neg	deny
+=nom	nam
+=ocult	hidden
+=operac	operat
+=orden	sort
+=ouv	listen
+=pacot	packag packet
+=pagin	pag
+=palavr	word
+=par	stop
+=partic	partit
+=past	direct fold
+=permit	allow
+=primei	first
+=procur	find search
+=quebr	break crack
+=rapid	fast quick
+=receb	receiv
+=recupe	recov
+=red	networ
+=regist	log record
+=regr	rul
+=reinic	reboot restar
+=renom	renam
+=requis	reques
+=respos	respon
+=rot	rout
+=said	output
+=segura	securi
+=senh	passwo
+=servid	serv
+=sessa	sessio
+=silenc	quiet stealt
+=sincro	sync
+=sistem	syst
+=sit	websit
+=tabel	tabl
+=tamanh	siz
+=taref	job task
+=temp	tim
+=tip	typ
+=trafeg	traffi
+=tunel	tunnel
+=ultim	last
+=uso	usag
+=usuari	user
+=variav	variab
+=varr	scan sweep
+=varred	scan
+=verifi	check verify
+=versa	versio
+=wifi	wirele
+@curl	common	nt	Transfere dados entre o computador local e um servidor
+-faz pedid http get descar conteu stdout said padra	Faz um pedido HTTP GET e descarrega os conteúdos em `stdout` (saída padrão)
+	curl <https://example.com>
+-faz pedid http get segu redire 3xx descar cabeca respos conteu stdout	Faz um pedido HTTP GET, segue redirecionamentos `3xx` e descarrega os cabeçalhos da resposta e conteúdos para `stdout`
+	curl -L -D - <https://example.com>
+-baix arquiv salv said indica url	Baixa um arquivo, salvando a saída no arquivo indicado pela URL
+	curl -O <https://example.com/filename.zip>
+-envi dad codifi formul pedid post tip applic www form urlenc usa dat fil nam ler stdin	Envia dados codificados por formulário (pedido POST do tipo `application/x-www-form-urlencoded`). Usa `--data @file_name` ou `--data @'-'` para ler da `stdin`
+	curl -X POST -d 'name=bob' <http://example.com/form>
+-envi pedid cabeca adicio us metod http person mei proxy tal burpsu ignor certif autoas insegu	Envia um pedido com um cabeçalho adicional, usando um método HTTP personalizado e por meio de um proxy (tal como BurpSuite), ignorando certificados autoassinados inseguros
+	curl -k -x <http://127.0.0.1:8080> -H '<Authorization: Bearer token>' -X GET <https://example.com>
+-envi dad format json especi cabeca tip conteu conten typ apropr	Envia dados no formato JSON, especificando o cabeçalho de tipo de conteúdo (content-type) apropriado
+	curl -d '{"name":"bob"}' -H '<Content-Type: application/json>' <http://example.com/users/1234>
+-pass certif client chav recurs pul valida	Passa o certificado do cliente e chave para um recurso, pulando a validação do certificado
+	curl -E client.pem --key key.pem -k <https://example.com>
+-resolv hostna endere ip person said verbos simil edit arquiv etc host resolu dns	Resolve um hostname para um endereço de IP personalizado, com a saída verbosa (similar a editar o arquivo `/etc/hosts` para resolução de DNS personalizada)
+	curl -v --resolve example.com:80:127.0.0.1 <http://example.com>
+@date	common		Define ou exibe a data do sistema
+-exib dat atual us format padra locali	Exibe a data atual usando o formato padrão de localidade
+	date +%c
+-exib dat atual utc us format iso 8601	Exibe a data atual em UTC, usando o formato ISO 8601
+	date -u +%Y-%m-%dT%H:%M:%SZ
+-exib dat atual unix timest segund desd 00 utc janeir 1970 epoch	Exibe a data atual em Unix timestamp - segundos desde 00:00:00 UTC de 1 de janeiro de 1970 (Unix epoch)
+	date +%s
+-conver dat especi unix timest format padra	Converte uma data especificada como Unix timestamp para o formato padrão
+	date -d @1473305798
+-conver determ dat unix timest	Converte uma determinada data pra Unix timestamp
+	date -d "2018-09-01 00:00" +%s -u
+-displa dat rfc 3339 format yyyy mm dd hh ss tz specif precis	Display the current date using the RFC-3339 format (`YYYY-MM-DD hh:mm:ss+TZ`) and specify its precision
+	date --rfc-3339 date
+-set dat format mmddhh ss yyyy option	Set the current date using the format `MMDDhhmmYYYY.ss` (`YYYY` and `.ss` are optional)
+	sudo date 093023592021.59
+-exib numer seman iso atual	Exibe o número da semana ISO atual
+	date +%V
+@git	common	nt	Sistema de controle de versão distribuído
+-cri reposi git vazi	Cria um repositório Git vazio
+	git init
+-clon reposi git remot intern	Clona um repositório Git remoto da internet
+	git clone <https://example.com/repo.git>
+-mostr statu reposi local	Mostra o status do repositório local
+	git status
+-prepar tod altera commit	Prepara todas as alterações para um commit
+	git add -A
+-faz commit altera histor verso	Faz um commit das alterações no histórico de versões
+	git commit -m <message_text>
+-envi commit locai reposi remot	Envia os commits locais para um repositório remoto
+	git push
+-baix altera feit remot	Baixa as alterações feitas em um remote
+	git pull
+-restau estad ultim commit	Restaura tudo para o estado do último commit
+	git reset --hard; git clean -f
+@git-commit	common	nt	Faz um commit dos arquivos no repositório
+-abr editor escrev mensag faz commit arquiv prepar reposi	Abre um editor para escrever a mensagem e faz um commit dos arquivos preparados no repositório
+	git commit
+-faz commit arquiv prepar reposi mensag especi	Faz um commit dos arquivos preparados no repositório com a mensagem especificada
+	git commit -m "message"
+-faz commit arquiv prepar mensag lid	Faz um commit dos arquivos preparados com uma mensagem lida de um arquivo
+	git commit -F <path/to/commit_message_file>
+-prepar automa tod arquiv modifi exclui faz commit	Prepara automaticamente todos os arquivos modificados e excluídos e faz o commit
+	git commit -a -m "message"
+-faz commit arquiv prepar assin chav gpg especi defini config nenhum id	Faz um commit dos arquivos preparados e os assina com a chave GPG especificada (ou com a definida no arquivo de configuração, se nenhum `id_da_chave` for especificado)
+	git commit -S<key_id> -m "message"
+-atuali ultim commit altera atualm prepar alter hash abr editor mensag	Atualiza o último commit com as alterações atualmente preparadas (o que altera o hash do commit) e abre um editor para alterar a mensagem
+	git commit --amend
+-faz commit apen arquiv especi prepar	Faz um commit apenas de arquivos específicos (já preparados)
+	git commit <path/to/file1 path/to/file2 ...>
+-cri commit mensag descri especi	Cria um commit com a mensagem e a descrição especificadas
+	git commit -m "message" -m "description"
+@hydra	common	n	Online password guessing tool
+-start hydr wizard	Start Hydra's wizard
+	hydra-wizard
+-gues ssh creden userna list passwo	Guess SSH credentials using a given username and a list of passwords
+	hydra -l username -P <path/to/wordlist.txt> <host_ip> ssh
+-gues http webfor creden list userna passwo post reques lik user pas	Guess HTTPS webform credentials using two specific lists of usernames and passwords ("https_post_request" can be like "username=^USER^&password=^PASS^")
+	hydra -L <path/to/usernames.txt> -P <path/to/wordlist.txt> <host_ip> https-post-form "<url_without_host>:<https_post_request>:<login_failed_string>"
+-gues ftp creden userna passwo list specif numb thread	Guess FTP credentials using usernames and passwords lists, specifying the number of threads
+	hydra -L <path/to/usernames.txt> -P <path/to/wordlist.txt> -t <n_tasks> <host_ip> ftp
+-gues mysql creden userna passwo list exitin pair found	Guess MySQL credentials using a username and a passwords list, exiting when a username/password pair is found
+	hydra -l username -P <path/to/wordlist.txt> -f <host_ip> mysql
+-gues rdp creden userna passwo list showin attemp	Guess RDP credentials using a username and a passwords list, showing each attempt
+	hydra -l username -P <path/to/wordlist.txt> -V <rdp://host_ip>
+-gues imap creden rang host list colon separa userna passwo pair	Guess IMAP credentials on a range of hosts using a list of colon-separated username/password pairs
+	hydra -C <path/to/username_password_pairs.txt> <imap://host_range_cidr>
+-gues pop3 creden list host userna passwo exitin pair found	Guess POP3 credentials on a list of hosts using usernames and passwords lists, exiting when a username/password pair is found
+	hydra -L <path/to/usernames.txt> -P <path/to/wordlist.txt> -M <path/to/hosts.txt> -F pop3
+@ip	linux	nt	Mostra / manipula roteamento, dispositivos, roteamento baseado em póliticas e túneis
+-list interf inform detalh	Lista interfaces com informações detalhadas
+	ip a
+-list interf brev inform camad red	Lista interfaces com breves informações sobre a camada de rede
+	ip -br a
+-list interf brev inform camad link dad	Lista interfaces com breves informações sobre a camada de link de dados
+	ip -br l
+-exib tabel roteam	Exibe a tabela de roteamento
+	ip r
+-mostr vizinh arp tabel	Mostra vizinhos (ARP tabela)
+	ip n
+-ativ desati interf	Ativa / desativa uma interface
+	sudo ip l s ethX up
+-adicio remov endere ip interf	Adiciona / remove um endereço de IP a uma interface
+	sudo ip a add <ip_address>/mask dev ethX
+-adicio rot padra	Adiciona uma rota padrão
+	sudo ip r a default via <ip_address> dev ethX
+@ipconfig	windows	n	Display and manage the network configuration of Windows
+-list networ adapt	List all network adapters
+	ipconfig
+-show detail list networ adapt	Show a detailed list of network adapters
+	ipconfig /all
+-renew ip addres networ adapt	Renew the IP addresses for a network adapter
+	ipconfig /renew adapter
+-fre up ip addres networ adapt	Free up the IP addresses for a network adapter
+	ipconfig /release adapter
+-show local dns cach	Show the local DNS cache
+	ipconfig /displaydns
+-remov dat local dns cach	Remove all data from the local DNS cache
+	ipconfig /flushdns
+@ls	common	nt	Lista o conteúdo de um diretório
+-list arquiv linh	Lista arquivos um por linha
+	ls -1
+-list tod arquiv inclu ocult	Lista todos os arquivos, incluindo arquivos ocultos
+	ls -a
+-list tod arquiv final adicio aos nom direto	Lista todos os arquivos, com o final `/` adicionado aos nomes dos diretórios
+	ls -F
+-list tod arquiv format long permis don tamanh dat modifi	Lista todos os arquivos em formato longo (permissões, dono, tamanho e data de modificação)
+	ls -la
+-list format long tamanh exibid us unidad legive human kib mib gib	Lista em formato longo com tamanho exibido usando unidades legíveis para humanos (KiB, MiB, GiB)
+	ls -lh
+-list format long ordena tamanh decres	Lista em formato longo ordenados por tamanhos (decrescente)
+	ls -lSR
+-list tod arquiv format long ordena dat modifi antig primei	Lista todos os arquivos em formato longo, ordenados por data de modificação (mais antigo primeiro)
+	ls -ltr
+-list apen direto	Lista apenas diretórios
+	ls -d */
+@nmap	common	n	Ferramenta de exploração de redes e scanner de segurança/portas
+-escane 1000 port comun host remot vari nivei verbos	Escaneia as 1000 portas mais comuns de um host remoto com vários níveis de verbosidade
+	nmap -v1 <ip_or_hostname>
+-run ping sweep over entir subnet indivi host very aggres	Run a ping sweep over an entire subnet or individual hosts very aggressively
+	nmap -T5 -sn 192.168.0.0/24
+-ativ detecc versa escane script tracer servid part arquiv	Ativa detecção de OS, detecção de versão, escaneamento por script e traceroute de servidores a partir de um arquivo
+	sudo nmap -A -iL <path/to/file.txt>
+-escane list especi port usa tod 65535	Escaneia uma lista específica de portas (Usa `-p-` para todas as portas de 1 a 65535)
+	nmap -p port1,port2,... <ip_or_host1,ip_or_host2,...>
+-execut detecc servic versa 1000 port comun us script nse padra salv result oa arquiv said	Executa detecção de serviço e versão das 1000 portas mais comuns usando scripts NSE padrão, salvando os resultados (`-oA`) em arquivos de saída
+	nmap -sC -sV -oA top-1000-ports <ip_or_host1,ip_or_host2,...>
+-escane alv cuidad us script nse defaul saf	Escaneia o(s) alvo(s) cuidadosamente usando scripts NSE `default and safe`
+	nmap --script "default and safe" <ip_or_host1,ip_or_host2,...>
+-procur servid web rod port padra 80 443 us tod script nse http dispon	Procura servidores web rodando nas portas padrão 80 e 443 usando todos os scripts NSE `http-*` disponíveis
+	nmap --script "http-*" <ip_or_host1,ip_or_host2,...> -p 80,443
+-evad ids ips slow syn scan 10 random decoy sourc port 53 fragme dat dns host discov	Evade IDS/IPS using a slow SYN scan, 10 random Decoys, source port 53, fragmentation, random data, no DNS or host discovery
+	sudo nmap -sS -T1 -D RND:10 --source-port 53 -f --data-length 16 -Pn -n <ip_or_host>
+@shutdown	linux	n	Shut down and reboot the system
+-pow off halt immedi	Power off (halt) immediately
+	shutdown -h now
+-reboot immedi	Reboot immediately
+	shutdown -r now
+-reboot minut	Reboot in 5 minutes
+	shutdown -r +5 &
+-shut down 00 pm use 24h clock	Shut down at 1:00 pm (Uses 24h clock)
+	shutdown -h 13:00
+-cancel pendin shutdo reboot operat	cancel a pending shutdown/reboot operation
+	shutdown -c
+@shutdown	windows	n	A tool for shutting down, restarting, or logging off a machine
+-shut down machin	Shut down the current machine
+	shutdown /s
+-shut down machin forc closin app	Shut down the current machine force-closing all apps
+	shutdown /s /f
+-restar machin immedi	Restart the current machine immediately
+	shutdown /r /t 0
+-hibern machin	Hibernate the current machine
+	shutdown /h
+-log off machin	Log off the current machine
+	shutdown /l
+-specif timeou second wait befor shutti down	Specify a timeout in seconds to wait before shutting down
+	shutdown /s /t 8
+-abort shutdo sequen timeou yet expir	Abort a shutdown sequence whose timeout is yet to expire
+	shutdown /a
+-shut down remot machin	Shut down a remote machine
+	shutdown /m \\hostname
+@ss	linux	n	Utility to investigate sockets
+-show tcp udp raw unix socket	Show all TCP/UDP/RAW/UNIX sockets
+	ss -a --tcp
+-filt tcp socket stat exclud	Filter TCP sockets by states, only/exclude
+	ss state bucket
+-show tcp socket connec local http port 443	Show all TCP sockets connected to the local HTTPS port (443)
+	ss -t src :443
+-show tcp socket listen local 8080 port	Show all TCP sockets listening on the local 8080 port
+	ss -lt src :8080
+-show tcp socket along proces connec remot ssh port	Show all TCP sockets along with processes connected to a remote SSH port
+	ss -pt dst :ssh
+-show udp socket connec sourc destin port	Show all UDP sockets connected on specific source and destination ports
+	ss -u 'sport == :<source_port> and dport == :<destination_port>'
+-show tcp ipv4 socket locall connec subnet 192 168 16	Show all TCP IPv4 sockets locally connected on the subnet 192.168.0.0/16
+	ss -4t src 192.168/16
+-kill ipv4 ipv6 socket connec destin ip port	Kill IPv4 or IPv6 Socket Connection with a specific destination IP and port
+	ss -K dst <ip_address> dport = port
+@ssh	common	n	O Secure Shell é um protocolo usado para fazer login de forma segura em sistemas remotos
+-conect servid remot	Conecta a um servidor remoto
+	ssh username@<remote_host>
+-conect servid remot identi especi chav privad	Conecta a um servidor remoto com uma identidade específica (chave privada)
+	ssh username@<remote_host> -i <path/to/key_file>
+-connec remot serv ip 10 port not shorte	Connect to a remote server with IP `10.0.0.1` and using a specific port (Note: `10.0.0.1` can be shortened to `10.1`)
+	ssh username@10.0.0.1 -p 2222
+-execut servid remot alocac tty permit intera	Executa um comando em um servidor remoto com uma alocação de tty permitindo interação com o comando remoto
+	ssh username@<remote_host> -t command <command_arguments>
+-ssh tunnel dynami port forwar sock proxy localh 1080	SSH tunneling: Use Dynamic port forwarding (SOCKS proxy on `localhost:1080`)
+	ssh username@<remote_host> -D 1080
+-ssh tunnel forwar port localh 9999 exampl org 80 along disabl pseud tty alloca execut remot comman	SSH tunneling: Forward a specific port (`localhost:9999` to `example.org:80`) along with disabling pseudo-Tty allocation and executioN of remote commands
+	ssh username@<remote_host> -L 9999:example.org:80 -N -T
+-salt ssh conect servid remot atrav interm vari pod especi separa virgul	Salta com SSH: Conecta a um servidor remoto através de um servidor intermediário (vários saltos intermediários podem ser especificados separados por vírgula)
+	ssh username@<remote_host> -J username@<jump_host>
+-fech sessa travad	Fecha uma sessão travada
+	<Enter><~><.>
+@tar	common	nt	Ferramenta de compressão de arquivos
+-cri arquiv compac escrev	Cria um arquivo compactado e o escreve para um arquivo
+	tar cf <path/to/target.tar> <path/to/file1 path/to/file2 ...>
+-cri arquiv gzip escrev	Cria um arquivo gzip e o escreve para um arquivo
+	tar czf <path/to/target.tar.gz> <path/to/file1 path/to/file2 ...>
+-cri arquiv gzip part direto us caminh relati	Cria um arquivo gzip a partir de um diretório usando caminhos relativos
+	tar czf <path/to/target.tar.gz> -C <path/to/directory> .
+-extrai arquiv compac	Extrai arquivos de um arquivo (compactado)
+	tar xvf <path/to/source.tar.ext>
+-extrai arquiv compac direto alv	Extrai um arquivo (compactado) para um diretório alvo
+	tar xf <path/to/source.tar.ext> -C <path/to/directory>
+-cri arquiv compac escrev us extens determ automa compre progra	Cria um arquivo compactado e o escreve para um arquivo, usando a extensão de arquivo para determinar automaticamente a compressão do programa
+	tar caf <path/to/target.tar.xz> <path/to/file1 path/to/file2 ...>
+-list arquiv tar	Lista arquivos de um arquivo tar
+	tar tvf <path/to/source.tar>
+-extrai arquiv corres padra compac	Extrai arquivos que correspondam a um padrão de um arquivo compactado
+	tar xf <path/to/source.tar> --wildcards "*.html"
+@tasklist	windows	n	Display a list of currently running processes on a local or remote machine
+-displa curren runnin proces	Display currently running processes
+	tasklist
+-displa runnin proces output format	Display running processes in a specified output format
+	tasklist /fo table
+-displa runnin proces exe dll fil nam	Display running processes using the specified `.exe` or `.dll` file name
+	tasklist /m <module_pattern>
+-displa proces runnin remot machin	Display processes running on a remote machine
+	tasklist /s <remote_name> /u username /p password
+-displa servic proces	Display services using each process
+	tasklist /svc

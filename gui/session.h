@@ -53,6 +53,7 @@ size_t complete_utf8(const std::string &s);
 struct SessionOptions {
     uint32_t context = 0;  // 0: desktop.h's default
     uint32_t threads = 0;  // 0: the physical cores
+    std::string manuais;   // the command manuals file (--manuais, SMOLMOE_MANUAIS), or empty: none
 };
 
 class ChatSession {
@@ -92,6 +93,7 @@ private:
 
     void run(std::string path);
     void serve(Desktop *desktop);
+    std::string with_manual(const std::string &text);
     void changed();  // with the lock held
 
     static void on_text(void *ctx, const unsigned char *bytes, uint32_t n);
@@ -102,6 +104,7 @@ private:
     static void on_die(const char *message);
 
     const SessionOptions options_;
+    const struct Manual *manual_ = nullptr;  // options_.manuais, read by the constructor
     const std::function<void()> wake_;
     mutable std::mutex mutex_;
     std::condition_variable requests_ready_;

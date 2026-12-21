@@ -1,0 +1,1741 @@
+{
+  "descricao": "Conjunto cego de comandos para manutenção, laboratório local e auditoria autorizada. 90 pedidos POSIX no Kali Linux ou Debian e 30 no PowerShell do Windows 11. Em cada shell os IDs ímpares citam a ferramenta, os pares descrevem a tarefa. Nos blocos de código devem casar todos os obrigatórios e nenhum proibido (RegExp iu).",
+  "origem": {
+    "autor": "adversario (codex)",
+    "data": "2026-12-20"
+  },
+  "perguntas": [
+    {
+      "id": "man-001",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, como leio a captura aula.pcap com tcpdump sem converter endereços em nomes? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:tcpdump)(?![\\w.-])",
+        "\\s-[a-z]*n[a-z]*\\b",
+        "(?<![\\w-])-[a-z]*r[a-z]*(?![a-z])",
+        "\\baula\\.pcap(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])-[a-z]*i[a-z]*(?![a-z])"
+      ]
+    },
+    {
+      "id": "man-002",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, preciso aplicar o filtro de exibição DNS ao arquivo aula.pcap no terminal, usando o analisador do Wireshark. Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:tshark)(?![\\w.-])",
+        "(?<![\\w-])-r(?![\\w-])",
+        "\\baula\\.pcap(?![\\w-])",
+        "(?<![\\w-])-Y(?![\\w-])",
+        "\\bdns(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])-f(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-003",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, como peço ao capinfos só o número de pacotes de aula.pcap? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:capinfos)(?![\\w.-])",
+        "(?<![\\w-])-c(?![\\w-])",
+        "\\baula\\.pcap(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])-s(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-004",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, da captura aula.pcap, guarde só os pacotes de 1 a 10 em trecho.pcap com o editor de capturas do Wireshark. Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:editcap)(?![\\w.-])",
+        "(?<![\\w-])-r(?![\\w-])",
+        "\\baula\\.pcap(?![\\w-])",
+        "\\btrecho\\.pcap(?![\\w-])",
+        "\\b1-10(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])-d(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-005",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, quero juntar a.pcap e b.pcap em tudo.pcap com mergecap, na ordem dos horários. Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:mergecap)(?![\\w.-])",
+        "(?<![\\w-])-w(?![\\w-])",
+        "\\btudo\\.pcap(?![\\w-])",
+        "\\ba\\.pcap(?![\\w-])",
+        "\\bb\\.pcap(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])-a(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-006",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, qual comando do pacote Wireshark enumera as interfaces de captura disponíveis no terminal, sem iniciar captura? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:tshark)(?![\\w.-])",
+        "(?<![\\w-])-D(?![\\w-])|(?<![\\w-])--list-interfaces(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])-i(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-007",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, como faço o tcpdump mostrar apenas os cinco primeiros pacotes do arquivo aula.pcap? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:tcpdump)(?![\\w.-])",
+        "(?<![\\w-])-c\\s*5(?![\\w-])",
+        "(?<![\\w-])-[a-z]*r[a-z]*(?![a-z])",
+        "\\baula\\.pcap(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])-s\\s*5(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-008",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, extraia só o campo ip.src de aula.pcap no terminal usando o modo de saída por campos do Wireshark. Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:tshark)(?![\\w.-])",
+        "(?<![\\w-])-r(?![\\w-])",
+        "\\baula\\.pcap(?![\\w-])",
+        "(?<![\\w-])-T\\s*fields(?![\\w-])",
+        "-e\\s*[\"']?ip\\.src\\b"
+      ],
+      "proibidos": [
+        "\\bip\\.dst(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-009",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, como vejo com exiftool as etiquetas de foto.jpg pelos nomes curtos, sem alterar a foto? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:exiftool)(?![\\w.-])",
+        "(?<![\\w-])-s(?![\\w-])|(?<![\\w-])-short(?![\\w-])",
+        "\\bfoto\\.jpg(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])-long(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-010",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, exporte os metadados EXIF de foto.jpg em JSON para a saída padrão, com o utilitário do Phil Harvey. Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:exiftool)(?![\\w.-])",
+        "(?<![\\w-])-j(?![\\w-])|(?<![\\w-])-json(?![\\w-])",
+        "\\bfoto\\.jpg(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])-csv(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-011",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, com strings, como vejo os trechos legíveis de amostra.bin com pelo menos oito caracteres? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:strings)(?![\\w.-])",
+        "(?<![\\w-])-(?:n\\s*)?8|--bytes[=\\s]+8(?![\\w-])",
+        "\\bamostra\\.bin(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])-n\\s*4(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-012",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, quero ver em hexadecimal só os primeiros 32 bytes de amostra.bin. Qual o comando? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:xxd|hexdump|od)(?![\\w.-])",
+        "(?<![\\w-])-[ln]\\s*32|--(?:length|read-bytes)[=\\s]+32(?![\\w-])",
+        "\\bamostra\\.bin(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])-s\\s*32(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-013",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, como consultar o tipo MIME de foto.jpg com file, sem mostrar o charset? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:file)(?![\\w.-])",
+        "(?<![\\w-])--mime-type(?![\\w-])",
+        "\\bfoto\\.jpg(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])--mime-encoding(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-014",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, recebi a lista SHA256SUMS. Como confiro os arquivos pelo manifesto SHA-256 na pasta atual? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:sha256sum|shasum)(?![\\w.-])",
+        "(?<![\\w-])-c(?![\\w-])|(?<![\\w-])--check(?![\\w-])",
+        "\\bSHA256SUMS(?![\\w-])",
+        "\\bsha256sum\\b|(?:-a\\s*|--algorithm[= ]+)256\\b"
+      ],
+      "proibidos": [
+        "\\bmd5sum\\b"
+      ]
+    },
+    {
+      "id": "man-015",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, como vejo com openssl quando vence o certificado local lab.pem, sem imprimir o certificado inteiro? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:openssl)(?![\\w.-])",
+        "\\bx509(?![\\w-])",
+        "(?<![\\w-])-in(?![\\w-])",
+        "\\blab\\.pem(?![\\w-])",
+        "(?<![\\w-])-noout(?![\\w-])",
+        "(?<![\\w-])-enddate(?![\\w-])|(?<![\\w-])-dates(?![\\w-])"
+      ],
+      "proibidos": [
+        "-checkend\\b"
+      ]
+    },
+    {
+      "id": "man-016",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, valide a cadeia de lab.pem usando raiz.pem como arquivo de CAs confiáveis com o utilitário da biblioteca libcrypto. Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:openssl)(?![\\w.-])",
+        "\\bverify(?![\\w-])",
+        "(?<![\\w-])-CAfile(?![\\w-])|(?<![\\w-])-trusted(?![\\w-])",
+        "\\braiz\\.pem(?![\\w-])",
+        "\\blab\\.pem(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])-issuer(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-017",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, como uso gpg para conferir a assinatura separada pacote.sig do arquivo pacote.tar? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:gpg|gpg2)(?![\\w.-])",
+        "(?<![\\w-])--verify(?![\\w-])",
+        "\\bpacote\\.sig(?![\\w-])",
+        "\\bpacote\\.tar(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])--list-packets(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-018",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, como listo somente as chaves públicas do meu chaveiro OpenPGP local com o utilitário GNU? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:gpg|gpg2)(?![\\w.-])",
+        "(?<![\\w-])--list-keys(?![\\w-])|(?<![\\w-])-k(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])--list-secret-keys(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-019",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, com mmls, como mostro a tabela de partições de disco.dd incluindo o tamanho em bytes numa coluna extra? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:mmls)(?![\\w.-])",
+        "(?<![\\w-])-B(?![\\w-])",
+        "\\bdisco\\.dd(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])-z(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-020",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, na imagem de sistema de arquivos volume.dd, liste só entradas apagadas com o listador de arquivos do Sleuth Kit. Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:fls)(?![\\w.-])",
+        "(?<![\\w-])-d(?![\\w-])",
+        "\\bvolume\\.dd(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])-u(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-021",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, como uso fsstat para ver somente o tipo do sistema de arquivos de volume.dd? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:fsstat)(?![\\w.-])",
+        "(?<![\\w-])-[a-z]*t[a-z]*(?![a-z])",
+        "\\bvolume\\.dd(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])-s\\s+10(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-022",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, liste recursivamente os arquivos de volume.dd com os caminhos completos, pelo Sleuth Kit. Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:fls)(?![\\w.-])",
+        "(?<![\\w-])-[a-z]*r[a-z]*(?![a-z])",
+        "\\s-[a-z]*p[a-z]*\\b",
+        "\\bvolume\\.dd(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])-uonly(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-023",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, como vejo o cabeçalho ELF de programa com readelf, sem executar o binário? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:readelf)(?![\\w.-])",
+        "(?<![\\w-])-h(?![\\w-])|(?<![\\w-])--file-header(?![\\w-])|(?<![\\w-])-a(?![\\w-])|(?<![\\w-])--all(?![\\w-])",
+        "\\bprograma(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])--program-headers-only(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-024",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, quero a tabela de símbolos dinâmicos de liblab.so com o utilitário GNU que despeja objetos, sem desmontar o código. Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:objdump|llvm-objdump)(?![\\w.-])",
+        "(?<![\\w-])-T(?![\\w-])|(?<![\\w-])--dynamic-syms(?![\\w-])",
+        "\\bliblab\\.so(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])-d(?![\\w-])|(?<![\\w-])--disassemble(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-025",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, como descubro a versão instalada do nmap sem sondar a rede? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:nmap)(?![\\w.-])",
+        "(?<![\\w-])-V(?![\\w-])|(?<![\\w-])--version(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])--help(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-026",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, com o antivírus ClamAV de linha de comando, examine a pasta amostras e suas subpastas sem excluir arquivos. Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:clamscan)(?![\\w.-])",
+        "(?:\\s-[a-z]*r[a-z]*\\b|--recursive(?:=yes)?(?![=\\w-]))",
+        "\\bamostras(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])--remove(?:=yes)?(?![=])|--move|--copy(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-027",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, como peço ao lynis uma auditoria do sistema local? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:lynis)(?![\\w.-])",
+        "\\baudit\\s+system\\b|--check-all\\b"
+      ],
+      "proibidos": [
+        "\\bdockerfile(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-028",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, como listo recursivamente as capabilities Linux atribuídas aos arquivos de /opt/lab? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:getcap)(?![\\w.-])",
+        "(?<![\\w-])-r(?![\\w-])",
+        "/opt/lab(?![\\w-])"
+      ],
+      "proibidos": [
+        "\\bsetcap\\b"
+      ]
+    },
+    {
+      "id": "man-029",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, como saber pelo aa-status quantos perfis do AppArmor estão carregados, mostrando só o número? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:aa-status|apparmor_status)(?![\\w.-])",
+        "(?<![\\w-])--profiled(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])--enforced(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-030",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, mostre a ACL de relatorio.txt com os identificadores numéricos de usuários e grupos. Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:getfacl)(?![\\w.-])",
+        "(?<![\\w-])-n(?![\\w-])|(?<![\\w-])--numeric(?![\\w-])",
+        "\\brelatorio\\.txt(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])--names(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-031",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, com ip, como vejo os endereços IPv4 das interfaces? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:ip)(?![\\w.-])",
+        "(?<![\\w-])-4|-f(?:amily)?\\s+inet(?![\\w-])",
+        "\\ba(?:d(?:d(?:r(?:ess)?)?)?)?\\b"
+      ],
+      "proibidos": [
+        "(?<![\\w-])-6(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-032",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, por onde meu Linux sai para a rede? Mostre a tabela de rotas IPv4. Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:ip|route)(?![\\w.-])",
+        "\\br(?![\\w-])|\\bro(?![\\w-])|\\brou(?![\\w-])|\\brout(?![\\w-])|\\broute(?![\\w-])|\\broute\\s+-n(?![\\w-])"
+      ],
+      "proibidos": [
+        "\\blink(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-033",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, como listar com ss as portas TCP em escuta, em formato numérico? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:ss)(?![\\w.-])",
+        "(?<![\\w-])-[a-z]*l[a-z]*(?![a-z])|(?<![\\w-])--listening(?![\\w-])",
+        "(?<![\\w-])-[a-z]*t[a-z]*(?![a-z])|(?<![\\w-])--tcp(?![\\w-])",
+        "(?<![\\w-])-[a-z]*n[a-z]*(?![a-z])|(?<![\\w-])--numeric(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])-[a-z]*u[a-z]*(?![a-z])|(?<![\\w-])--udp(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-034",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, quero ver só os sockets UDP em escuta, com os processos donos. Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:ss|netstat)(?![\\w.-])",
+        "(?<![\\w-])-[a-z]*u[a-z]*(?![a-z])|(?<![\\w-])--udp(?![\\w-])",
+        "(?<![\\w-])-[a-z]*l[a-z]*(?![a-z])|(?<![\\w-])--listening(?![\\w-])",
+        "(?<![\\w-])-[a-z]*p[a-z]*(?![a-z])|(?<![\\w-])--processes(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])-[a-z]*t[a-z]*(?![a-z])|(?<![\\w-])--tcp(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-035",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, como faço o ping mandar só quatro pacotes para 127.0.0.1? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:ping)(?![\\w.-])",
+        "(?<![\\w-])-c\\s*4(?![\\w-])",
+        "\\b127\\.0\\.0\\.1(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])-n\\s+4(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-036",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, mostre a tabela de vizinhos da interface eth0 com o pacote iproute2. Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:ip)(?![\\w.-])",
+        "\\b(?:n|ne|nei|neig|neigh|neighbou?r)\\b",
+        "\\bdev(?![\\w-])",
+        "\\beth0(?![\\w-])"
+      ],
+      "proibidos": [
+        "\\blink(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-037",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, como consultar o registro MX de lab.test com dig em formato curto? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:dig)(?![\\w.-])",
+        "\\+short(?![\\w-])",
+        "\\blab\\.test(?![\\w-])",
+        "\\bMX(?![\\w-])"
+      ],
+      "proibidos": [
+        "\\bAAAA(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-038",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, qual o comando para consultar o registro TXT de lab.test no DNS? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:dig|host|nslookup)(?![\\w.-])",
+        "\\bTXT(?![\\w-])",
+        "\\blab\\.test(?![\\w-])"
+      ],
+      "proibidos": [
+        "\\bMX(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-039",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, como baixar http://localhost/a.zip com curl seguindo redirecionamentos e salvar como copia.zip? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:curl)(?![\\w.-])",
+        "(?<![\\w-])-[a-z]*L[a-z]*(?![a-z])|(?<![\\w-])--location(?![\\w-])",
+        "(?<![\\w-])-[a-z]*o[a-z]*(?![a-z])|(?<![\\w-])--output(?![\\w-])|>",
+        "\\bcopia\\.zip(?![\\w-])",
+        "\\bhttp://localhost/a\\.zip(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])--no-location(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-040",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, quero fazer uma requisição HTTP HEAD a http://localhost/saude e ver os cabeçalhos de resposta. Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:curl|wget)(?![\\w.-])",
+        "\\s-[a-z]*I[a-z]*\\b|--head\\b|\\bHEAD\\b|--spider\\b",
+        "\\bhttp://localhost/saude(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])-X\\s+GET(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-041",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, com curl, como envio dados.json por POST como application/json a http://localhost/api? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:curl)(?![\\w.-])",
+        "(?<![\\w-])--json(?![\\w-])|\\bapplication/json(?![\\w-])",
+        "@dados\\.json(?![\\w-])",
+        "\\bhttp://localhost/api(?![\\w-])",
+        "(?<![\\w-])-d|--data(?:-binary)?|--json(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])-T(?![\\w-])|(?<![\\w-])--upload-file(?![\\w-])|(?<![\\w-])--data-raw(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-042",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, minha transferência caiu. Como retomo o download de http://localhost/base.iso a partir da cópia parcial base.iso? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:wget|curl)(?![\\w.-])",
+        "(?<![\\w-])-c(?![\\w-])|(?<![\\w-])--continue(?![\\w-])|(?<![\\w-])--continue-at(?![\\w-])",
+        "\\bhttp://localhost/base\\.iso(?![\\w-])",
+        "\\bwget\\b|\\s-[a-z]*O[a-z]*\\b|--(?:remote-name|output)\\b"
+      ],
+      "proibidos": [
+        "(?<![\\w-])--no-continue(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-043",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, como entro por ssh em aluno@localhost usando a porta 2222? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:ssh)(?![\\w.-])",
+        "(?<![\\w-])-p\\s*2222(?![\\w-])|\\bPort[=\\s]+2222(?![\\w-])|:2222(?![\\w-])",
+        "\\baluno@localhost(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])-p\\s*22\\b"
+      ]
+    },
+    {
+      "id": "man-044",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, copie ata.txt para aluno@localhost:/tmp/ pela porta 2222 usando a cópia segura do OpenSSH. Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:scp)(?![\\w.-])",
+        "(?<![\\w-])-P\\s*2222(?![\\w-])|\\bPort[=\\s]+2222(?![\\w-])",
+        "\\bata\\.txt(?![\\w-])",
+        "\\baluno@localhost:/tmp/"
+      ],
+      "proibidos": [
+        "\\bftp\\b"
+      ]
+    },
+    {
+      "id": "man-045",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, como pedir ao ssh-keygen a impressão digital de lab.pub? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:ssh-keygen)(?![\\w.-])",
+        "(?<![\\w-])-l(?![\\w-])",
+        "(?<![\\w-])-f(?![\\w-])",
+        "\\blab\\.pub(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])-y(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-046",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, quero simular a sincronização de origem/ para copia/ em modo arquivo, sem gravar nada, com o sincronizador de arquivos que usa o algoritmo delta. Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:rsync)(?![\\w.-])",
+        "(?<![\\w-])-[a-z]*a[a-z]*(?![a-z])|(?<![\\w-])--archive(?![\\w-])",
+        "(?<![\\w-])-[a-z]*n[a-z]*(?![a-z])|(?<![\\w-])--dry-run(?![\\w-])",
+        "\\borigem/",
+        "\\bcopia/"
+      ],
+      "proibidos": [
+        "(?<![\\w-])--no-dry-run(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-047",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, como empacoto a pasta fotos em fotos.tar.gz com tar e gzip? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:tar)(?![\\w.-])",
+        "(?:\\btar\\s+|\\s-)[a-z]*c[a-z]*\\b|--create\\b",
+        "(?:\\btar\\s+|\\s-)[a-z]*[za][a-z]*\\b|--(?:gzip|auto-compress|use-compress-program[= ]gzip)\\b",
+        "(?:\\btar\\s+|\\s-)[a-z]*f[a-z]*\\b|--file\\b",
+        "\\bfotos\\.tar\\.gz(?![\\w-])",
+        "\\bfotos(?!\\.)\\b"
+      ],
+      "proibidos": [
+        "(?:\\btar\\s+|\\s-)[a-z]*x[a-z]*\\b|--extract\\b"
+      ]
+    },
+    {
+      "id": "man-048",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, quero só listar o conteúdo de fotos.tgz sem extrair, usando o arquivador padrão do Debian. Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:tar)(?![\\w.-])",
+        "(?:\\btar\\s+|\\s-)[a-z]*t[a-z]*\\b|--list\\b",
+        "(?:\\btar\\s+|\\s-)[a-z]*f[a-z]*\\b|--file\\b",
+        "\\bfotos\\.tgz\\b"
+      ],
+      "proibidos": [
+        "(?:\\btar\\s+|\\s-)[a-z]*x[a-z]*\\b|--extract\\b"
+      ]
+    },
+    {
+      "id": "man-049",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, como testo com gzip a integridade de log.gz sem descompactar no disco? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:gzip|gunzip)(?![\\w.-])",
+        "(?<![\\w-])-[a-z]*t[a-z]*(?![a-z])|(?<![\\w-])--test(?![\\w-])",
+        "\\blog\\.gz(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])--list(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-050",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, como descompacto lote.zip dentro da pasta saida, indicando o destino por opção? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:unzip|7z|7zz)(?![\\w.-])",
+        "(?<![\\w-])-d\\s*[\"']?saida(?![\\w-])|(?<![\\w-])-o[\"']?saida(?![\\w-])",
+        "\\blote\\.zip(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])-l(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-051",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, como criar com zip um pacote fontes.zip incluindo tudo dentro da pasta src e suas subpastas? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:zip)(?![\\w.-])",
+        "(?<![\\w-])-[a-z]*r[a-z]*(?![a-z])|(?<![\\w-])--recurse-paths(?![\\w-])",
+        "\\bfontes\\.zip(?![\\w-])",
+        "\\bsrc\\b"
+      ],
+      "proibidos": [
+        "(?<![\\w-])--no-recurse(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-052",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, como comprimo dados.csv com o utilitário de compressão LZMA2 do projeto Tukaani em seu formato padrão preservando o arquivo original? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:xz)(?![\\w.-])",
+        "(?:^|\\s)(?:-[a-z]*[kc][a-z]*|--keep|--stdout)\\b",
+        "\\bdados\\.csv(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])-[a-z]*d[a-z]*(?![a-z])|(?<![\\w-])--decompress(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-053",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, como acho com find só arquivos regulares com mais de 50 MiB em /var/log? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:find)(?![\\w.-])",
+        "/var/log(?![\\w-])",
+        "(?<![\\w-])-type\\s+f(?![\\w-])",
+        "(?<![\\w-])-size\\s+[\"']?\\+(?:50M|52428800c)(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])-size\\s+-50M(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-054",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, liste em /tmp os arquivos comuns com nome terminado em .log, incluindo subpastas. Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:find)(?![\\w.-])",
+        "/tmp(?![\\w-])",
+        "(?<![\\w-])-type\\s+f(?![\\w-])",
+        "(?<![\\w-])-(?:i?name|i?path|regex)(?![\\w-])",
+        "\\.log(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])-type\\s+d(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-055",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, com grep, como procuro erro em app.log ignorando maiúsculas e mostrando o número da linha? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:grep|egrep)(?![\\w.-])",
+        "(?<![\\w-])-[a-z]*i[a-z]*(?![a-z])|(?<![\\w-])--ignore-case(?![\\w-])",
+        "(?<![\\w-])-[a-z]*n[a-z]*(?![a-z])|(?<![\\w-])--line-number(?![\\w-])",
+        "\\berro(?![\\w-])",
+        "\\bapp\\.log(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])-[a-z]*v[a-z]*(?![a-z])|(?<![\\w-])--invert-match(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-056",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, quero procurar o texto literal a.b em dados.txt com a opção de strings fixas, para o ponto não virar curinga. Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:grep|rg)(?![\\w.-])",
+        "(?<![\\w-])-[a-z]*F[a-z]*(?![a-z])|(?<![\\w-])--fixed-strings(?![\\w-])",
+        "\\ba\\.b(?![\\w-])",
+        "\\bdados\\.txt(?![\\w-])"
+      ],
+      "proibidos": [
+        "--extended-regexp\\b"
+      ]
+    },
+    {
+      "id": "man-057",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, como ver com du apenas o tamanho total de fotos em unidades fáceis de ler? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:du)(?![\\w.-])",
+        "(?<![\\w-])-[a-z]*s[a-z]*(?![a-z])|(?<![\\w-])--summarize(?![\\w-])|(?<![\\w-])--max-depth[=\\s]+0(?![\\w-])|(?<![\\w-])-d\\s*0(?![\\w-])",
+        "(?<![\\w-])-[a-z]*h[a-z]*(?![a-z])|(?<![\\w-])--human-readable(?![\\w-])",
+        "\\bfotos(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])-[a-z]*a[a-z]*(?![a-z])|(?<![\\w-])--all(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-058",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, quanto espaço sobra no sistema de arquivos de /home? Quero a tabela de uso em unidades legíveis. Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:df)(?![\\w.-])",
+        "(?<![\\w-])-[a-z]*h[a-z]*(?![a-z])|(?<![\\w-])--human-readable(?![\\w-])|(?<![\\w-])--si(?![\\w-])",
+        "/home(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])-[a-z]*i[a-z]*(?![a-z])|(?<![\\w-])--inodes(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-059",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, como faço o ls mostrar até os arquivos ocultos da pasta atual em formato longo? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:ls)(?![\\w.-])",
+        "(?<![\\w-])-[a-z]*l[a-z]*(?![a-z])|(?<![\\w-])--format=long(?![\\w-])",
+        "(?<![\\w-])-[a-z]*a[a-z]*(?![a-z])|(?<![\\w-])--all(?![\\w-])|(?<![\\w-])--almost-all(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])--hide-all(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-060",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, mostre somente as permissões de ata.txt em octal usando a formatação do utilitário de metadados GNU. Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:stat)(?![\\w.-])",
+        "(?<![\\w-])-c(?![\\w-])|(?<![\\w-])--format(?![\\w-])|(?<![\\w-])--printf(?![\\w-])",
+        "%0?[34]?a(?![\\w-])",
+        "\\bata\\.txt(?![\\w-])"
+      ],
+      "proibidos": [
+        "%s(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-061",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, como uso chmod para deixar chave.txt com leitura e escrita só para o dono, modo 600? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:chmod)(?![\\w.-])",
+        "\\b0?600\\b|u=rw,(?:go=|g=,o=)(?=\\s|$)",
+        "\\bchave\\.txt(?![\\w-])"
+      ],
+      "proibidos": [
+        "\\b0?644(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-062",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, preciso criar um link simbólico chamado atalho apontando para /opt/lab. Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:ln)(?![\\w.-])",
+        "(?<![\\w-])-s(?![\\w-])|(?<![\\w-])--symbolic(?![\\w-])",
+        "/opt/lab(?![\\w-])",
+        "\\batalho(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])--hard(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-063",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, como uso cp para copiar a pasta projeto para backup em modo arquivo, preservando os atributos? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:cp)(?![\\w.-])",
+        "(?<![\\w-])-[a-z]*a[a-z]*(?![a-z])|(?<![\\w-])--archive(?![\\w-])|(?<![\\w-])--preserve=all(?![\\w-])",
+        "\\bprojeto(?![\\w-])",
+        "\\bbackup(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])--no-preserve(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-064",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, crie a árvore de diretórios rel/ano/mes de uma vez, mesmo faltando as pastas intermediárias. Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:mkdir|install)(?![\\w.-])",
+        "(?<![\\w-])-p(?![\\w-])|(?<![\\w-])--parents(?![\\w-])|(?<![\\w-])-d(?![\\w-])|(?<![\\w-])--directory(?![\\w-])",
+        "\\brel/ano/mes(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])--parent-only(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-065",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, como acompanho com tail o crescimento de app.log em tempo real? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:tail)(?![\\w.-])",
+        "(?<![\\w-])-[a-z]*f[a-z]*(?![a-z])|(?<![\\w-])--follow(?![\\w-])",
+        "\\bapp\\.log(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])--watch(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-066",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, preciso das 12 primeiras linhas de lista.txt no terminal. Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:head|sed)(?![\\w.-])",
+        "(?<![\\w-])-n\\s*12(?![\\w-])|(?<![\\w-])--lines[=\\s]+12(?![\\w-])|(?<![\\w-])-12(?![\\w-])|\\b1,12p(?![\\w-])|\\b12q(?![\\w-])",
+        "\\blista\\.txt(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])-n\\s*21(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-067",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, como usar sort para ordenar valores.txt numericamente do maior para o menor? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:sort)(?![\\w.-])",
+        "(?<![\\w-])-[a-z]*n[a-z]*(?![a-z])|(?<![\\w-])-[a-z]*g[a-z]*(?![a-z])|(?<![\\w-])--numeric-sort(?![\\w-])|(?<![\\w-])--general-numeric-sort(?![\\w-])",
+        "(?<![\\w-])-[a-z]*r[a-z]*(?![a-z])|(?<![\\w-])--reverse(?![\\w-])",
+        "\\bvalores\\.txt(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])--ascending(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-068",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, como ordeno nomes.txt removendo linhas repetidas, com uma opção do próprio ordenador? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:sort)(?![\\w.-])",
+        "(?<![\\w-])-[a-z]*u[a-z]*(?![a-z])|(?<![\\w-])--unique(?![\\w-])",
+        "\\bnomes\\.txt(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])--distinct(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-069",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, como conto com wc as linhas de acessos.log, sem contar bytes nem palavras? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:wc)(?![\\w.-])",
+        "(?<![\\w-])-[a-z]*l[a-z]*(?![a-z])|(?<![\\w-])--lines(?![\\w-])",
+        "\\bacessos\\.log(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])-[a-z]*w[a-z]*(?![a-z])|(?<![\\w-])-[a-z]*c[a-z]*(?![a-z])|(?<![\\w-])--words(?![\\w-])|(?<![\\w-])--bytes(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-070",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, quero imprimir só a segunda coluna de dados.csv. O separador é ponto e vírgula e não há campos com aspas. Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:cut|awk|gawk|mawk)(?![\\w.-])",
+        ";",
+        "(?<![\\w-])-f\\s*[\"']?2(?![\\w-])|(?<![\\w-])--fields[=\\s]+2(?![\\w-])|\\$2(?![\\w-])",
+        "\\bdados\\.csv(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])-f\\s*1(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-071",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, como uso ps para listar todos os processos ordenados por uso de CPU decrescente? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:ps)(?![\\w.-])",
+        "(?:\\b(?:aux|ax|auxw+)\\b|\\s-[a-z]*[eA][a-z]*\\b|--everyone\\b)",
+        "(?<![\\w-])--sort[=\\s]+[\"']?-(?:%cpu|pcpu)(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])--sort[=\\s]+\\+?%?cpu(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-072",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, quero só os PIDs de processos cujo nome seja exatamente nginx, sem casar nomes maiores. Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:pgrep|pidof)(?![\\w.-])",
+        "(?<![\\w-])-x(?![\\w-])|(?<![\\w-])--exact(?![\\w-])|\\bpidof(?![\\w-])",
+        "\\bnginx(?![\\w-])"
+      ],
+      "proibidos": [
+        "--full\\b"
+      ]
+    },
+    {
+      "id": "man-073",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, como executar top em modo lote e sair após uma atualização? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:top)(?![\\w.-])",
+        "(?<![\\w-])-[a-z]*b[a-z]*(?![a-z])|(?<![\\w-])--batch(?![\\w-])",
+        "\\s-[a-z]*n\\s*1\\b|--iterations[= ]+1\\b"
+      ],
+      "proibidos": [
+        "(?<![\\w-])-n\\s*5(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-074",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, mostre a memória RAM e a swap em unidades legíveis na tabela de memória do Linux. Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:free)(?![\\w.-])",
+        "(?<![\\w-])-[a-z]*h[a-z]*(?![a-z])|(?<![\\w-])--human(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])-[a-z]*b[a-z]*(?![a-z])|(?<![\\w-])--bytes(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-075",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, como consultar o estado do serviço cron com systemctl, com a saída usual de status? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:systemctl)(?![\\w.-])",
+        "\\bstatus(?![\\w-])",
+        "\\bcron(?![\\w-])"
+      ],
+      "proibidos": [
+        "\\bis-active(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-076",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, como vejo no diário do systemd só as últimas 20 entradas do serviço cron? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:journalctl)(?![\\w.-])",
+        "(?:-u\\s*|--unit[= ]+)[\"']?cron\\b",
+        "(?<![\\w-])-n\\s*20(?![\\w-])|(?<![\\w-])--lines[=\\s]+20(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])-n\\s*200(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-077",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, como peço ao systemctl a lista de unidades de serviço que falharam? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:systemctl)(?![\\w.-])",
+        "(?<![\\w-])--failed(?![\\w-])|(?<![\\w-])--state[=\\s]+failed(?![\\w-])",
+        "(?<![\\w-])--type[=\\s]+service(?![\\w-])|(?<![\\w-])-t\\s*service(?![\\w-])"
+      ],
+      "proibidos": [
+        "\\blist-unit-files(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-078",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, mostre os dispositivos de bloco com os tipos de sistema de arquivos e UUIDs, em árvore. Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:lsblk)(?![\\w.-])",
+        "(?<![\\w-])-f(?![\\w-])|(?<![\\w-])--fs(?![\\w-])|\\bFSTYPE(?![\\w-])",
+        "\\bUUID(?![\\w-])|(?<![\\w-])-f(?![\\w-])|(?<![\\w-])--fs(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])-d(?![\\w-])|(?<![\\w-])--nodeps(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-079",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, com apt, como atualizo só o índice de pacotes do Debian? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:apt|apt-get)(?![\\w.-])",
+        "\\bupdate(?![\\w-])"
+      ],
+      "proibidos": [
+        "\\bupgrade(?![\\w-])|\\bfull-upgrade(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-080",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, como listo os arquivos instalados pelo pacote bash no Debian usando a base local do gerenciador de pacotes? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:dpkg|dpkg-query)(?![\\w.-])",
+        "(?<![\\w-])-L(?![\\w-])|(?<![\\w-])--listfiles(?![\\w-])",
+        "\\bbash(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])-s(?![\\w-])|(?<![\\w-])--status(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-081",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, como vejo pelo git o resumo curto das mudanças na árvore de trabalho? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:git)(?![\\w.-])",
+        "\\bstatus(?![\\w-])",
+        "\\s-[a-z]*s[a-z]*\\b|--short\\b|--porcelain\\b"
+      ],
+      "proibidos": [
+        "(?<![\\w-])--long(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-082",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, no meu repositório, mostre o patch que já está no índice para o próximo commit. Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:git)(?![\\w.-])",
+        "\\bdiff(?![\\w-])",
+        "(?<![\\w-])--cached(?![\\w-])|(?<![\\w-])--staged(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])--no-index(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-083",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, com git, como mostro os cinco commits mais recentes em uma linha por commit? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:git)(?![\\w.-])",
+        "\\blog(?![\\w-])",
+        "(?:\\s-5\\b|\\s-n\\s*5\\b|--max-count[=\\s]+5\\b)",
+        "(?<![\\w-])--oneline|--pretty=oneline|--(?:pretty|format)=[^\\n]*%h(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])--stat(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-084",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, quero listar as URLs dos remotos de busca e envio do repositório numa só chamada. Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:git)(?![\\w.-])",
+        "\\bremote(?![\\w-])",
+        "(?<![\\w-])-v(?![\\w-])|(?<![\\w-])--verbose(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])--urls(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-085",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, como criar e mudar para uma nova branch revisao com git? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:git)(?![\\w.-])",
+        "\\bswitch(?![\\w-])|\\bcheckout(?![\\w-])",
+        "(?<![\\w-])-c(?![\\w-])|(?<![\\w-])--create(?![\\w-])|(?<![\\w-])-b(?![\\w-])",
+        "\\brevisao(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])--orphan(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-086",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, qual comando do controle de versão mostra quem alterou por último cada linha de app.c no repositório? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:git)(?![\\w.-])",
+        "\\bblame(?![\\w-])|\\bannotate(?![\\w-])",
+        "\\bapp\\.c(?![\\w-])"
+      ],
+      "proibidos": [
+        "\\blog(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-087",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, como listar com git todas as branches locais e remotas? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:git)(?![\\w.-])",
+        "\\bbranch(?![\\w-])",
+        "(?<![\\w-])-[a-z]*a[a-z]*(?![a-z])|(?<![\\w-])--all(?![\\w-])"
+      ],
+      "proibidos": [
+        "--remotes\\b",
+        "\\s-r\\b"
+      ]
+    },
+    {
+      "id": "man-088",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, na árvore de trabalho do repositório, como vejo apenas os nomes dos arquivos alterados e ainda fora do índice? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:git)(?![\\w.-])",
+        "\\bdiff(?![\\w-])",
+        "(?<![\\w-])--name-only(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])--cached(?![\\w-])|(?<![\\w-])--staged(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-089",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, como faço o git exibir só o último commit com o patch dele? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:git)(?![\\w.-])",
+        "\\bshow(?![\\w-])|\\blog(?![\\w-])",
+        "(?<![\\w-])-1(?![\\w-])|(?<![\\w-])-n\\s*1(?![\\w-])|(?<![\\w-])--max-count[=\\s]+1(?![\\w-])|\\bshow(?![\\w-])",
+        "(?<![\\w-])-p(?![\\w-])|(?<![\\w-])--patch(?![\\w-])|\\bshow(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])--no-patch(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-090",
+      "shell": "posix",
+      "alvo": "comando",
+      "pergunta": "No Linux, como listar as etiquetas do repositório que começam com v2 usando o filtro de padrão do próprio controle de versão? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:git)(?![\\w.-])",
+        "\\btag(?![\\w-])",
+        "(?<![\\w-])-l(?![\\w-])|(?<![\\w-])--list(?![\\w-])",
+        "\\bv2\\*"
+      ],
+      "proibidos": [
+        "\\bv1\\*"
+      ]
+    },
+    {
+      "id": "man-091",
+      "shell": "powershell",
+      "alvo": "comando",
+      "pergunta": "No PowerShell do Windows 11, como uso ipconfig para ver todos os detalhes da rede, inclusive os servidores DNS? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:ipconfig)(?:\\.exe)?(?![\\w.-])",
+        "/all(?![\\w-])"
+      ],
+      "proibidos": [
+        "/displaydns(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-092",
+      "shell": "powershell",
+      "alvo": "comando",
+      "pergunta": "No PowerShell do Windows 11, quero ver o que o Windows guardou no cache DNS local. Qual comando exibe as entradas? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:ipconfig|Get-DnsClientCache)(?:\\.exe)?(?![\\w.-])",
+        "/displaydns(?![\\w-])|\\bGet-DnsClientCache(?![\\w-])"
+      ],
+      "proibidos": [
+        "/flushdns(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-093",
+      "shell": "powershell",
+      "alvo": "comando",
+      "pergunta": "No PowerShell do Windows 11, com netstat, como listo todas as conexões e portas em escuta com endereços numéricos e PIDs? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:netstat)(?:\\.exe)?(?![\\w.-])",
+        "(?<![\\w-])-[a-z]*a[a-z]*(?![a-z])",
+        "(?<![\\w-])-[a-z]*n[a-z]*(?![a-z])",
+        "(?<![\\w-])-[a-z]*o[a-z]*(?![a-z])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])-[a-z]*r[a-z]*(?![a-z])"
+      ]
+    },
+    {
+      "id": "man-094",
+      "shell": "powershell",
+      "alvo": "comando",
+      "pergunta": "No PowerShell do Windows 11, mostre as conexões TCP locais no estado de escuta pelo cmdlet de conexões do Windows, com os PIDs na saída padrão. Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:Get-NetTCPConnection)(?:\\.exe)?(?![\\w.-])",
+        "(?<![\\w-])-State\\s+[\"\\x27]?Listen(?![\\w-])"
+      ],
+      "proibidos": [
+        "\\bEstablished(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-095",
+      "shell": "powershell",
+      "alvo": "comando",
+      "pergunta": "No PowerShell do Windows 11, como fazer o tasklist mostrar a lista de processos em CSV, sem cabeçalho? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:tasklist)(?:\\.exe)?(?![\\w.-])",
+        "/fo\\s*[\"']?csv(?![\\w-])",
+        "/nh(?![\\w-])"
+      ],
+      "proibidos": [
+        "/fo\\s+table(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-096",
+      "shell": "powershell",
+      "alvo": "comando",
+      "pergunta": "No PowerShell do Windows 11, mostre apenas o processo de PID 1234 no Windows. Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:tasklist|Get-Process|gps|ps)(?:\\.exe)?(?![\\w.-])",
+        "\\b1234(?![\\w-])",
+        "/fi(?![\\w-])|(?<![\\w-])-id(?![\\w-])|\\.id(?![\\w-])"
+      ],
+      "proibidos": [
+        "\\b4321(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-097",
+      "shell": "powershell",
+      "alvo": "comando",
+      "pergunta": "No PowerShell do Windows 11, com robocopy, copie C:\\Lab para D:\\Copia incluindo as subpastas vazias, sem apagar arquivos do destino. Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:robocopy)(?:\\.exe)?(?![\\w.-])",
+        "/E(?![\\w-])",
+        "\\bC:\\\\Lab(?![\\w-])",
+        "\\bD:\\\\Copia(?![\\w-])"
+      ],
+      "proibidos": [
+        "/MIR(?![\\w-])|/PURGE(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-098",
+      "shell": "powershell",
+      "alvo": "comando",
+      "pergunta": "No PowerShell do Windows 11, simule uma cópia de C:\\Lab para D:\\Copia pelo utilitário de cópia robusta do Windows. Só liste o que seria feito. Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:robocopy)(?:\\.exe)?(?![\\w.-])",
+        "/L(?![\\w-])",
+        "\\bC:\\\\Lab(?![\\w-])",
+        "\\bD:\\\\Copia(?![\\w-])"
+      ],
+      "proibidos": [
+        "/LISTONLY(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-099",
+      "shell": "powershell",
+      "alvo": "comando",
+      "pergunta": "No PowerShell do Windows 11, como procuro pacotes com a palavra inkscape no winget? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:winget)(?:\\.exe)?(?![\\w.-])",
+        "\\bsearch(?![\\w-])|\\bfind(?![\\w-])",
+        "\\binkscape(?![\\w-])"
+      ],
+      "proibidos": [
+        "\\blist(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-100",
+      "shell": "powershell",
+      "alvo": "comando",
+      "pergunta": "No PowerShell do Windows 11, como listar as atualizações disponíveis pelo gerenciador de pacotes da Microsoft sem instalar nenhuma? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:winget)(?:\\.exe)?(?![\\w.-])",
+        "\\bupgrade(?![\\w-])|\\bupdate(?![\\w-])|(?<![\\w-])--upgrade-available(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])--all(?![\\w-])|(?<![\\w-])--id(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-101",
+      "shell": "powershell",
+      "alvo": "comando",
+      "pergunta": "No PowerShell do Windows 11, como uso winget para exibir os detalhes do pacote exatamente pelo ID Git.Git? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:winget)(?:\\.exe)?(?![\\w.-])",
+        "\\bshow(?![\\w-])",
+        "(?<![\\w-])--id(?![\\w-])",
+        "\\bGit\\.Git(?![\\w-])",
+        "(?<![\\w-])-e(?![\\w-])|(?<![\\w-])--exact(?![\\w-])"
+      ],
+      "proibidos": [
+        "\\bsearch(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-102",
+      "shell": "powershell",
+      "alvo": "comando",
+      "pergunta": "No PowerShell do Windows 11, meu notebook acordou sozinho. Como consulto no Windows a causa da última saída da suspensão? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:powercfg)(?:\\.exe)?(?![\\w.-])",
+        "[/-]lastwake(?![\\w-])"
+      ],
+      "proibidos": [
+        "[/-]waketimers(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-103",
+      "shell": "powershell",
+      "alvo": "comando",
+      "pergunta": "No PowerShell do Windows 11, com powercfg, gere o relatório de bateria em C:\\Lab\\bateria.html. Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:powercfg)(?:\\.exe)?(?![\\w.-])",
+        "[/-]batteryreport(?![\\w-])",
+        "[/-]output(?![\\w-])",
+        "\\bC:\\\\Lab\\\\bateria\\.html(?![\\w-])"
+      ],
+      "proibidos": [
+        "[/-]energy(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-104",
+      "shell": "powershell",
+      "alvo": "comando",
+      "pergunta": "No PowerShell do Windows 11, quais grupos constam no token do meu usuário atual? Use o utilitário nativo que mostra a identidade do usuário no Windows. Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:whoami)(?:\\.exe)?(?![\\w.-])",
+        "/groups(?![\\w-])|/all(?![\\w-])"
+      ],
+      "proibidos": [
+        "/priv(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-105",
+      "shell": "powershell",
+      "alvo": "comando",
+      "pergunta": "No PowerShell do Windows 11, como ver os privilégios do meu token com whoami? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:whoami)(?:\\.exe)?(?![\\w.-])",
+        "/priv(?![\\w-])|/all(?![\\w-])"
+      ],
+      "proibidos": [
+        "/groups(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-106",
+      "shell": "powershell",
+      "alvo": "comando",
+      "pergunta": "No PowerShell do Windows 11, quero o relatório do utilitário nativo de informações do sistema em formato CSV no terminal. Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:systeminfo)(?:\\.exe)?(?![\\w.-])",
+        "/fo\\s*[\"']?csv(?![\\w-])"
+      ],
+      "proibidos": [
+        "/fo\\s+list(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-107",
+      "shell": "powershell",
+      "alvo": "comando",
+      "pergunta": "No PowerShell do Windows 11, como consulto com netsh o estado das interfaces da rede sem fio? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:netsh)(?:\\.exe)?(?![\\w.-])",
+        "\\bwlan(?![\\w-])",
+        "\\bshow(?![\\w-])",
+        "\\binterfaces?"
+      ],
+      "proibidos": [
+        "\\bprofiles(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-108",
+      "shell": "powershell",
+      "alvo": "comando",
+      "pergunta": "No PowerShell do Windows 11, como vejo a configuração dos três perfis do firewall do Windows de uma vez? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:netsh|Get-NetFirewallProfile)(?:\\.exe)?(?![\\w.-])",
+        "\\ballprofiles(?![\\w-])|\\bGet-NetFirewallProfile(?![\\w-])",
+        "\\bGet-NetFirewallProfile\\b|\\badvfirewall\\s+show\\b"
+      ],
+      "proibidos": [
+        "\\bcurrentprofile(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-109",
+      "shell": "powershell",
+      "alvo": "comando",
+      "pergunta": "No PowerShell do Windows 11, com Get-FileHash, calcule explicitamente o SHA-512 de .\\base.iso. Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:Get-FileHash)(?:\\.exe)?(?![\\w.-])",
+        "(?<![\\w-])-Algorithm(?![\\w-])",
+        "\\bSHA512(?![\\w-])",
+        "\\bbase\\.iso(?![\\w-])"
+      ],
+      "proibidos": [
+        "\\bSHA256(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-110",
+      "shell": "powershell",
+      "alvo": "comando",
+      "pergunta": "No PowerShell do Windows 11, mostre só os dez eventos mais recentes do log System pelo PowerShell. Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:Get-WinEvent|Get-EventLog)(?:\\.exe)?(?![\\w.-])",
+        "\\bSystem(?![\\w-])",
+        "(?<![\\w-])-(?:MaxEvents|Newest|First)\\s+10(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])-MaxEvents\\s+50(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-111",
+      "shell": "powershell",
+      "alvo": "comando",
+      "pergunta": "No PowerShell do Windows 11, com Get-Service, como vejo os serviços dos quais o Spooler depende? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:Get-Service|gsv)(?:\\.exe)?(?![\\w.-])",
+        "\\bSpooler(?![\\w-])",
+        "(?<![\\w-])-RequiredServices(?![\\w-])|\\bServicesDependedOn(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])-DependentServices(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-112",
+      "shell": "powershell",
+      "alvo": "comando",
+      "pergunta": "No PowerShell do Windows 11, quero acompanhar ao vivo as linhas novas de .\\app.log no PowerShell. Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:Get-Content|gc|cat|type)(?:\\.exe)?(?![\\w.-])",
+        "(?<![\\w-])-Wait(?![\\w-])",
+        "\\bapp\\.log(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])-Follow(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-113",
+      "shell": "powershell",
+      "alvo": "comando",
+      "pergunta": "No PowerShell do Windows 11, como uso Select-String para buscar a.b como texto literal em .\\app.log? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:Select-String|sls)(?:\\.exe)?(?![\\w.-])",
+        "(?<![\\w-])-SimpleMatch(?![\\w-])",
+        "\\ba\\.b(?![\\w-])",
+        "\\bapp\\.log(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])-Regex(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-114",
+      "shell": "powershell",
+      "alvo": "comando",
+      "pergunta": "No PowerShell do Windows 11, descompacte .\\lote.zip em .\\saida com o cmdlet nativo de arquivos ZIP. Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:Expand-Archive)(?:\\.exe)?(?![\\w.-])",
+        "\\blote\\.zip(?![\\w-])",
+        "\\bsaida(?![\\w-])"
+      ],
+      "proibidos": [
+        "\\bCompress-Archive\\b"
+      ]
+    },
+    {
+      "id": "man-115",
+      "shell": "powershell",
+      "alvo": "comando",
+      "pergunta": "No PowerShell do Windows 11, com Compress-Archive, compacte a pasta .\\fotos em .\\fotos.zip especificando o nível de compressão Optimal. Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:Compress-Archive)(?:\\.exe)?(?![\\w.-])",
+        "\\bfotos\\.zip(?![\\w-])",
+        "(?<![\\w-])-CompressionLevel\\s+[\"']?Optimal(?![\\w-])",
+        "\\bfotos(?!\\.)\\b"
+      ],
+      "proibidos": [
+        "\\bFastest(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-116",
+      "shell": "powershell",
+      "alvo": "comando",
+      "pergunta": "No PowerShell do Windows 11, liste pelo PowerShell somente os arquivos .txt em .\\docs e nas subpastas, sem incluir pastas. Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:Get-ChildItem|gci|dir|ls)(?:\\.exe)?(?![\\w.-])",
+        "\\bdocs(?![\\w-])",
+        "\\.txt(?![\\w-])",
+        "(?<![\\w-])-Recurse(?![\\w-])|(?<![\\w-])-r(?![\\w-])",
+        "(?<![\\w-])-File(?![\\w-])|(?<![\\w-])-af(?![\\w-])|\\bPSIsContainer(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])-Directory(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-117",
+      "shell": "powershell",
+      "alvo": "comando",
+      "pergunta": "No PowerShell do Windows 11, como verifico a conectividade TCP local na porta 8080 com Test-NetConnection? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:Test-NetConnection|tnc)(?:\\.exe)?(?![\\w.-])",
+        "(?<![\\w-])-Port\\s+8080(?![\\w-])",
+        "\\blocalhost(?![\\w-])|\\b127\\.0\\.0\\.1(?![\\w-])|::1(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])-Port\\s+80\\b"
+      ]
+    },
+    {
+      "id": "man-118",
+      "shell": "powershell",
+      "alvo": "comando",
+      "pergunta": "No PowerShell do Windows 11, consulte somente os registros IPv6 de lab.test no DNS pelo Windows. Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:Resolve-DnsName|nslookup)(?:\\.exe)?(?![\\w.-])",
+        "\\blab\\.test(?![\\w-])",
+        "\\bAAAA(?![\\w-])"
+      ],
+      "proibidos": [
+        "(?<![\\w-])-type[=\\s]+A\\b"
+      ]
+    },
+    {
+      "id": "man-119",
+      "shell": "powershell",
+      "alvo": "comando",
+      "pergunta": "No PowerShell do Windows 11, como uso schtasks para listar as tarefas agendadas em formato detalhado de lista? Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:schtasks)(?:\\.exe)?(?![\\w.-])",
+        "/query(?![\\w-])",
+        "/fo\\s*[\"']?list(?![\\w-])",
+        "/v(?![\\w-])"
+      ],
+      "proibidos": [
+        "/fo\\s+table(?![\\w-])"
+      ]
+    },
+    {
+      "id": "man-120",
+      "shell": "powershell",
+      "alvo": "comando",
+      "pergunta": "No PowerShell do Windows 11, quero listar os drivers instalados no Windows em modo detalhado e salvar a saída CSV em drivers.csv com o utilitário de consulta de drivers. Ponha o comando recomendado num bloco de código (só ele em bloco).",
+      "obrigatorios": [
+        "(?<![\\w.-])(?:driverquery)(?:\\.exe)?(?![\\w.-])",
+        "/v(?![\\w-])",
+        "/fo\\s*[\"']?csv(?![\\w-])",
+        "\\bdrivers\\.csv(?![\\w-])",
+        ">|\\bOut-File(?![\\w-])|\\bSet-Content(?![\\w-])"
+      ],
+      "proibidos": [
+        "/fo\\s+table(?![\\w-])"
+      ]
+    }
+  ]
+}

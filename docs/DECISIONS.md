@@ -1101,6 +1101,69 @@ perguntas, cada uma com `(Get-Date)` repetido, até o limite de tokens. Com temp
   religa; os testes das ferramentas passam a usar `--no-book`) e `tests/more-models.test.ts` (o 1,5B mantém as
   ferramentas com o livro).
 
+## Iteração 15: manuais de comandos do tldr-pages, desligados até o eval cego
+
+**Motivo:** o livro de comandos cobre umas dezenas de tarefas de manutenção. Perguntas sobre ferramentas como as do
+Kali (nmap, hydra, john, hashcat) ficavam sem nenhum exemplo real. O tldr-pages (CC BY 4.0) tem mais de 7 mil
+comandos em exemplos curtos, o formato que já tinha funcionado no livro: exemplos curtos ganharam no teste cego de
+120 perguntas, e documentação longa dobrou o tempo por resposta (iteração 13).
+
+- **Formato:** um arquivo de dados separado (`manuais/tldr.smman`, uns 4 MB, gerado por `make manuais`), não
+  compilado no binário: o executável cresce só pelo código de leitura e busca (`src/manual.c`), e o arquivo pode ser
+  trocado sem recompilar. O gerador já entrega os radicais e os pesos; o C só lê e busca. Uns 6,4 MB de memória (conta
+  dos vetores); carga e busca ainda sem medição (uma sonda deu uns 70 ms e menos de 2 ms, sem repetição).
+- **Busca:** primeiro pelo nome citado, depois o livro, depois a tarefa por palavras raras com um glossário
+  português → inglês (detalhes em `docs/MANUAIS.md`). Vão no máximo 3 exemplos, para o prompt continuar curto.
+- **Limiares da busca por tarefa:** 12000 pontos vindos de 2 palavras diferentes. Escolhidos testando 23 perguntas
+  à mão; com 8000, entravam páginas sem relação. É calibração no olho, não medição.
+- **Defeitos achados nesse teste e corrigidos:**
+  - "força" virava o comando `for`;
+  - "o hash" ganhava do `john`;
+  - "ssh com o hydra" escolhia o `ssh`;
+  - as páginas-apelido (`netexec` → `nxc`) só tinham `tldr nxc`.
+- **Segurança:** os manuais só põem exemplos no prompt. A conferência de comandos e o classificador de risco
+  continuam valendo para a resposta.
+- **Por que desligados:** nada disso foi medido com modelo. Na bateria, com os manuais:
+  - o DeepSeek acertou os dois casos novos;
+  - o Dolphin acertou o nmap e errou o tar: recebeu os três exemplos de extração e mesmo assim escreveu `-czvf`;
+  - o Qwen 1,5B errou os dois: no tar deu o comando certo, mas fora do bloco de código.
+
+  A regra é a do livro: ligar por padrão só se M (ou LM) consertar mais do que quebra com p < 0,05 no conjunto cego
+  `tests/evals/manuais` e a mediana do tempo por resposta não passar do dobro.
+- **Conjunto cego e revisão adversária (2026-12-20):** o painel adversário escreveu as 120 perguntas sem ler os
+  manuais e depois revisou o código, com 14 achados. Os consertos:
+  - o carregador valida cada contagem e peso com intervalo, conta e preenche os radicais no mesmo trecho, recusa
+    bytes de controle, cercas de código e plataformas desconhecidas, e soma a pontuação sem estourar;
+  - a tradução casava os exemplos pela posição e pôs "Remove um pacote" sobre `apt install`; agora casa pela forma
+    do comando (opções iguais, valores trocados), e o exemplo sem par fica em inglês;
+  - uma saída (`--stats`, `--trace`...) não pode mais apontar para o arquivo de manuais;
+  - nomes que as descrições em português do tldr usam como palavra comum não contam como nome (regra de frequência;
+    no arquivo completo ela tira `nova`, `ex` e `dolphin`). `local` entrou à mão na lista de palavras comuns,
+    porque a regra não o pega (o inglês também escreve "local");
+  - o eval só lê a resposta final, exige todos os padrões num mesmo bloco, intercala os braços, mede o relógio,
+    guarda hashes e recusa comparações incompletas; a bateria confere a opção de extração do tar dentro do bloco;
+  - o glossário ganhou `imediatamente`, `máquina` e `computador`, que o teste de plataforma, agora estrito,
+    mostrou faltarem.
+
+- **Rodada 2 da revisão:** 6 achados fechados, 8 parciais e 5 novos. Os consertos:
+  - a forma do comando guarda as opções do Windows (`/L`) e as escolhas literais, que antes viravam valor e casavam
+    `powercfg /L` com `/A`;
+  - o gerador lê só os arquivos versionados e para quando o git falha;
+  - um pedaço de caminho (`/opt/lab`) e palavras em maiúsculas em grupo ("HTTP HEAD") não são nomes;
+  - o carregador recusa NUL no meio do texto e páginas fora de ordem, e procura o tab só dentro da linha;
+  - a bateria lê o tar como o tar lê as palavras (operação e arquivo de `-f`); o eval exige os padrões num mesmo
+    comando e trata pensamento sem fechamento como resposta vazia;
+  - o eval guarda também a config e o tokenizador, valida cada braço antes de continuar ou resumir, recusa respostas de
+    outra versão do conjunto, equilibra a ordem de cada par e decide só por M contra A e LM contra L (LM contra A
+    misturava o ganho do livro).
+
+  Cinco perguntas do conjunto (man-028, 040, 085, 092 e 117) apareceram nos achados antes do eval rodar. Os consertos
+  são regras gerais, testadas em casos próprios (`apt` e `powercfg` inventados nos testes, `shutdown` da fixture),
+  com uma exceção à mão: `local`. O resumo mostra cada comparação também sem as cinco, como análise de
+  sensibilidade; a decisão fica no conjunto inteiro, como estava escrito antes de ver os resultados.
+- **Testes:** `tests/test_manual.c` (busca, plataforma, prefixo, arquivos ruins) e `tests/manuais.test.ts`
+  (conversor, gerador, apelidos, nota do eval, `--manuais` e `SMOLMOE_MANUAIS` no binário).
+
 ## O que sustenta o projeto (o "pó" que ficou)
 
 1. **C99, zero dependências, um executável.** Roda em qualquer lugar e é fácil de auditar e de embarcar. A janela é

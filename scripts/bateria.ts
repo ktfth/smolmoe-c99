@@ -48,21 +48,25 @@ interface Resultado {
   readonly caso: string;
   readonly segundos: number;
   readonly nota: Nota;
+  /* The model thinks first (its template opens <think> in the prompt): how its reply is graded. Absent in runs
+   * saved before 2026-12-21: --reavaliar then reads it from models/. */
+  readonly pensa?: boolean;
   /* The run itself, so a changed grader can grade it again (--reavaliar) without the models. */
   readonly execucao: Execucao;
 }
 
-function rodar(binary: string, m: Modelo, caso: Caso, cache: string): Resultado {
+function rodar(binary: string, m: Modelo, caso: Caso, cache: string, manuais?: string): Resultado {
   const inicio = performance.now();
-  const p = Bun.spawnSync([binary, ...m.args, "--now", AGORA, "--tokens", String(m.pensa ? TOKENS_PENSANDO : TOKENS)], {
+  const p = Bun.spawnSync([binary, ...m.args, "--now", AGORA, "--tokens", String(m.pensa ? TOKENS_PENSANDO : TOKENS),
+    ...(manuais ? ["--manuais", manuais] : [])], {
     stdin: new TextEncoder().encode(`${caso.pergunta}\n/sair\n`),
     stdout: "pipe",
     stderr: "pipe",
-    env: { ...process.env, SMOLMOE_KV_CACHE: cache, SMOLMOE_ENV: "dev" },
+    env: { ...process.env, SMOLMOE_KV_CACHE: cache, SMOLMOE_ENV: "dev", SMOLMOE_MANUAIS: "" },
   });
   const segundos = (performance.now() - inicio) / 1000;
   const execucao = { codigo: p.exitCode ?? -1, stdout: p.stdout.toString(), stderr: p.stderr.toString() };
-  return { modelo: m.nome, caso: caso.id, segundos, nota: avaliar(caso, execucao), execucao };
+  return { modelo: m.nome, caso: caso.id, segundos, pensa: m.pensa, nota: avaliar(caso, execucao, m.pensa), execucao };
 }
 
 function lista(v: string | undefined): string[] | undefined {
@@ -79,9 +83,15 @@ function linhasDe(nomes: readonly string[], resultados: readonly Resultado[]): L
 
 function reavaliar(arquivo: string): void {
   const antigos = JSON.parse(readFileSync(arquivo, "utf8")) as Resultado[];
+  const locais = new Map(modelos(join(ROOT, "models")).map((m) => [m.nome, m.pensa]));
+  const pensaDe = (r: Resultado): boolean => {
+    const p = r.pensa ?? locais.get(r.modelo);
+    if (p === undefined) throw new Error(`${r.modelo}: o arquivo não diz se o modelo pensa e ele não está em models/`);
+    return p;
+  };
   const resultados = antigos.flatMap((r) => {
     const caso = CASOS.find((c) => c.id === r.caso);
-    return caso ? [{ ...r, nota: avaliar(caso, r.execucao) }] : [];
+    return caso ? [{ ...r, pensa: pensaDe(r), nota: avaliar(caso, r.execucao, pensaDe(r)) }] : [];
   });
   for (const r of resultados) if (!r.nota.passou) console.error(`${r.modelo} / ${r.caso}: ${r.nota.motivos.join("; ")}`);
   const casos = CASOS.map((c) => c.id).filter((id) => resultados.some((r) => r.caso === id));
@@ -91,7 +101,7 @@ function reavaliar(arquivo: string): void {
 function main(): void {
   const { values } = parseArgs({ options: { modelos: { type: "string" }, casos: { type: "string" },
     "max-gb": { type: "string" }, binary: { type: "string" }, saida: { type: "string" },
-    reavaliar: { type: "string" } } });
+    reavaliar: { type: "string" }, manuais: { type: "string" } } });
   if (values.reavaliar) return reavaliar(values.reavaliar);
   const binary = resolve(values.binary ?? join(ROOT, "build", `smolmoe${EXE}`));
   if (!existsSync(binary)) throw new Error(`sem o binário ${binary}: rode make`);
@@ -99,7 +109,10 @@ function main(): void {
   const filtro = lista(values.modelos), soCasos = lista(values.casos);
   const escolhidos = modelos(join(ROOT, "models")).filter((m) =>
     m.bytes <= maxBytes && (!filtro || filtro.some((f) => m.nome.includes(f))));
-  const casos = CASOS.filter((c) => !soCasos || soCasos.includes(c.id));
+  const manuais = values.manuais ? resolve(values.manuais) : undefined;
+  if (manuais && !existsSync(manuais)) throw new Error(`sem os manuais ${manuais}: rode make manuais`);
+  /* The manual cases need --manuais; with it every case runs with the manuals, as the chat would. */
+  const casos = CASOS.filter((c) => (!soCasos || soCasos.includes(c.id)) && (!c.manual || manuais));
   if (!escolhidos.length || !casos.length) throw new Error("nenhum modelo ou caso escolhido");
   const saida = resolve(values.saida ?? join(ROOT, "build", "bateria"));
   const cache = join(saida, "kv");
@@ -108,7 +121,7 @@ function main(): void {
   const resultados: Resultado[] = [];
   for (const m of escolhidos) {
     for (const c of casos) {
-      const r = rodar(binary, m, c, cache);
+      const r = rodar(binary, m, c, cache, manuais);
       resultados.push(r);
       const marca = r.nota.passou ? "ok" : `FALHOU (${r.nota.motivos.join("; ")})`;
       console.error(`${m.nome} / ${c.id}: ${marca} em ${r.segundos.toFixed(1)} s`);
