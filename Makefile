@@ -89,7 +89,7 @@ OBJ_LIB    := $(LIB:%=$(BUILD)/obj/%.o)
 
 .PHONY: all scalar tools test test-unit test-integration sanitize release release-gui clean bench models qwen-pt wasi web gui \
 	qwen qwen-gui qwen-q5 qwen-q5-gui qwen-1.5b qwen-1.5b-gui qwen-1.5b-weights gemma gemma-gui gemma-weights phi phi-gui dolphin dolphin-gui dolphin-q5 dolphin-weights deepseek deepseek-gui deepseek-weights stories all-models phi-weights \
-	chat run-gui run-web help inventario fuzz fuzz-run bench-kernels
+	chat run-gui run-web help inventario fuzz fuzz-run bench-kernels bateria
 
 all: $(BIN) $(QUANTIZE) $(BUNDLE)
 scalar: $(BIN_SCALAR)
@@ -380,6 +380,7 @@ help:
 	$(info $(EMPTY)  make run-gui         abre a janela desktop (MODEL=qwen|qwen-q5|qwen-1.5b|gemma|phi|dolphin|deepseek))
 	$(info $(EMPTY)  make run-web         abre a interface web em http://localhost:8080)
 	$(info $(EMPTY)  make test            testes (em C e com o bun))
+	$(info $(EMPTY)  make bateria         todos os modelos de models/ nos mesmos casos: tabela modelo x caso)
 	$(info $(EMPTY)  make inventario      inventário defensivo só leitura (coleta no Linux) e os testes dele)
 	$(info )
 	$(info Um executável por modelo, com o programa e os pesos num arquivo só, em $(DIST)/:)
@@ -527,6 +528,10 @@ gui: $(GUI)
 
 bench: $(BIN)
 	bun scripts/bench.ts
+
+# Every chat model in models/ through the same cases: a model x case table (scripts/bateria.ts).
+bateria: $(BIN)
+	bun scripts/bateria.ts
 
 # Kernel microbenchmark (no model weights). Prints before/after tok/s-equivalent.
 BENCH_MATMUL := $(BUILD)/bench-matmul$(EXE)
