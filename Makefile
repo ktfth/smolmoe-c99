@@ -41,7 +41,7 @@ CFLAGS  ?=
 LDFLAGS ?=
 BUILD   ?= build
 
-SOURCES := util platform process threadpool kernels kernels_x86 kernels_neon vecmath config tokenizer tokenizer_qwen modelfile container bundle model sampler output mdterm textfold calendar calc tools shell cmdcheck cmdcheck_sh book tldr recipes manual sha256 prefixcache papel regex risco engine chat main
+SOURCES := util platform process threadpool kernels kernels_x86 kernels_neon vecmath config tokenizer tokenizer_qwen modelfile container bundle model sampler output mdterm textfold calendar calc tools shell cmdcheck cmdcheck_sh book tldr recipes manual sha256 prefixcache papel regex risco logtext engine chatlog chat main
 LIB     := $(filter-out main,$(SOURCES))
 
 ifeq ($(OS),Windows_NT)
@@ -79,6 +79,7 @@ TEST_ERR   := $(BUILD)/test-errors$(EXE)
 TEST_PAPEL := $(BUILD)/test-papel$(EXE)
 TEST_REGEX := $(BUILD)/test-regex$(EXE)
 TEST_RISCO := $(BUILD)/test-risco$(EXE)
+TEST_LOG   := $(BUILD)/test-logtext$(EXE)
 TEST_INV   := $(BUILD)/test-inventory$(EXE)
 INVENTARIO := $(BUILD)/smolmoe-inventario$(EXE)
 OBJ_INV    := $(BUILD)/obj/inventory.o $(BUILD)/obj/sha256.o
@@ -193,6 +194,9 @@ $(TEST_REGEX): $(BUILD)/tests/regex_main.o $(OBJ_LIB)
 $(TEST_RISCO): $(BUILD)/tests/test_risco.o $(OBJ_LIB)
 	$(CC) $(OPT) $(PLATFORM) $(LDFLAGS) $^ -o $@ $(LDLIBS)
 
+$(TEST_LOG): $(BUILD)/tests/test_logtext.o $(OBJ_LIB)
+	$(CC) $(OPT) $(PLATFORM) $(LDFLAGS) $^ -o $@ $(LDLIBS)
+
 $(BUILD)/console-input.exe: tests/support/console_input.c
 	@mkdir -p $(dir $@)
 	$(CC) $(OPT) $(STD) $(PLATFORM) $< -o $@
@@ -202,7 +206,7 @@ $(Q8PACK): tools/q8pack.c
 	@mkdir -p $(dir $@)
 	$(CC) $(OPT) -std=c99 -Wall -Wextra -Werror $(FPFLAGS) $< -o $@ -lm
 
-test-unit: $(TEST_KERN) $(TEST_TOOLS) $(TEST_TOK) $(TEST_CALC) $(TEST_SHELL) $(TEST_RECIPES) $(TEST_MANUAL) $(TEST_GUI_SESSION) $(TEST_CMDCHECK) $(TEST_BOOK) $(TEST_TLDR) $(TEST_DESKTOP) $(TEST_ERR) $(TEST_RISCO)
+test-unit: $(TEST_LOG) $(TEST_KERN) $(TEST_TOOLS) $(TEST_TOK) $(TEST_CALC) $(TEST_SHELL) $(TEST_RECIPES) $(TEST_MANUAL) $(TEST_GUI_SESSION) $(TEST_CMDCHECK) $(TEST_BOOK) $(TEST_TLDR) $(TEST_DESKTOP) $(TEST_ERR) $(TEST_RISCO)
 	$(TEST_KERN)
 	$(TEST_TOOLS)
 	$(TEST_TOK)
@@ -217,6 +221,7 @@ test-unit: $(TEST_KERN) $(TEST_TOOLS) $(TEST_TOK) $(TEST_CALC) $(TEST_SHELL) $(T
 	$(TEST_DESKTOP)
 	$(TEST_ERR)
 	$(TEST_RISCO)
+	$(TEST_LOG)
 
 # Per-test limit; bun ignores a timeout set in bunfig.toml. SLOW_TEST_MS covers the real-model tests.
 TEST_TIMEOUT_MS ?= 30000

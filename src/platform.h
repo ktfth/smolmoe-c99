@@ -43,6 +43,18 @@ int replace_file(const char *from, const char *to);
 
 /* fopen() that accepts UTF-8 paths on every platform. */
 FILE *open_file(const char *path, const char *mode);
+/* Reads a regular file (UTF-8 path), also one another program is writing: whole up to `max` bytes, otherwise its last
+ * `max` (or one more, to start at an even offset), with its first bytes in head. Never a directory, a pipe or a device, which may not
+ * end. Returns 1; or 0 with a reason in err. The caller frees data. */
+typedef struct FileTail {
+    unsigned char *data;
+    size_t n;
+    unsigned char head[8]; /* set when cut */
+    int cut;               /* data is only the end of the file */
+    uint64_t size;
+} FileTail;
+int read_file_tail(const char *path, size_t max, FileTail *out, char *err, size_t errlen);
+
 /* An environment variable in UTF-8 (on Windows, read wide). Returns 0 when it is not set, 1 when out holds the
  * whole value, 2 when the value was longer than cap and out holds only its start (never a split UTF-8 sequence). */
 int env_utf8(const char *name, char *out, size_t cap);

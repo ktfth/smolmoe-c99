@@ -138,7 +138,10 @@ describe.skipIf(!existsSync(REGEX))("the C matcher", () => {
       const js = new RegExp(p, "iu").test(s);
       if (js) ++positivos;
       if (js && c[i] !== "1") jsSimCNao.push(`${p} :: ${JSON.stringify(s)} -> C ${c[i]}`);
-      if (!js && c[i] === "1") cSimJsNao.push(`${p} :: ${JSON.stringify(s)}`);
+      /* JavaScriptCore on Apple Silicon misses the word boundary right after a character outside the BMP
+       * ("😀docker rm"), where the specification has one: there, the same input with a BMP symbol decides. */
+      if (!js && c[i] === "1" && !new RegExp(p, "iu").test(s.replace(/[\u{10000}-\u{10ffff}]/gu, "☃")))
+        cSimJsNao.push(`${p} :: ${JSON.stringify(s)}`);
     });
     expect(jsSimCNao).toEqual([]);
     /* The other way round is allowed only with long s or the Kelvin sign, and listed. */

@@ -351,9 +351,10 @@ describe("model source and cache", () => {
 describe.skipIf(!built)("browser build", () => {
   test("the module's memory import accepts the host's shared memory", async () => {
     const module = new WebAssembly.Module(await Bun.file(WEB_WASM).arrayBuffer());
-    expect(WebAssembly.Module.imports(module).filter((i) => i.kind === "memory")).toEqual([{ module: "env", name: "memory", kind: "memory" }]);
+    const memories = WebAssembly.Module.imports(module).filter((i) => i.kind === "memory");
+    expect(memories.map(({ module, name }) => ({ module, name }))).toEqual([{ module: "env", name: "memory" }]);
     /* Instantiation is the check: a memory the import does not accept is a LinkError. (The
-     * type reflection proposal's `type` field is not exposed by every engine, Bun 1.4 included.) */
+     * type reflection proposal's `type` field is exposed by some engines only, so it is not compared.) */
     const link = (memory: WebAssembly.Memory) => new WebAssembly.Instance(module, {
       env: { memory },
       wasi_snapshot_preview1: new Proxy({}, { get: () => () => 52 }),

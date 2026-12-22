@@ -45,9 +45,21 @@ int change_directory(const char *path, char *err, size_t errlen);
  *    `env_name`=`env_value` is set for the child (also listed in WSLENV, so
  *    WSL's bash sees it); `argv` is ignored.
  *  - POSIX: `argv` runs, argv[0] looked up in PATH; the rest is ignored.
+ * With `copy`, its stdout and stderr also go there, raw, as they pass to our
+ * stdout; the program then writes to a pipe, not to the terminal. What a
+ * program it left in the background writes later is not waited for.
  * Returns 1 with the exit code in *status, or 0 with a reason in err. */
+typedef struct Capture {
+    char *data; /* malloc'd, NULL when nothing came; the caller frees it */
+    size_t len, room;
+    int quiet; /* set by the caller: only the copy, nothing on our stdout */
+    unsigned seconds; /* set by the caller: the program and what it started end after this; 0: no limit */
+    int timed_out;
+    int cut; /* the output went past CAPTURE_MAX (or the memory): only its start is here */
+} Capture;
+#define CAPTURE_MAX (8u << 20)
 int run_program(const char *const *argv, const char *command_line, const char *env_name, const char *env_value,
-                int null_stdin, int *status, char *err, size_t errlen);
+                int null_stdin, Capture *copy, int *status, char *err, size_t errlen);
 
 /* A program kept running in the background, talked to through pipes: its
  * stdin and stdout are ours to write and read, its stderr goes to the null

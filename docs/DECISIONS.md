@@ -538,7 +538,8 @@ e o ganho esperado é pequeno pelo mesmo motivo: a fórmula continuaria sendo do
 ## Iteração 8: `!comando` no chat
 
 **Pedido:** uma linha que começa com `!` roda no shell em que o chat está, e só quando o usuário digita. **Decisões do
-usuário:** a saída fica só na tela (o modelo não a vê) e o perfil do PowerShell não é carregado.
+usuário:** a saída fica só na tela (o modelo não a vê; **revista na iteração 18**) e o perfil do PowerShell não é
+carregado.
 
 ### O que a implementação ensinou
 
@@ -1281,6 +1282,61 @@ ligado, no terminal. Os outros modelos, a janela e a web não mudam.
 
 O mesmo CI achou uma falha de segurança: numa máquina Linux em produção, um bloco `powershell` com `Remove-Item` saía sem
 aviso, porque o classificador o lia como sh. Agora ele lê também na linguagem que o bloco declara, e vale o risco maior.
+
+## Iteração 18: o modelo lê logs e corrige comandos (2026-12-22)
+
+**Decisão do usuário, que revê a da iteração 8:** o modelo vê a saída do `!comando` e corrige o que falhou, e as falhas
+repetidas não enchem a tela.
+
+### Como ficou
+
+- **O que o modelo escreve só roda sozinho fora de produção e dentro de uma lista fechada** de programas que só imprimem
+  (`risco_roda_sozinho`), sem `$`, `;`, `&`, redireção, rede ou outra máquina. O classificador de risco não serve para isso: a
+  revisão achou comandos que apagam e que ele lê como leitura (`find -${x}delete`, `watch ls ';' rm`, `.ForEach('Delete')`,
+  aspas curvas no PowerShell). Essas brechas também
+  foram fechadas nele, porque decidem quando pedir o "sim" em produção; mas lista de proibições sempre pode ter outra.
+  Fora da lista, "sim" digitado, com a mesma
+  confirmação da fase 1. A correção escondida roda sem entrada, para não esperar uma resposta que ninguém vê.
+- **Limites da correção:** 3 tentativas; para quando o modelo repete um comando, quando o erro não tem texto e no Ctrl+C.
+- **Custo aceito:** a saída passa por um pipe, então o programa não vê um terminal (sem cores, sem tela cheia). O
+  `!!comando` mantém o jeito antigo.
+- **O que fez o modelo corrigir foi a instrução.** Com "se nenhum comando resolver, explique", o 1,5B explicava sempre.
+  Pedindo só o comando, repetindo o original e dando os nomes parecidos que a conferência acha na máquina, corrigiu 4
+  de 6 erros de digitação em PowerShell; um dos outros dois não tinha conserto (arquivo inexistente). São 6 casos
+  vistos durante o ajuste, não uma medição às cegas.
+
+### O filtro do `/ler`
+
+Num log gerado de 1502 linhas, com um "No space left on device" no começo, o 1,5B achou a causa em 2 de 3 perguntas com
+o filtro. Só com o fim do log, disse que não havia falha. **Falta a prova que o plano pede** (mais de 100 logs reais, com
+o registro decisivo marcado por outra pessoa, filtro contra as últimas N linhas). Se ela não der ganho, o filtro sai.
+
+### WebAssembly: o produto de matrizes estava no código escalar
+
+Desde a iteração 10, `gemm_q8` e `gemm_q5` apontavam para a versão escalar, embora os `dot` já fossem SIMD. Como a leitura
+e a escrita passam por eles, as duas ganharam. Mediana de 5 rodadas alternadas, i7-10610U, 4 threads, 402 tokens de
+prompt, módulo com threads no Bun 1.2.15 (JavaScriptCore), mesmo hash de logits:
+
+| Qwen 0,5B | Antes | Depois | Ganho |
+|---|---:|---:|---:|
+| Q8, leitura (tok/s) | 3,97 | 14,95 | 3,8× |
+| Q8, escrita (tok/s) | 3,25 | 11,12 | 3,4× |
+
+No Q5, com 3 rodadas antes e 4 depois (medição interrompida), a leitura foi de 1,5–2,3 para 8,9–12,5 tok/s. No Chrome ainda
+não foi medido.
+
+### Trechos de documentação: não ajudam
+
+O teste da fonte offline (BM25, 3 trechos antes da pergunta), rodado em 2026-11-11, não tinha sido registrado. Nas 90
+dúvidas congeladas:
+
+| | Sem trechos | Com trechos | Conserta / quebra | p |
+|---|---:|---:|---:|---:|
+| Phi-4-mini | 41 | 36 | 13 / 18 | 0,24 |
+| Qwen2.5-1.5B | 35 | 26 | 8 / 17 | 0,054 |
+
+A busca só trouxe a resposta completa em 11 das 90. Nelas houve uma pequena alta (Phi 5 → 8, 1,5B 6 → 7); nas outras, os
+trechos atrapalharam. **Não entram no programa.** A frente só volta com uma busca que saiba quando não achou.
 
 ## O que sustenta o projeto (o "pó" que ficou)
 

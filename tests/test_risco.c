@@ -257,7 +257,96 @@ static void test_revisao(void) {
     expect(SH, "sort -rn x | uniq -c", RISCO_LEITURA);
 }
 
+/* What the model wrote and nobody read (chat.c's corrections). */
+static void test_roda_sozinho(void) {
+    static const struct {
+        const char *command;
+        ShellKind kind;
+        int want;
+    } casos[] = {
+        {"Get-Process -Name explorer", SHELL_POWERSHELL, 1},
+        {"get-childitem C:/logs | Sort-Object Length | Select-Object -First 5", SHELL_POWERSHELL, 1},
+        {"ls -la /var/log | grep 'erro' | tail -n 5", SHELL_POSIX, 1},
+        {"dir C:\\logs", SHELL_CMD, 1},
+        {"", SHELL_POSIX, 0},
+        {"ls |", SHELL_POSIX, 0},
+        {"rm -rf x", SHELL_POSIX, 0},
+        {"ls; rm x", SHELL_POSIX, 0},
+        {"ls && rm x", SHELL_POSIX, 0},
+        {"ls\nrm x", SHELL_POSIX, 0},
+        {"cat a > b", SHELL_POSIX, 0},
+        {"cat $(rm x)", SHELL_POSIX, 0},
+        {"cat `rm x`", SHELL_POSIX, 0},
+        {"ls | xargs rm", SHELL_POSIX, 0},
+        {"find /var/log -name '*.log' -${x}delete", SHELL_POSIX, 0},
+        {"find . -delete", SHELL_POSIX, 0},
+        {"watch -n1 ls ';' rm -rf x", SHELL_POSIX, 0},
+        {"dig dados.exemplo.com", SHELL_POSIX, 0},
+        {"hostname -F/etc/x", SHELL_POSIX, 0},
+        {"X=1 ls", SHELL_POSIX, 0},
+        {"HEAD exemplo.com", SHELL_POSIX, 0},
+        {"cat /'/'srv/x", SHELL_POSIX, 0},
+        {"Get-Content \\''\\srv\\x", SHELL_POWERSHELL, 0},
+        {"Get-Service -C'omputerName' srv", SHELL_POWERSHELL, 0},
+        {"cat //servidor/x", SHELL_POSIX, 0},
+        {"(Get-ChildItem C:\\tmp).ForEach('Delete')", SHELL_POWERSHELL, 0},
+        {"(Get-Item a.txt).IsReadOnly = $true", SHELL_POWERSHELL, 0},
+        {"Get-Content \342\200\230a'; Remove-Item x; \342\200\230b'", SHELL_POWERSHELL, 0},
+        {"Get-Process | Stop-Process", SHELL_POWERSHELL, 0},
+        {"Get-Content \\\\servidor\\x", SHELL_POWERSHELL, 0},
+        {"Get-Service -ComputerName srv", SHELL_POWERSHELL, 0},
+        {"Get-Service -Comp srv", SHELL_POWERSHELL, 0},
+        {"Get-Volume -CimSession srv", SHELL_POWERSHELL, 0},
+        {"Get-Content a | Out-File b", SHELL_POWERSHELL, 0},
+        {"dir & del x", SHELL_CMD, 0},
+        {"type %SEGREDO%", SHELL_CMD, 0},
+        {"dir \\\\srv\\c", SHELL_CMD, 0},
+    };
+    size_t i;
+    for (i = 0; i < sizeof(casos) / sizeof(casos[0]); ++i)
+        if (risco_roda_sozinho(casos[i].command, casos[i].kind) != casos[i].want) {
+            fprintf(stderr, "FAIL roda sozinho: %s\n", casos[i].command);
+            ++failures;
+        }
+}
+
+/* Holes an independent review found: each read as "só lê" and deleted, changed or ran something. */
+static void test_brechas(void) {
+    expect(SH, "find /var/log -name '*.log' -${x}delete", RISCO_DESCONHECIDO);
+    expect(SH, "find . -maxdepth 0 $ACAO", RISCO_DESCONHECIDO);
+    expect(SH, "sort $OPCAO x", RISCO_DESCONHECIDO);
+    expect(SH, "watch -n1 ls ';' rm -rf x", RISCO_DESTROI);
+    expect(SH, "watch date '>' x", RISCO_DESCONHECIDO);
+    expect(SH, "hostname -F/etc/x", RISCO_DESCONHECIDO);
+    expect(SH, "hostname --file=/etc/x", RISCO_DESCONHECIDO);
+    expect(PS, "(Get-ChildItem C:\\tmp).ForEach('Delete')", RISCO_DESCONHECIDO);
+    expect(PS, "(Get-Item C:\\a.txt).IsReadOnly = $true", RISCO_MUDA);
+    expect(PS, "(Get-Item a.txt).LastWriteTime = Get-Date", RISCO_MUDA);
+    expect(PS, "$f.IsReadOnly=$true", RISCO_MUDA);
+    expect(PS, "[System.Environment]::CurrentDirectory = 'C:'", RISCO_MUDA);
+    expect(PS, "Write-Output \342\200\230a'; Remove-Item x; \342\200\230b'", RISCO_DESCONHECIDO);
+    expect(PS, "Write-Output \342\200\234a\"", RISCO_DESCONHECIDO);
+    expect(SH, "find x -exec echo {} $ACAO", RISCO_DESCONHECIDO);
+    expect(SH, "find \"$HOME\" -type f -exec chmod 600 {} +", RISCO_MUDA);
+    expect(PS, "$v = $f.IsReadOnly = $true", RISCO_MUDA);
+    expect(PS, "$v=$f.IsReadOnly = $true", RISCO_MUDA);
+    expect(PS, "$a = $b = Remove-Item x", RISCO_MUDA);
+    /* and what only reads still does */
+    expect(PS, "$a = $b.Name", RISCO_LEITURA);
+    expect(PS, "$a = 'b=c'", RISCO_LEITURA);
+    expect(PS, "$a = [math]::Round(1.5)", RISCO_LEITURA);
+    expect(SH, "ls $HOME", RISCO_LEITURA);
+    expect(SH, "cat \"$HOME/x\"", RISCO_LEITURA);
+    expect(SH, "find /var/log -name '*.log'", RISCO_LEITURA);
+    expect(SH, "hostname -I", RISCO_LEITURA);
+    expect(PS, "$x = Get-Process", RISCO_LEITURA);
+    expect(PS, "Get-Process | Where-Object { $_.CPU -gt 1.5 }", RISCO_LEITURA);
+    expect(PS, "(Get-Date).AddDays", RISCO_LEITURA);
+}
+
 int main(void) {
+    test_brechas();
+    test_roda_sozinho();
     test_revisao();
     test_receitas();
     test_lacunas();

@@ -594,6 +594,19 @@ void dot_q5_wasm_x4(const unsigned char *w, const float *xd, const int8_t *xq, u
     }
     for (t = 0; t < 4; ++t) out[t] = reduce_wasm(lo[t], hi[t]);
 }
+
+/* The batch product of prompt reading, over the SIMD dots: same bits as gemm_q*_scalar. */
+void gemm_q8_wasm(const unsigned char *w, size_t row_bytes, const float *xd, const int8_t *xq, uint32_t nrows,
+                  uint32_t ntok, uint32_t nb, float *out, size_t stride, unsigned char *scratch) {
+    (void)scratch;
+    gemm_scalar(dot_q8_wasm, dot_q8_wasm_x4, w, row_bytes, xd, xq, nrows, ntok, nb, out, stride);
+}
+
+void gemm_q5_wasm(const unsigned char *w, size_t row_bytes, const float *xd, const int8_t *xq, uint32_t nrows,
+                  uint32_t ntok, uint32_t nb, float *out, size_t stride, unsigned char *scratch) {
+    (void)scratch;
+    gemm_scalar(dot_q5_wasm, dot_q5_wasm_x4, w, row_bytes, xd, xq, nrows, ntok, nb, out, stride);
+}
 #endif
 
 size_t gemm_scratch_bytes(uint32_t nb) { return (size_t)2 * nb * Q8_BLOCK_BYTES + 64u; }
@@ -882,8 +895,8 @@ const char *kernels_select(int force_scalar) {
     dot_q5 = dot_q5_wasm;
     dot_q5_x4 = dot_q5_wasm_x4;
     dot_q5_r4 = dot_q5_scalar_r4;
-    gemm_q8 = gemm_q8_scalar;
-    gemm_q5 = gemm_q5_scalar;
+    gemm_q8 = gemm_q8_wasm;
+    gemm_q5 = gemm_q5_wasm;
     quantize_q8 = quantize_q8_wasm;
     attend_f32 = attend_f32_wasm;
     vecmath_select(1);

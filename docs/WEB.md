@@ -128,6 +128,8 @@ existem. No CI, eles são obrigatórios (`SM_EXPECT_WASM=1`).
 | Qwen 0.5B Q8 | 5,4 tok/s | 3,7 tok/s |
 | DeepSeek 1.5B Q8 | 6,1 tok/s | 0,6 tok/s |
 
+- **Antes do SIMD no produto de matrizes (v0.6.0).** Os números acima são de antes da mudança que deixou a leitura 3,8× e a
+  escrita 3,4× mais rápidas no motor do Bun; no Chrome falta medir de novo ([DECISIONS.md](DECISIONS.md), iteração 18).
 - **Máquina carregada.** Os números de 2026-11-07 eram 27 tok/s no nativo e 11 tok/s no Chrome. Nesta medição, o
   nativo caiu na mesma proporção, e o Docker, o WSL e o antivírus usavam de 30% a 40% da CPU.
 - **DeepSeek no navegador:** a resposta a "Quanto é 2+2?", com raciocínio, levou quase 2 minutos. Uma de 240

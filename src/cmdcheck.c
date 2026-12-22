@@ -453,6 +453,7 @@ static const char *const SCRIPT[] = {
     "            if (-not $block -and -not $verbNoun) { continue }",
     "            $cmd = if ($script:Known.Count -eq 0 -or $script:Known.Contains($n)) { Get-Command -Name $n | Select-Object -First 1 }",
     "            if (-not $cmd) {",
+    "                if ($script:Known.Contains($n)) { continue }", /* it exists; its module does not load here */
     "                if (-not $seen.ContainsKey('N' + $n)) {",
     "                    $seen['N' + $n] = 1",
     "                    $like = if ($verbNoun) { Like-Command $n } else { @() }",

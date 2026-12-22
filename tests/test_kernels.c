@@ -213,7 +213,8 @@ static const char *simd_backend(void) {
         CHECK(0, "unexpected backend %s", name);
 #elif defined(SM_HAVE_WASM_SIMD)
     CHECK(dot_q8 == dot_q8_wasm && dot_q8_x4 == dot_q8_wasm_x4 && dot_q5 == dot_q5_wasm &&
-          dot_q5_x4 == dot_q5_wasm_x4 && quantize_q8 == quantize_q8_wasm && silu_mul == silu_mul_wasm,
+          dot_q5_x4 == dot_q5_wasm_x4 && gemm_q8 == gemm_q8_wasm && gemm_q5 == gemm_q5_wasm &&
+          quantize_q8 == quantize_q8_wasm && silu_mul == silu_mul_wasm,
           "%s: a dispatch pointer does not reach the SIMD code", name);
     CHECK(attend_f32 != attend_f32_scalar, "%s: attention is still on the scalar path", name);
 #endif
@@ -719,6 +720,12 @@ static void test_isa_kernels(void) {
         check_q5_family("neon-i8mm-fast", 1, dot_q5_neon_i8mm_fast, dot_q5_neon_i8mm_fast_x4, dot_q5_neon_i8mm_fast_r4,
                         gemm_q5_neon_i8mm_fast);
     }
+#endif
+#if defined(SM_HAVE_WASM_SIMD)
+    check_q8_family("wasm", 0, dot_q8_wasm, dot_q8_wasm_x4, dot_q8_scalar_r4, gemm_q8_wasm);
+    check_q5_family("wasm", 0, dot_q5_wasm, dot_q5_wasm_x4, dot_q5_scalar_r4, gemm_q5_wasm);
+    test_repack_wide("wasm", 0, gemm_q8_wasm, dot_q8_scalar);
+    test_repack_wide("wasm-q5", 1, gemm_q5_wasm, dot_q5_scalar);
 #endif
     test_repack_wide("scalar", 0, gemm_q8_scalar, dot_q8_scalar);
     test_repack_wide("scalar-q5", 1, gemm_q5_scalar, dot_q5_scalar);

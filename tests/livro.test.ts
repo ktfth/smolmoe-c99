@@ -129,9 +129,13 @@ describe("livro de comandos", () => {
   const conferir = (shell: Catalogo, lines: readonly string[], i: number, flag: string): string => {
     const file = join(work.path, `${shell}-${i}.md`);
     writeFileSync(file, `\`\`\`${shell === "powershell" ? "powershell" : "bash"}\n${lines.join("\n")}\n\`\`\`\n`);
-    const r = run(["--check-commands", file, "--shell", flag]);
-    expect(r.code).toBe(0);
-    return r.stdout.toString();
+    /* On a loaded machine the shell may take too long to start; the chat then tries again too. */
+    for (let tries = 1; ; ++tries) {
+      const r = run(["--check-commands", file, "--shell", flag]);
+      expect(r.code).toBe(0);
+      const out = r.stdout.toString();
+      if (tries === 3 || !out.includes("não respondeu")) return out;
+    }
   };
 
   const ps = Bun.which("pwsh") ? "pwsh" : Bun.which("powershell") ? "powershell" : null;
@@ -140,7 +144,9 @@ describe("livro de comandos", () => {
     grupos("powershell").forEach((lines, i) => {
       const out = conferir("powershell", lines, i, ps!);
       expect(out).not.toMatch(/não consegui conferir/);
-      expect(out).not.toMatch(/não achei aqui|não tem o parâmetro/);
+      /* Programs of a desktop Windows that Windows Server, the CI's, does not have. */
+      const daqui = Bun.which("winget") ? out : out.replace(/^ {2}- (winget|rstrui): não achei aqui.*$/gm, "");
+      expect(daqui).not.toMatch(/não achei aqui|não tem o parâmetro/);
     });
   }, SLOW);
 

@@ -86,7 +86,7 @@ static const Leitor LEITORES[] = {
     {.nome = "ifconfig", .max_pos = 2, .veta =
      L("up", "down", "add", "del", "delete", "mtu", "netmask", "broadcast", "promisc", "-promisc", "arp", "-arp", "hw",
        "alias", "-alias", "inet", "inet6", "ether", "lladdr", "metric", "txqueuelen", "create", "destroy")},
-    {.nome = "hostname", .flags = SO_OPCOES},
+    {.nome = "hostname", .veta = L("-F*", "--file*", "-b", "--boot"), .flags = SO_OPCOES, .curtas = "Fb"},
     {.nome = "mount", .veta = L("-a", "--all"), .flags = SO_OPCOES, .curtas = "a"},
     {.nome = "date", .veta = L("-s*", "--set*"), .flags = SO_MAIS, .curtas = "s"},
     {.nome = "dmesg", .veta = L("-c", "-C", "--clear", "-D", "-E", "-n*", "--console*", "--read-clear"),
@@ -238,7 +238,7 @@ static const char *const METODOS_LEEM[] = {
     "floor", "ceiling", "abs", "max", "min", "pow", "sqrt", "format", "join", "now", "parse", "tryparse",
     "getenvironmentvariable", "exists", "getfilename", "getextension", "getdirectoryname", "combine",
     "getfullpath", "toint32", "toint64", "todouble", "tobase64string", "frombase64string", "getbytes",
-    "getstring", "count", "sum", "average", "where", "foreach", "getvalue", "getnetworkinterfaces",
+    "getstring", "count", "sum", "average", "getvalue", "getnetworkinterfaces",
     "getipproperties", "getcurrent", "getprocesses", "getprocessbyid", "getlogicaldrives", "getdrives", NULL};
 /* PowerShell keywords: the statement after them is classified on its own. */
 static const char *const PALAVRAS_PS[] = {"if", "else", "elseif", "foreach", "for", "while", "do", "until",
@@ -479,6 +479,15 @@ static size_t redirecao(Leitura *l, const char *s, size_t n, size_t i) {
 static void ler(Leitura *l, const char *s, size_t n) {
     size_t i = 0;
     int posix = l->kind == SHELL_POSIX, ps = l->kind == SHELL_POWERSHELL, cmd = l->kind == SHELL_CMD;
+    /* PowerShell reads the curly quotes (U+2018 to U+201E) as quotes, one closing another, and the long dashes
+     * (U+2013 to U+2015) as "-": where a text ends would not be where it seems. */
+    for (; ps && i + 2 < n; ++i)
+        if ((unsigned char)s[i] == 0xe2 && (unsigned char)s[i + 1] == 0x80 && (unsigned char)s[i + 2] >= 0x93 &&
+            (unsigned char)s[i + 2] <= 0x9e) {
+            subir(l->out, RISCO_DESCONHECIDO, "tem aspas curvas ou travessão, que o PowerShell lê como aspas e hífen");
+            break;
+        }
+    i = 0;
     while (i < n) {
         char c = s[i];
         if (c == '\'' && !cmd) { /* literal up to the next quote ('' inside is a quote in PowerShell) */
@@ -630,8 +639,11 @@ static int curta_proibida(const char *a, const char *curtas) {
 static int le(const Leitor *t, const char *const *args, int n, ShellKind kind) {
     int i, posicionais = 0, exigido = !t->exige;
     const char *sub = NULL;
+    /* A program whose arguments decide: a variable among them may be the option that writes (find -${x}delete). */
+    const int decide = t->veta || t->subs || t->opcoes || t->exige || t->curtas || t->flags || t->max_pos;
     for (i = 0; i < n; ++i) {
         const char *a = args[i];
+        if (decide && strchr(a, kind == SHELL_CMD ? '%' : '$')) return 0;
         if (em(a, t->veta) || curta_proibida(a, t->curtas)) return 0;
         if (t->exige && em(a, t->exige)) exigido = 1;
         if (opcao(a, kind)) {
@@ -661,8 +673,8 @@ static int le(const Leitor *t, const char *const *args, int n, ShellKind kind) {
  * poweroff); one that opens a shell or runs a string is desconhecido. Variables set for the command are fine only
  * when they cannot run something (LANG, TZ...): LD_PRELOAD, PAGER or GIT_EXTERNAL_DIFF can. Returns the index of
  * the command's name, n when nothing is left to run, or -1 with the reason given. */
-static const char *const PREFIXOS[] = {"sudo", "doas", "nice", "nohup", "env", "timeout", "exec", "xargs", "watch",
-                                       "ionice", NULL};
+static const char *const PREFIXOS[] = {"sudo", "doas", "nice", "nohup", "env", "timeout", "exec", "xargs", "ionice",
+                                       NULL}; /* not watch: it joins its words into a line for sh -c */
 static const char *const VARIAVEIS_SEGURAS[] = {"LANG", "LANGUAGE", "LC_*", "TZ", "COLUMNS", "LINES", "TERM",
                                                 "NO_COLOR", "TIME_STYLE", "SYSTEMD_COLORS", NULL};
 
@@ -672,7 +684,6 @@ static int toma_valor(const char *prefixo, const char *o) {
     if (igual(prefixo, "xargs")) return em(o, L("-I", "-n", "-P", "-d", "-L", "-s", "-E", "-a"));
     if (igual(prefixo, "nice")) return igual(o, "-n");
     if (igual(prefixo, "ionice")) return em(o, L("-c", "-n", "-p"));
-    if (igual(prefixo, "watch")) return em(o, L("-n", "--interval", "-q"));
     if (igual(prefixo, "timeout")) return em(o, L("-s", "-k", "--signal", "--kill-after"));
     if (igual(prefixo, "env")) return em(o, L("-u", "-C", "--unset", "--chdir"));
     if (igual(prefixo, "exec")) return igual(o, "-a");
@@ -687,7 +698,6 @@ static int sem_valor(const char *prefixo, const char *o) {
     if (igual(prefixo, "xargs"))
         return em(o, L("-0", "-r", "-t", "-x", "--null", "--no-run-if-empty", "--verbose", "--exit"));
     if (igual(prefixo, "ionice")) return igual(o, "-t");
-    if (igual(prefixo, "watch")) return em(o, L("-d", "-t", "-b", "-e", "-g", "-c", "--differences", "--no-title"));
     if (igual(prefixo, "timeout")) return em(o, L("--preserve-status", "--foreground", "-v", "--verbose"));
     if (igual(prefixo, "env")) return em(o, L("-i", "-0", "--ignore-environment", "--null"));
     if (igual(prefixo, "exec")) return em(o, L("-c", "-l"));
@@ -792,6 +802,13 @@ static int verbo_substantivo(const char *nome, char *verbo, size_t cap) {
 
 static void classificar_comando(Leitura *l, const char *const *w, const unsigned char *m, int n, unsigned flags);
 
+static int muda_propriedade(const char *w, size_t n) {
+    size_t i;
+    for (i = 0; i < n; ++i)
+        if (w[i] == '.' || (w[i] == ':' && i + 1 < n && w[i + 1] == ':')) return 1;
+    return 0;
+}
+
 /* PowerShell: an expression statement. A value on its own reads; what follows its first "=" is a statement of its
  * own ($r = Remove-Item x, @{a = Get-Date}), classified as such unless it starts with a value too. */
 static void expressao(Leitura *l, const char *const *w, const unsigned char *m, int n) {
@@ -801,18 +818,28 @@ static void expressao(Leitura *l, const char *const *w, const unsigned char *m, 
     for (i = 0; i < n; ++i) {
         const char *eq = strchr(w[i], '=');
         if (!eq) continue;
+        /* .IsReadOnly = $true, $x.Prop=1, [T]::Prop += 1: a property of an object, not a variable */
+        if (!(m[0] & M_ASPAS) && ((i == 0 && muda_propriedade(w[0], (size_t)(eq - w[0]))) ||
+                                  (i == 1 && eq - w[1] <= 1 && muda_propriedade(w[0], strlen(w[0]))))) {
+            subir(l->out, RISCO_MUDA, "muda uma propriedade de um objeto");
+            return;
+        }
         if (eq[1]) { /* $x=rm x: the rest of the word is the first word of the statement */
-            if ((m[i] & M_ASPAS_IGUAL) || inicio_de_valor(eq + 1, 0)) return;
+            const int encadeia = !(m[i] & M_ASPAS_IGUAL) && (eq[1] == '$' || eq[1] == '[');
+            if (!encadeia && ((m[i] & M_ASPAS_IGUAL) || inicio_de_valor(eq + 1, 0))) return;
             rhs[0] = eq + 1;
             mr[0] = 0;
             for (k = 1; i + k < n; ++k) {
                 rhs[k] = w[i + k];
                 mr[k] = m[i + k];
             }
-            classificar_comando(l, rhs, mr, k, 0);
+            if (encadeia) expressao(l, rhs, mr, k); /* $a=$b.P = 1: there may be another assignment */
+            else classificar_comando(l, rhs, mr, k, 0);
             return;
         }
-        if (i + 1 < n && !inicio_de_valor(w[i + 1], m[i + 1])) classificar_comando(l, w + i + 1, m + i + 1, n - i - 1, 0);
+        if (i + 1 < n && !(m[i + 1] & M_ASPAS) && (w[i + 1][0] == '$' || w[i + 1][0] == '['))
+            expressao(l, w + i + 1, m + i + 1, n - i - 1);
+        else if (i + 1 < n && !inicio_de_valor(w[i + 1], m[i + 1])) classificar_comando(l, w + i + 1, m + i + 1, n - i - 1, 0);
         return;
     }
 }
@@ -894,6 +921,11 @@ static void classificar_comando(Leitura *l, const char *const *w, const unsigned
     }
     if (igual(nome, "find")) { /* the command of -exec is classified as a command of its own */
         int r = 0, j;
+        for (i = 1; l->kind != SHELL_CMD && i < n; ++i)
+            if (strchr(w[i], '$')) { /* also inside -exec: its value may be "; -delete" */
+                subir(out, RISCO_DESCONHECIDO, "o find recebe uma variável, que pode ser a opção que apaga");
+                break; /* its -exec is still read below: it may be worse */
+            }
         resto[r++] = w[0];
         for (i = 1; i < n && r < PALAVRAS_MAX; ++i) {
             if (igual(w[i], "-exec") || igual(w[i], "-execdir") || igual(w[i], "-ok") || igual(w[i], "-okdir")) {
@@ -1019,4 +1051,63 @@ void risco_classificar(const char *command, ShellKind kind, RiscoAchado *out) {
     l->out = out;
     ler(l, command, n);
     free(l);
+}
+
+/* ---- what may run without a person reading it -------------------------------------------- */
+
+/* Programs that only print, whatever their options are. No network, and nothing that takes a file to write,
+ * a program to run or a value to set: find, sort, date, dmesg, file and hostname are out for that. */
+static const char *const SO_IMPRIMEM_SH[] = {"cat", "df", "du", "free", "grep", "head", "id", "ls", "lsblk", "ps", "pwd",
+                                             "stat", "tail", "uname", "uptime", "wc", "whoami", NULL};
+static const char *const SO_IMPRIMEM_CMD[] = {"dir", "type", "ver", NULL};
+static const char *const SO_IMPRIMEM_PS[] = {
+    "format-list", "format-table", "get-childitem", "get-command", "get-content", "get-date", "get-disk", "get-item",
+    "get-netadapter", "get-netipaddress", "get-nettcpconnection", "get-process", "get-psdrive", "get-service",
+    "get-volume", "measure-object", "select-object", "select-string", "sort-object", "test-path", NULL};
+
+/* `caixa`: capitals do not matter (HEAD is not head for a POSIX shell). */
+static int na_lista(const char *const *lista, const char *s, size_t n, int caixa) {
+    char nome[32];
+    size_t i;
+    if (!n || n >= sizeof(nome)) return 0;
+    for (i = 0; i < n; ++i) nome[i] = caixa ? minuscula(s[i]) : s[i];
+    nome[n] = 0;
+    for (; *lista; ++lista)
+        if (!strcmp(*lista, nome)) return 1;
+    return 0;
+}
+
+int risco_roda_sozinho(const char *command, ShellKind kind) {
+    static const char SIGNS[] = " _-./\\:=,'\"|*~+";
+    const char *const *lista = kind == SHELL_POWERSHELL ? SO_IMPRIMEM_PS : kind == SHELL_CMD ? SO_IMPRIMEM_CMD : SO_IMPRIMEM_SH;
+    const char *p;
+    char plain[1024]; /* without the quotes: pieces of one word may come quoted apart (\''\server) */
+    size_t w = 0;
+    RiscoAchado a;
+    if (strlen(command) >= sizeof(plain)) return 0;
+    for (p = command; *p; ++p)
+        if (*p != '"' && *p != '\'') plain[w++] = *p;
+    plain[w] = 0;
+    for (p = plain; *p; ++p) {
+        const char c = *p;
+        if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || strchr(SIGNS, c))) return 0;
+        /* a share (\\\\host, //host) sends the user's credentials to it */
+        if ((c == '/' || c == '\\') && (p[1] == '/' || p[1] == '\\')) return 0;
+        /* another machine: -ComputerName, -CimSession, -Session, also abbreviated */
+        if (kind == SHELL_POWERSHELL && c == '-' && p != plain && p[-1] == ' ' &&
+            ((p[1] | 32) == 'c' || (p[1] | 32) == 's') && ((p[2] | 32) == 'o' || (p[2] | 32) == 'i' || (p[2] | 32) == 'n' ||
+                                                           (p[2] | 32) == 'e'))
+            return 0;
+    }
+    /* A "|" inside quotes splits here too: what follows it is then not in the list, and the command is asked about. */
+    for (p = command;; ++p) {
+        size_t n;
+        while (*p == ' ') ++p;
+        n = strcspn(p, " |");
+        if (!na_lista(lista, p, n, kind != SHELL_POSIX)) return 0;
+        p += strcspn(p, "|");
+        if (!*p) break;
+    }
+    risco_classificar(command, kind, &a);
+    return a.risco == RISCO_LEITURA;
 }

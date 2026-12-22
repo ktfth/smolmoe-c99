@@ -2,8 +2,10 @@
  * Windows command lines, and the "cd" the chat runs itself. Portable: nothing
  * here starts a process (tests/shell.test.ts does). */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
+#include "platform.h"
 #include "shell.h"
 
 static int failures;
@@ -134,7 +136,46 @@ static void test_cd(void) {
     expect_cd("cd uma/pasta/com/um/nome/longo/demais/para/caber/no/espaco/do/teste/x", 0, -1, NULL);
 }
 
+/* A hidden command: its output only in the copy, and ended with all it started when the time is over. */
+static void test_time_limit(void) {
+    Shell sh;
+    Capture copy;
+    char err[512];
+    int status = 0;
+    double t0;
+#if defined(_WIN32)
+    const char *name = "cmd", *command = "echo antes& ping -n 30 127.0.0.1 >nul";
+#else
+    const char *name = "sh", *command = "echo antes; sleep 30; echo depois";
+#endif
+    if (!shell_choose(name, NULL, &sh, err, sizeof(err))) return; /* no shell here */
+    memset(&copy, 0, sizeof(copy));
+    copy.quiet = 1;
+    copy.seconds = 1;
+    t0 = now_seconds();
+    CHECK(shell_execute_copy(&sh, command, 1, &copy, &status), "did not run");
+    CHECK(copy.timed_out && now_seconds() - t0 < 10, "not ended: %.1f s", now_seconds() - t0);
+    CHECK(copy.len >= 5 && !memcmp(copy.data, "antes", 5), "the output before the limit is lost");
+    free(copy.data);
+#if !defined(_WIN32)
+    /* closing its output does not free it from the limit */
+    memset(&copy, 0, sizeof(copy));
+    copy.quiet = 1;
+    copy.seconds = 1;
+    t0 = now_seconds();
+    CHECK(shell_execute_copy(&sh, "exec >&- 2>&-; sleep 30; true", 1, &copy, &status) && copy.timed_out &&
+              now_seconds() - t0 < 10, "a program with its output closed was not ended");
+    free(copy.data);
+#endif
+    memset(&copy, 0, sizeof(copy));
+    copy.quiet = 1;
+    copy.seconds = 20;
+    CHECK(shell_execute_copy(&sh, "echo ok", 1, &copy, &status) && !copy.timed_out && !status && copy.len >= 2, "a quick one");
+    free(copy.data);
+}
+
 int main(void) {
+    test_time_limit();
     test_classify();
     test_choose();
     test_command_line();

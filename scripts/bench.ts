@@ -140,6 +140,9 @@ function partsOf(runs: readonly RunStats[]): Partial<Record<Part, number>> {
 /* Percent change where positive means better; within ±threshold is "igual".
  * A metric the base has but the new report lacks (a missing scenario, or a
  * value that dropped to 0) is "pior". */
+/** Parts that differ by less than this are equal: opening a file in 10 or 17 ms is the machine's noise. */
+export const PART_NOISE_SECONDS = 0.02;
+
 export function compare(base: BenchReport, now: BenchReport, thresholdPercent: number): Delta[] {
   if (!Number.isFinite(thresholdPercent) || thresholdPercent < 0) throw new Error("threshold must be a percentage >= 0");
   const deltas: Delta[] = [];
@@ -165,7 +168,7 @@ export function compare(base: BenchReport, now: BenchReport, thresholdPercent: n
         continue;
       }
       const percent = -((nv - bv) / bv) * 100;
-      const verdict: Verdict = percent > thresholdPercent ? "melhor" : percent < -thresholdPercent ? "pior" : "igual";
+      const verdict: Verdict = Math.abs(nv - bv) < PART_NOISE_SECONDS ? "igual" : percent > thresholdPercent ? "melhor" : percent < -thresholdPercent ? "pior" : "igual";
       deltas.push({ scenario, metric: part, base: bv, now: nv, percent, verdict });
     }
   }

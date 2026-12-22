@@ -30,7 +30,9 @@ typedef struct ChatContext {
  * already-processed system prompt. With c->run_commands, a line typed on its
  * own as "!comando" runs in c->shell and "/rodar" runs the last recipe;
  * without it they only say how to turn that on, and recipes are shown to read.
- * A "!" line never reaches the model while there is a shell. After each reply, its commands are
+ * The model sees what a "!comando" wrote: with the next question when it worked, at once when it failed, to
+ * correct it. A correction runs by itself only when it just reads, outside production; otherwise it is asked about.
+ * "!!comando" runs without the model seeing it. The "!" line itself never reaches the model as a message. After each reply, its commands are
  * looked up in c->check_shell and a notice goes to stderr. With c->book, a
  * message that matches the command book's tasks reaches the model after their
  * example commands, and stderr names the tasks. Statistics end up in

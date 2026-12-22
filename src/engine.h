@@ -83,6 +83,7 @@ typedef struct Engine {
     uint32_t hist_cap, hist_len, nturns;
     uint32_t anchor; /* history index where the current message starts; older turns may be dropped */
     int stopped;            /* the last engine_send() was ended by sink.stop */
+    int cut;                /* a reply of its message ran out of max_reply before the model ended it */
     int pasted;             /* set before engine_send(): the message was pasted, so no tool is forced; cleared by it */
     const char *message;    /* the user message being answered */
     const char *words;      /* the user's own words in it, after any prefix: what the tools decide from */
@@ -141,6 +142,11 @@ int engine_send(Engine *e, const char *text, uint32_t len);
  * (the command book's examples, book.h): the model reads all of it, but the
  * tools decide from the user's words alone, so an example cannot ask for one. */
 int engine_send_prefixed(Engine *e, const char *text, uint32_t len, uint32_t prefix_len);
+
+/* Tokens left for one message after the system prompt and a full reply, once older turns leave; and the tokens a
+ * message takes (len up to the bytes tokenizer_prepare() was given). Between turns only. */
+uint32_t engine_message_room(const Engine *e);
+uint32_t engine_message_tokens(Engine *e, const char *text, uint32_t len);
 
 /* Forgets the conversation, keeping the processed system prompt. */
 void engine_reset(Engine *e);

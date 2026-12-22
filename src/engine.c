@@ -211,6 +211,7 @@ static uint32_t reply(Engine *e, double turn_start, Calls *calls, const char *pr
         if (prefix && !calls->open) break;
     }
     e->banned[EOS_ID] = 0;
+    if (i == e->max_reply) e->cut = 1;
     if (aborted) return generated;
     /* A reply that called tools ends its line only if it showed an unfinished
      * one; the answer comes in the next reply. */
@@ -1001,7 +1002,7 @@ sm_status engine_start(Engine *e) {
 
 static int engine_send_body(Engine *e, const char *text, uint32_t len, uint32_t prefix_len) {
     uint32_t n = tokenizer_chat_turn(e->tok, "user", (const unsigned char *)text, len, 1, e->ids);
-    e->stopped = 0;
+    e->stopped = e->cut = 0;
     /* Anything already committed may leave; the message about to be added may not. */
     e->anchor = e->hist_len;
     if (!ensure_room(e, n)) {
@@ -1050,6 +1051,15 @@ int engine_send_prefixed(Engine *e, const char *text, uint32_t len, uint32_t pre
         return -1;
     }
     return a.rc;
+}
+
+uint32_t engine_message_room(const Engine *e) {
+    const uint64_t taken = (uint64_t)e->system_len + e->max_reply + CLOSE_RESERVE;
+    return taken < e->model->context ? e->model->context - (uint32_t)taken : 0;
+}
+
+uint32_t engine_message_tokens(Engine *e, const char *text, uint32_t len) {
+    return tokenizer_chat_turn(e->tok, "user", (const unsigned char *)text, len, 1, e->ids);
 }
 
 void engine_reset(Engine *e) {
