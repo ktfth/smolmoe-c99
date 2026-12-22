@@ -138,12 +138,9 @@ describe.skipIf(!qwen)("the 0.5B chat with the command book", () => {
     expect(r.stdout.toString()).not.toContain("Data de hoje");
   }, SLOW);
 
-  /* Whether this small model then copies the right example depends on the system prompt's wording: with the default
-   * one it answers Get-Date here (120 questions show no difference overall; docs/DECISIONS.md, iteration 17). The
-   * prompt this question was first checked with keeps showing that the examples reach the answer. */
-  test("the book's example reaches the answer", () => {
-    const r = runWithInput([...modelArgs(qwen!), "--tokens", 120, "--system",
-      "Responda somente em português do Brasil. Não misture outros idiomas. Seja breve e direto."], UPTIME);
+  /* The book gives the examples of the machine's own shell, so only Windows puts this command in the prompt. */
+  test.skipIf(process.platform !== "win32")("the book's example reaches the answer", () => {
+    const r = runWithInput([...modelArgs(qwen!), "--tokens", 120], UPTIME);
     expect(r.code).toBe(0);
     expect(r.stdout.toString()).toContain("LastBootUpTime");
   }, SLOW);

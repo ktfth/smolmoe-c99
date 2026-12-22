@@ -92,6 +92,10 @@
   `SM_FUZZ_ITERS` aumenta as baterias.
 
 ### Corrigido
+- **Aviso de produção em bloco de outra linguagem:** numa máquina Linux ou macOS, um bloco `powershell` com um comando
+  destrutivo aparecia sem aviso. O bloco agora é lido também na linguagem que declara, e vale o risco maior.
+- **Qwen 0,5B no terminal respondia "Meu nome é Ana" com um comando.** Com o livro ligado, os modelos pequenos voltam ao
+  prompt de sistema curto.
 - **Mistura de experts que cabe na memória escrevia até 2 vezes mais devagar:** o motor pedia ao sistema a pré-carga
   de cada expert, a cada token, mesmo com os pesos já na RAM. Agora só pede quando eles passam da metade da memória;
   `SMOLMOE_PREFETCH` força um lado ou o outro.

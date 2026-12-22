@@ -1266,13 +1266,21 @@ Um erro pesa mais que a nota: perguntado sobre o que apagar com segurança num d
 `diskpart` com `delete disk`. **Ele não serve para o kit de manutenção.** Serve onde a velocidade importa mais que o
 acerto, e como prova de que o caminho de MoE do motor funciona com um modelo real que cabe na RAM.
 
-### De passagem: o prompt padrão que pede "apenas o comando"
+### De passagem: o prompt padrão num modelo pequeno, e um aviso que faltava
 
-Um teste do Qwen 0,5B falhava desde o `fce983a`, que trocou o prompt padrão do chat: perguntado sobre o tempo ligado, o
-modelo passou a responder `Get-Date`. Era um caso só, então os dois prompts foram medidos nos 120 pedidos congelados do
-livro (`tests/evals/livro-2`), com a regra escrita antes: o antigo só voltaria se o novo perdesse com p < 0,05 (sinal
-exato, bilateral). Deu 53/120 com o antigo e 50/120 com o novo, 3 ganhos e 6 perdas, p = 0,51. O prompt novo fica, e o
-teste separa o que é do motor do que é da redação do prompt.
+O `fce983a` trocou o prompt padrão do chat por um que manda devolver "apenas o comando". No Qwen 0,5B, com o livro de
+comandos ligado, isso quebrou dois testes:
+- à pergunta do tempo ligado, ele passou a responder `Get-Date`;
+- a "Meu nome é Ana", respondeu com `hostnamectl`, porque a frase casa com a tarefa do nome da máquina.
+
+Os dois prompts foram medidos nos 120 pedidos congelados (`tests/evals/livro-2`): 53 certos com o antigo e 50 com o novo,
+3 ganhos e 6 perdas, p = 0,51. A regra escrita antes só trazia o antigo de volta se ele ganhasse. Ela não previa a
+conversa comum, que esse conjunto não mede e que os testes do Linux e do macOS mostraram quebrada. Como nos pedidos de
+comando os dois empatam, o prompt antigo voltou só para essa combinação: modelo com largura abaixo de 1024 e livro
+ligado, no terminal. Os outros modelos, a janela e a web não mudam.
+
+O mesmo CI achou uma falha de segurança: numa máquina Linux em produção, um bloco `powershell` com `Remove-Item` saía sem
+aviso, porque o classificador o lia como sh. Agora ele lê também na linguagem que o bloco declara, e vale o risco maior.
 
 ## O que sustenta o projeto (o "pó" que ficou)
 

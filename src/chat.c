@@ -373,18 +373,43 @@ static void printable(char *s) {
         if ((unsigned char)*s < 0x20 || *s == 0x7f) *s = '?';
 }
 
+/* The shell a fence names (```powershell), or fallback. A model on a Linux machine still writes PowerShell when it is
+ * asked for it, and Remove-Item read as sh is only an unknown program. */
+static ShellKind fence_shell(const char *tag, size_t n, ShellKind fallback) {
+    static const struct {
+        const char *name;
+        ShellKind kind;
+    } names[] = {{"powershell", SHELL_POWERSHELL}, {"pwsh", SHELL_POWERSHELL}, {"ps1", SHELL_POWERSHELL},
+                 {"cmd", SHELL_CMD}, {"bat", SHELL_CMD}, {"batch", SHELL_CMD},
+                 {"bash", SHELL_POSIX}, {"sh", SHELL_POSIX}, {"zsh", SHELL_POSIX}, {"shell", SHELL_POSIX}};
+    size_t i, len = 0;
+    char low[16];
+    while (len < n && len + 1 < sizeof(low) && tag[len] > ' ') {
+        low[len] = (char)(tag[len] >= 'A' && tag[len] <= 'Z' ? tag[len] + 32 : tag[len]);
+        ++len;
+    }
+    low[len] = 0;
+    for (i = 0; i < sizeof(names) / sizeof(names[0]); ++i)
+        if (!strcmp(low, names[i].name)) return names[i].kind;
+    return fallback;
+}
+
 /* Production: names the suggested commands that change or destroy, from this classifier alone, so the warning is
  * there even when the check's shell is missing or fails. */
 static void warn_local(const Reply *r) {
     size_t p = 0, warned = 0, more = 0;
     int fenced = 0;
+    ShellKind block = r->kind;
     while (p < r->len) {
         size_t e = p, s = p;
         char command[1024];
         int got = 0;
         while (e < r->len && r->text[e] != '\n') ++e;
         while (s < e && (r->text[s] == ' ' || r->text[s] == '\t')) ++s;
-        if (e - s >= 3 && !strncmp(r->text + s, "```", 3)) fenced = !fenced;
+        if (e - s >= 3 && !strncmp(r->text + s, "```", 3)) {
+            fenced = !fenced;
+            block = fence_shell(r->text + s + 3, e - s - 3, r->kind);
+        }
         else if (fenced && (got = command_of(r->text + p, e - p, command, sizeof(command))) != 0) {
             RiscoAchado a;
             if (got < 0) {
@@ -394,6 +419,11 @@ static void warn_local(const Reply *r) {
                 continue;
             }
             risco_classificar(command, r->kind, &a);
+            if (block != r->kind) { /* the worse of the two: it may be run in either */
+                RiscoAchado b;
+                risco_classificar(command, block, &b);
+                if (b.risco > a.risco) a = b;
+            }
             printable(command);
             if (a.risco >= RISCO_MUDA) {
                 if (warned == WARN_MAX) ++more;

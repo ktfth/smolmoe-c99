@@ -21,6 +21,10 @@
     "Responda somente em português do Brasil. Seja breve e direto. Quando pedirem um comando, devolva "       \
     "apenas o comando pronto para copiar e colar em um bloco de código, com saída legível (GB/MB quando "     \
     "couber), sem explicar a menos que peçam."
+/* A small model with the command book in its prompt (the terminal's chat): there the rule about commands above made the
+ * Qwen 0.5B answer "Meu nome é Ana" with hostnamectl, from the book's task on the machine's name. This shorter prompt
+ * does as well on requests for commands (53 against 50 of 120, docs/DECISIONS.md, iteration 17). */
+#define CHAT_SMALL_SYSTEM "Responda somente em português do Brasil. Não misture outros idiomas. Seja breve e direto."
 /* Phi-4-mini read the rule about commands above as one for every message: it
  * answered "Olá" with print("Olá") and `ls -l`. Saying first that it converses,
  * and that a command is only for an explicit request, keeps both. */

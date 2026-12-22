@@ -580,6 +580,7 @@ typedef struct Run {
     unsigned char *prompt, *piece;
     uint32_t prompt_cap, np;
     FILE *trace, *ids_out;
+    int default_system; /* no --system */
     Output *out;
     Stats *st;
     const char *system; /* chat: --system, plus the tool declarations when tools are on */
@@ -795,7 +796,8 @@ static void run_chat(const Run *r) {
  * runs with the plain system prompt and the markers stay banned. */
 static void enable_tools(Run *r, uint32_t context, uint32_t dim, Memory *mem) {
     uint32_t needed = 0, open, close;
-    int small = dim < SMALL_MODEL_DIM && r->o->book >= 0 && !r->o->tools && !r->o->no_tools;
+    int small_book = dim < SMALL_MODEL_DIM && r->o->book >= 0;
+    int small = small_book && !r->o->tools && !r->o->no_tools;
     const char *text = r->o->no_tools || small ? NULL
                                                : engine_tools_prompt(r->tok, r->o->system, context, r->ids,
                                                                      &r->tool_open, &r->tool_close, &needed, mem);
@@ -804,7 +806,7 @@ static void enable_tools(Run *r, uint32_t context, uint32_t dim, Memory *mem) {
         fputs("(ferramentas desligadas neste modelo pequeno: com o livro de comandos ele confunde as duas coisas; "
               "--tools as religa e --no-book desliga o livro)\n",
               stderr);
-    r->system = text ? text : r->o->system;
+    r->system = text ? text : small_book && r->default_system ? CHAT_SMALL_SYSTEM : r->o->system;
     r->tools = text != NULL;
 }
 
@@ -862,7 +864,10 @@ int main(int argc, char **argv) {
     run.st = &st;
     run.out = &out;
     run.tok = load_tokenizer(&o, &src, c.vocab, &mem);
-    if (!o.system) o.system = engine_default_system(run.tok);
+    if (!o.system) {
+        o.system = engine_default_system(run.tok);
+        run.default_system = 1;
+    }
     if (o.chat || o.interactive) run.tldr = load_manuals(&o);
     if ((o.chat || o.interactive) && !tokenizer_supports_chat(run.tok))
         die("chat needs a chat model (a tokenizer with a chat template); pass --prompt for plain text continuation");
