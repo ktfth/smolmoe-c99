@@ -178,6 +178,10 @@ void dot_q8_wasm_x4(const unsigned char *w, const float *xd, const int8_t *xq, u
 float dot_q5_wasm(const unsigned char *w, const float *xd, const int8_t *xq, uint32_t nb);
 void dot_q5_wasm_x4(const unsigned char *w, const float *xd, const int8_t *xq, uint32_t nb,
                     uint32_t stride, float out[4]);
+void gemm_q8_wasm(const unsigned char *w, size_t row_bytes, const float *xd, const int8_t *xq, uint32_t nrows,
+                  uint32_t ntok, uint32_t nb, float *out, size_t stride, unsigned char *scratch);
+void gemm_q5_wasm(const unsigned char *w, size_t row_bytes, const float *xd, const int8_t *xq, uint32_t nrows,
+                  uint32_t ntok, uint32_t nb, float *out, size_t stride, unsigned char *scratch);
 #endif
 
 /* Quantizes n floats into ceil(n/32) blocks; padding is zero. A block whose
