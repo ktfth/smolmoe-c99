@@ -158,11 +158,13 @@ static uint32_t reply(Engine *e, double turn_start, Calls *calls, const char *pr
         memcpy(calls->text[0], prefix, prefix_len);
         calls->len[0] = prefix_len;
     }
+    e->cut = 1;
     for (i = 0; i < e->max_reply; ++i) {
         uint32_t token;
         /* A stop before the first token leaves an empty reply: still a valid turn. */
         if (e->sink.stop && e->sink.stop(e->sink.ctx)) {
             e->stopped = 1;
+            e->cut = 0;
             break;
         }
         /* Never an empty reply: with the tool markers banned, the model's next
@@ -192,7 +194,10 @@ static uint32_t reply(Engine *e, double turn_start, Calls *calls, const char *pr
                 for (k = 0; k < nb; ++k) e->banned[banned_toks[k]] = 0;
             }
         }
-        if (token == EOS_ID) break;
+        if (token == EOS_ID) {
+            e->cut = 0;
+            break;
+        }
         if (!e->stats.generated && !generated) e->stats.first_token_seconds = now_seconds() - turn_start;
         if (e->tools && token == e->tool_open) open_call(calls);
         else if (e->tools && token == e->tool_close) calls->open = 0;

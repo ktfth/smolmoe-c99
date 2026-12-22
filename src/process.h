@@ -53,6 +53,8 @@ typedef struct Capture {
     char *data; /* malloc'd, NULL when nothing came; the caller frees it */
     size_t len, room;
     int quiet; /* set by the caller: only the copy, nothing on our stdout */
+    unsigned seconds; /* set by the caller: the program and what it started end after this; 0: no limit */
+    int timed_out;
     int cut; /* the output went past CAPTURE_MAX (or the memory): only its start is here */
 } Capture;
 #define CAPTURE_MAX (8u << 20)

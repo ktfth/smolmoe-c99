@@ -185,6 +185,10 @@
 - `smolmoe-inventario` saiu de `make` e de `make test-unit`: `make inventario` compila e roda os testes dele. O CI
   roda esse alvo no Linux, ARM64, macOS e Windows, e o `make sanitize` também.
 
+### Corrigido
+- **Comandos que apagam e passavam por leitura em produção,** sem pedir o "sim": `find -${x}delete`, `watch ls ';' rm`,
+  `.ForEach('Delete')`, troca de propriedade (`.IsReadOnly = $true`) e aspas curvas no PowerShell.
+
 ### Mudou
 - **A página web lê o prompt 3,8 vezes mais rápido e escreve 3,4 vezes mais rápido** (Qwen 0,5B Q8, medido no motor do
   Bun; no Q5 o ganho passa de 4 vezes). O produto de matrizes usava o código escalar; agora usa SIMD, com os mesmos bits.

@@ -83,6 +83,7 @@ typedef struct Engine {
     uint32_t hist_cap, hist_len, nturns;
     uint32_t anchor; /* history index where the current message starts; older turns may be dropped */
     int stopped;            /* the last engine_send() was ended by sink.stop */
+    int cut;                /* its last reply ran out of max_reply before the model ended it */
     int pasted;             /* set before engine_send(): the message was pasted, so no tool is forced; cleared by it */
     const char *message;    /* the user message being answered */
     const char *words;      /* the user's own words in it, after any prefix: what the tools decide from */

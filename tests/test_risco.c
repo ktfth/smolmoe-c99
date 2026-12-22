@@ -284,6 +284,10 @@ static void test_roda_sozinho(void) {
         {"dig dados.exemplo.com", SHELL_POSIX, 0},
         {"hostname -F/etc/x", SHELL_POSIX, 0},
         {"X=1 ls", SHELL_POSIX, 0},
+        {"HEAD exemplo.com", SHELL_POSIX, 0},
+        {"cat /'/'srv/x", SHELL_POSIX, 0},
+        {"Get-Content \\''\\srv\\x", SHELL_POWERSHELL, 0},
+        {"Get-Service -C'omputerName' srv", SHELL_POWERSHELL, 0},
         {"cat //servidor/x", SHELL_POSIX, 0},
         {"(Get-ChildItem C:\\tmp).ForEach('Delete')", SHELL_POWERSHELL, 0},
         {"(Get-Item a.txt).IsReadOnly = $true", SHELL_POWERSHELL, 0},
@@ -306,7 +310,34 @@ static void test_roda_sozinho(void) {
         }
 }
 
+/* Holes an independent review found: each read as "só lê" and deleted, changed or ran something. */
+static void test_brechas(void) {
+    expect(SH, "find /var/log -name '*.log' -${x}delete", RISCO_DESCONHECIDO);
+    expect(SH, "find . -maxdepth 0 $ACAO", RISCO_DESCONHECIDO);
+    expect(SH, "sort $OPCAO x", RISCO_DESCONHECIDO);
+    expect(SH, "watch -n1 ls ';' rm -rf x", RISCO_DESTROI);
+    expect(SH, "watch date '>' x", RISCO_DESCONHECIDO);
+    expect(SH, "hostname -F/etc/x", RISCO_DESCONHECIDO);
+    expect(SH, "hostname --file=/etc/x", RISCO_DESCONHECIDO);
+    expect(PS, "(Get-ChildItem C:\\tmp).ForEach('Delete')", RISCO_DESCONHECIDO);
+    expect(PS, "(Get-Item C:\\a.txt).IsReadOnly = $true", RISCO_MUDA);
+    expect(PS, "(Get-Item a.txt).LastWriteTime = Get-Date", RISCO_MUDA);
+    expect(PS, "$f.IsReadOnly=$true", RISCO_MUDA);
+    expect(PS, "[System.Environment]::CurrentDirectory = 'C:'", RISCO_MUDA);
+    expect(PS, "Write-Output \342\200\230a'; Remove-Item x; \342\200\230b'", RISCO_DESCONHECIDO);
+    expect(PS, "Write-Output \342\200\234a\"", RISCO_DESCONHECIDO);
+    /* and what only reads still does */
+    expect(SH, "ls $HOME", RISCO_LEITURA);
+    expect(SH, "cat \"$HOME/x\"", RISCO_LEITURA);
+    expect(SH, "find /var/log -name '*.log'", RISCO_LEITURA);
+    expect(SH, "hostname -I", RISCO_LEITURA);
+    expect(PS, "$x = Get-Process", RISCO_LEITURA);
+    expect(PS, "Get-Process | Where-Object { $_.CPU -gt 1.5 }", RISCO_LEITURA);
+    expect(PS, "(Get-Date).AddDays", RISCO_LEITURA);
+}
+
 int main(void) {
+    test_brechas();
     test_roda_sozinho();
     test_revisao();
     test_receitas();

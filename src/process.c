@@ -51,6 +51,8 @@ struct Child {
 };
 
 #if !defined(__wasm__)
+#define CAPTURE_GRACE_S 0.3 /* for the output still in the pipe when the program ends */
+
 /* Output of a captured program: on to our stdout, and into the copy. */
 static void pass_on(Capture *copy, const char *data, size_t n) {
     if (!copy->quiet) {
@@ -412,11 +414,21 @@ static void child_handles(int null_stdin, HANDLE std[3]) {
 #define CAPTURE_POLL_MS 20u
 
 /* Passes the pipe's bytes on until the program ends and what it wrote is read. */
-static void drain(HANDLE pipe, HANDLE process, Capture *copy) {
+static void drain(HANDLE pipe, HANDLE process, HANDLE job, Capture *copy) {
+    const double limit = copy->seconds ? now_seconds() + copy->seconds : 0;
+    double grace = 0;
     char buf[4096];
     int ended = 0;
     for (;;) {
         DWORD waiting = 0, got = 0;
+        const double now = now_seconds();
+        if (!ended) ended = WaitForSingleObject(process, 0) == WAIT_OBJECT_0;
+        if (ended && grace == 0) grace = now + CAPTURE_GRACE_S;
+        if (ended && now > grace) break; /* what is still writing was left in the background */
+        if (!ended && limit > 0 && now > limit && !copy->timed_out) {
+            copy->timed_out = 1;
+            if (!job || !TerminateJobObject(job, 1)) TerminateProcess(process, 1);
+        }
         if (PeekNamedPipe(pipe, NULL, 0, NULL, &waiting, NULL) && waiting) {
             if (!ReadFile(pipe, buf, waiting < sizeof(buf) ? waiting : (DWORD)sizeof(buf), &got, NULL)) break;
             pass_on(copy, buf, got);
@@ -458,7 +470,7 @@ int run_program(const char *const *argv, const char *command_line, const char *e
     ConsoleState console;
     STARTUPINFOW si;
     PROCESS_INFORMATION pi;
-    HANDLE std[3], pipe = NULL;
+    HANDLE std[3], pipe = NULL, job = NULL;
     wchar_t *cmd = to_wide(command_line), *saved_wslenv = NULL;
     UINT user_cp = (UINT)console_original_codepage();
     BOOL ok;
@@ -474,7 +486,16 @@ int run_program(const char *const *argv, const char *command_line, const char *e
         return 0;
     }
     child_handles(null_stdin, std);
-    if (copy && !(pipe = capture_pipe(std))) copy->cut = 1; /* it still runs, on the terminal */
+    if (copy && !(pipe = capture_pipe(std))) copy->cut = 1; /* it still runs, on the terminal, unless it is to be hidden */
+    if (copy && !pipe && copy->quiet) {
+        last_error("não consegui ler a saída do comando", err, errlen);
+        for (i = 0; i < 3; ++i)
+            if (std[i]) CloseHandle(std[i]);
+        free(cmd);
+        if (env_name) clear_child_env(env_name, saved_wslenv);
+        return 0;
+    }
+    if (copy && copy->seconds) job = CreateJobObjectW(NULL, NULL);
     memset(&si, 0, sizeof(si));
     si.cb = sizeof(si);
     si.dwFlags = STARTF_USESTDHANDLES;
@@ -486,15 +507,24 @@ int run_program(const char *const *argv, const char *command_line, const char *e
     console_save(&console);
     if (user_cp) SetConsoleOutputCP(user_cp); /* the child prints in the user's code page, not the chat's UTF-8 */
     SetConsoleCtrlHandler(ignore_interrupt, TRUE); /* before the child exists: Ctrl+C never ends the chat */
-    ok = CreateProcessW(NULL, cmd, NULL, NULL, TRUE, 0, NULL, NULL, &si, &pi);
+    /* Suspended until it is in the job, so nothing it starts is left out. */
+    ok = CreateProcessW(NULL, cmd, NULL, NULL, TRUE, job ? CREATE_SUSPENDED : 0, NULL, NULL, &si, &pi);
+    if (ok && job) {
+        if (!AssignProcessToJobObject(job, pi.hProcess)) {
+            CloseHandle(job);
+            job = NULL;
+        }
+        ResumeThread(pi.hThread);
+    }
     if (!ok) last_error("não consegui iniciar o shell", err, errlen);
     for (i = 0; i < 3; ++i)
         if (std[i]) CloseHandle(std[i]);
     free(cmd);
     if (env_name) clear_child_env(env_name, saved_wslenv);
-    if (ok && pipe) drain(pipe, pi.hProcess, copy);
+    if (ok && pipe) drain(pipe, pi.hProcess, job, copy);
     if (ok) *status = wait_child(&pi);
     if (pipe) CloseHandle(pipe);
+    if (job) CloseHandle(job);
     SetConsoleCtrlHandler(ignore_interrupt, FALSE);
     console_restore(&console);
     return ok != 0;
@@ -807,12 +837,22 @@ int change_directory(const char *path, char *err, size_t errlen) {
 /* Passes the pipe's bytes on until it closes, or the program ends with nothing left to read (one it left in the
  * background may keep the pipe open). Returns 1 when the program was reaped here, with its status in *st. */
 static int drain(int fd, pid_t pid, Capture *copy, int *st) {
+    const double limit = copy->seconds ? now_seconds() + copy->seconds : 0;
+    double grace = 0;
     char buf[4096];
     int reaped = 0;
     for (;;) {
         struct pollfd p;
         ssize_t got;
+        const double now = now_seconds();
         int n;
+        if (!reaped) reaped = waitpid(pid, st, WNOHANG) == pid;
+        if (reaped && grace == 0) grace = now + CAPTURE_GRACE_S;
+        if (reaped && now > grace) return 1; /* what is still writing was left in the background */
+        if (!reaped && limit > 0 && now > limit && !copy->timed_out) {
+            copy->timed_out = 1;
+            kill(-pid, SIGKILL); /* its own group: see run_program */
+        }
         p.fd = fd;
         p.events = POLLIN;
         p.revents = 0;
@@ -826,8 +866,6 @@ static int drain(int fd, pid_t pid, Capture *copy, int *st) {
             pass_on(copy, buf, (size_t)got);
         } else if (reaped) {
             return 1;
-        } else {
-            reaped = waitpid(pid, st, WNOHANG) == pid; /* then one more look */
         }
     }
 }
@@ -848,7 +886,13 @@ int run_program(const char *const *argv, const char *command_line, const char *e
     if (null_stdin) posix_spawn_file_actions_addopen(&actions, STDIN_FILENO, "/dev/null", O_RDONLY, 0);
     if (copy && pipe(ends)) {
         ends[0] = ends[1] = -1;
-        copy->cut = 1; /* it still runs, on the terminal */
+        copy->cut = 1; /* it still runs, on the terminal, unless it is to be hidden */
+        if (copy->quiet) {
+            snprintf(err, errlen, "não consegui ler a saída do comando: %s", strerror(errno));
+            posix_spawn_file_actions_destroy(&actions);
+            posix_spawnattr_destroy(&attr);
+            return 0;
+        }
     }
     if (ends[0] >= 0) {
         fcntl(ends[0], F_SETFD, FD_CLOEXEC);
@@ -862,7 +906,10 @@ int run_program(const char *const *argv, const char *command_line, const char *e
     sigaddset(&defaults, SIGINT);
     sigaddset(&defaults, SIGQUIT);
     posix_spawnattr_setsigdefault(&attr, &defaults);
-    posix_spawnattr_setflags(&attr, POSIX_SPAWN_SETSIGDEF);
+    if (copy && copy->seconds) { /* a group of its own, so the time limit ends all of it */
+        posix_spawnattr_setpgroup(&attr, 0);
+        posix_spawnattr_setflags(&attr, POSIX_SPAWN_SETSIGDEF | POSIX_SPAWN_SETPGROUP);
+    } else posix_spawnattr_setflags(&attr, POSIX_SPAWN_SETSIGDEF);
     memset(&ignore, 0, sizeof(ignore));
     ignore.sa_handler = SIG_IGN;
     sigemptyset(&ignore.sa_mask);

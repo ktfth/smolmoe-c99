@@ -620,6 +620,7 @@ static int analyze_command(const ChatContext *c, const PapelLido *papel, Reply *
 
 #define FIX_TRIES 3
 #define FIX_COMMAND_MAX 1024
+#define UNASKED_SECONDS 20u /* a correction that ran without a question does not hold the chat (tail -f) */
 #define SEEN_TOKENS_MAX 400u /* an output that goes with the next question: every token of it delays that answer */
 #define LAST_ERROR_LINES 6
 
@@ -751,7 +752,7 @@ static int ask_correction(const ChatContext *c, Reply *r, const Attempt *failed,
     r->silent = 0;
     free(m.text);
     if (rc < 0) die("%s", sm_last_error());
-    got = rc && !c->engine->stopped && !r->full ? only_command(r->text, r->len, out, cap) : -1;
+    got = rc && !c->engine->stopped && !c->engine->cut && !r->full ? only_command(r->text, r->len, out, cap) : -1;
     r->len = r->shown = 0; /* nothing of it stays for the next reply */
     r->full = 0;
     return got;
@@ -807,9 +808,14 @@ static void correct_command(const ChatContext *c, const PapelLido *papel, Reply 
         a = &attempts[attempt_count];
         snprintf(a->command, sizeof(a->command), "%s", command);
         a->copy.quiet = 1;
+        if (risco_roda_sozinho(command, c->shell->kind)) a->copy.seconds = UNASKED_SECONDS;
         ++attempt_count;
         /* No stdin: a hidden command must not wait for an answer nobody knows it asked for. */
         if (!shell_execute_copy(c->shell, command, 1, &a->copy, &a->status)) return;
+        if (a->copy.timed_out) {
+            fprintf(stderr, "%s(parei %s: passou de %u segundos; /detalhes mostra o que saiu)\n", end, full, UNASKED_SECONDS);
+            return;
+        }
         if (shell_interrupted(a->status)) {
             fprintf(stderr, "%s(interrompido)\n", end);
             return;

@@ -108,6 +108,13 @@ describe.skipIf(!qwen)("/analisar", () => {
     expect(performance.now() - t0).toBeLessThan(19_000);
   }, SLOW);
 
+  test("one that keeps writing in the background does not hold it either", () => {
+    const comando = WINDOWS ? "start /b ping -n 8 127.0.0.1 & echo pronto" : "(for i in 1 2 3 4 5 6 7 8; do echo x; sleep 1; done) & echo pronto";
+    const t0 = performance.now();
+    expect(chat([`!${comando}`], EXEC, "dev", tmpdir()).out).toContain("pronto");
+    expect(performance.now() - t0).toBeLessThan(6_000);
+  }, SLOW);
+
   test("nothing runs without --shell-escape, nor in production what changes the system", () => {
     const alvo = join(work.path, "marca.txt");
     const linha = "/analisar echo x> marca.txt";
