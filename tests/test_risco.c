@@ -326,7 +326,14 @@ static void test_brechas(void) {
     expect(PS, "[System.Environment]::CurrentDirectory = 'C:'", RISCO_MUDA);
     expect(PS, "Write-Output \342\200\230a'; Remove-Item x; \342\200\230b'", RISCO_DESCONHECIDO);
     expect(PS, "Write-Output \342\200\234a\"", RISCO_DESCONHECIDO);
+    expect(SH, "find x -exec echo {} $ACAO", RISCO_DESCONHECIDO);
+    expect(PS, "$v = $f.IsReadOnly = $true", RISCO_MUDA);
+    expect(PS, "$v=$f.IsReadOnly = $true", RISCO_MUDA);
+    expect(PS, "$a = $b = Remove-Item x", RISCO_MUDA);
     /* and what only reads still does */
+    expect(PS, "$a = $b.Name", RISCO_LEITURA);
+    expect(PS, "$a = 'b=c'", RISCO_LEITURA);
+    expect(PS, "$a = [math]::Round(1.5)", RISCO_LEITURA);
     expect(SH, "ls $HOME", RISCO_LEITURA);
     expect(SH, "cat \"$HOME/x\"", RISCO_LEITURA);
     expect(SH, "find /var/log -name '*.log'", RISCO_LEITURA);

@@ -427,7 +427,7 @@ static void drain(HANDLE pipe, HANDLE process, HANDLE job, Capture *copy) {
         if (ended && now > grace) break; /* what is still writing was left in the background */
         if (!ended && limit > 0 && now > limit && !copy->timed_out) {
             copy->timed_out = 1;
-            if (!job || !TerminateJobObject(job, 1)) TerminateProcess(process, 1);
+            TerminateJobObject(job, 1);
         }
         if (PeekNamedPipe(pipe, NULL, 0, NULL, &waiting, NULL) && waiting) {
             if (!ReadFile(pipe, buf, waiting < sizeof(buf) ? waiting : (DWORD)sizeof(buf), &got, NULL)) break;
@@ -487,15 +487,17 @@ int run_program(const char *const *argv, const char *command_line, const char *e
     }
     child_handles(null_stdin, std);
     if (copy && !(pipe = capture_pipe(std))) copy->cut = 1; /* it still runs, on the terminal, unless it is to be hidden */
-    if (copy && !pipe && copy->quiet) {
-        last_error("não consegui ler a saída do comando", err, errlen);
+    if (copy && copy->seconds) job = CreateJobObjectW(NULL, NULL);
+    if (copy && ((!pipe && copy->quiet) || (!job && copy->seconds))) {
+        last_error("não consegui preparar o comando", err, errlen);
+        if (pipe) CloseHandle(pipe);
+        if (job) CloseHandle(job);
         for (i = 0; i < 3; ++i)
             if (std[i]) CloseHandle(std[i]);
         free(cmd);
         if (env_name) clear_child_env(env_name, saved_wslenv);
         return 0;
     }
-    if (copy && copy->seconds) job = CreateJobObjectW(NULL, NULL);
     memset(&si, 0, sizeof(si));
     si.cb = sizeof(si);
     si.dwFlags = STARTF_USESTDHANDLES;
@@ -509,12 +511,11 @@ int run_program(const char *const *argv, const char *command_line, const char *e
     SetConsoleCtrlHandler(ignore_interrupt, TRUE); /* before the child exists: Ctrl+C never ends the chat */
     /* Suspended until it is in the job, so nothing it starts is left out. */
     ok = CreateProcessW(NULL, cmd, NULL, NULL, TRUE, job ? CREATE_SUSPENDED : 0, NULL, NULL, &si, &pi);
-    if (ok && job) {
-        if (!AssignProcessToJobObject(job, pi.hProcess)) {
-            CloseHandle(job);
-            job = NULL;
-        }
-        ResumeThread(pi.hThread);
+    if (ok && job && (!AssignProcessToJobObject(job, pi.hProcess) || ResumeThread(pi.hThread) == (DWORD)-1)) {
+        TerminateProcess(pi.hProcess, 1); /* it never ran: without the job the time limit would not hold */
+        CloseHandle(pi.hThread);
+        CloseHandle(pi.hProcess);
+        ok = FALSE;
     }
     if (!ok) last_error("não consegui iniciar o shell", err, errlen);
     for (i = 0; i < 3; ++i)
@@ -846,7 +847,11 @@ static int drain(int fd, pid_t pid, Capture *copy, int *st) {
         ssize_t got;
         const double now = now_seconds();
         int n;
-        if (!reaped) reaped = waitpid(pid, st, WNOHANG) == pid;
+        if (!reaped) {
+            const pid_t r = waitpid(pid, st, WNOHANG);
+            if (r < 0 && errno != EINTR) return 0; /* the caller's waitpid reports it */
+            reaped = r == pid;
+        }
         if (reaped && grace == 0) grace = now + CAPTURE_GRACE_S;
         if (reaped && now > grace) return 1; /* what is still writing was left in the background */
         if (!reaped && limit > 0 && now > limit && !copy->timed_out) {
@@ -862,12 +867,24 @@ static int drain(int fd, pid_t pid, Capture *copy, int *st) {
         if (n > 0) {
             got = read(fd, buf, sizeof(buf));
             if (got < 0 && errno == EINTR) continue;
-            if (got <= 0) return reaped;
+            if (got <= 0) { /* closed, but the program may go on: poll() skips a negative fd and only waits */
+                fd = -1;
+                continue;
+            }
             pass_on(copy, buf, (size_t)got);
         } else if (reaped) {
             return 1;
         }
     }
+}
+
+/* The group of a program with a time limit: it is not the terminal's, so Ctrl+C is passed on. */
+static volatile sig_atomic_t limited_group;
+
+static void pass_interrupt(int sig) {
+    const int saved = errno;
+    if (limited_group > 0) kill(-(pid_t)limited_group, sig);
+    errno = saved;
 }
 
 int run_program(const char *const *argv, const char *command_line, const char *env_name, const char *env_value,
@@ -911,14 +928,16 @@ int run_program(const char *const *argv, const char *command_line, const char *e
         posix_spawnattr_setflags(&attr, POSIX_SPAWN_SETSIGDEF | POSIX_SPAWN_SETPGROUP);
     } else posix_spawnattr_setflags(&attr, POSIX_SPAWN_SETSIGDEF);
     memset(&ignore, 0, sizeof(ignore));
-    ignore.sa_handler = SIG_IGN;
+    ignore.sa_handler = copy && copy->seconds ? pass_interrupt : SIG_IGN;
     sigemptyset(&ignore.sa_mask);
+    limited_group = 0;
     fflush(stdout);
     fflush(stderr);
     if (markers) paste_markers_off(); /* the child gets the terminal as the user had it */
     sigaction(SIGINT, &ignore, &old_int);
     sigaction(SIGQUIT, &ignore, &old_quit);
     rc = posix_spawnp(&pid, argv[0], &actions, &attr, (char *const *)argv, environ);
+    if (!rc && copy && copy->seconds) limited_group = (sig_atomic_t)pid;
     if (ends[1] >= 0) close(ends[1]);
     if (!rc && ends[0] >= 0) reaped = drain(ends[0], pid, copy, &st);
     if (ends[0] >= 0) close(ends[0]);

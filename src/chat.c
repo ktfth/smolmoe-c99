@@ -732,6 +732,7 @@ static int ask_correction(const ChatContext *c, Reply *r, const Attempt *failed,
     char title[256], names[400], question[600 + FIX_COMMAND_MAX], err[512];
     LogMessage m;
     FileTail raw;
+    const uint32_t calls = c->engine->stats.tool_calls;
     int rc, got;
     if (!r->text) return -1;
     raw_of(&failed->copy, &raw);
@@ -752,7 +753,8 @@ static int ask_correction(const ChatContext *c, Reply *r, const Attempt *failed,
     r->silent = 0;
     free(m.text);
     if (rc < 0) die("%s", sm_last_error());
-    got = rc && !c->engine->stopped && !c->engine->cut && !r->full ? only_command(r->text, r->len, out, cap) : -1;
+    /* Whole, and one reply: a tool call would leave the text of two. */
+    got = rc && !c->engine->stopped && !c->engine->cut && !r->full && c->engine->stats.tool_calls == calls ? only_command(r->text, r->len, out, cap) : -1;
     r->len = r->shown = 0; /* nothing of it stays for the next reply */
     r->full = 0;
     return got;

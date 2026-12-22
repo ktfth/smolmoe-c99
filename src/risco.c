@@ -825,17 +825,21 @@ static void expressao(Leitura *l, const char *const *w, const unsigned char *m, 
             return;
         }
         if (eq[1]) { /* $x=rm x: the rest of the word is the first word of the statement */
-            if ((m[i] & M_ASPAS_IGUAL) || inicio_de_valor(eq + 1, 0)) return;
+            const int encadeia = !(m[i] & M_ASPAS_IGUAL) && (eq[1] == '$' || eq[1] == '[');
+            if (!encadeia && ((m[i] & M_ASPAS_IGUAL) || inicio_de_valor(eq + 1, 0))) return;
             rhs[0] = eq + 1;
             mr[0] = 0;
             for (k = 1; i + k < n; ++k) {
                 rhs[k] = w[i + k];
                 mr[k] = m[i + k];
             }
-            classificar_comando(l, rhs, mr, k, 0);
+            if (encadeia) expressao(l, rhs, mr, k); /* $a=$b.P = 1: there may be another assignment */
+            else classificar_comando(l, rhs, mr, k, 0);
             return;
         }
-        if (i + 1 < n && !inicio_de_valor(w[i + 1], m[i + 1])) classificar_comando(l, w + i + 1, m + i + 1, n - i - 1, 0);
+        if (i + 1 < n && !(m[i + 1] & M_ASPAS) && (w[i + 1][0] == '$' || w[i + 1][0] == '['))
+            expressao(l, w + i + 1, m + i + 1, n - i - 1);
+        else if (i + 1 < n && !inicio_de_valor(w[i + 1], m[i + 1])) classificar_comando(l, w + i + 1, m + i + 1, n - i - 1, 0);
         return;
     }
 }
@@ -917,6 +921,11 @@ static void classificar_comando(Leitura *l, const char *const *w, const unsigned
     }
     if (igual(nome, "find")) { /* the command of -exec is classified as a command of its own */
         int r = 0, j;
+        for (i = 1; l->kind != SHELL_CMD && i < n; ++i)
+            if (strchr(w[i], '$')) { /* also inside -exec: its value may be "; -delete" */
+                subir(out, RISCO_DESCONHECIDO, "o find recebe uma variável, que pode ser a opção que apaga");
+                return;
+            }
         resto[r++] = w[0];
         for (i = 1; i < n && r < PALAVRAS_MAX; ++i) {
             if (igual(w[i], "-exec") || igual(w[i], "-execdir") || igual(w[i], "-ok") || igual(w[i], "-okdir")) {

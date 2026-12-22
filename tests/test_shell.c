@@ -157,6 +157,16 @@ static void test_time_limit(void) {
     CHECK(copy.timed_out && now_seconds() - t0 < 10, "not ended: %.1f s", now_seconds() - t0);
     CHECK(copy.len >= 5 && !memcmp(copy.data, "antes", 5), "the output before the limit is lost");
     free(copy.data);
+#if !defined(_WIN32)
+    /* closing its output does not free it from the limit */
+    memset(&copy, 0, sizeof(copy));
+    copy.quiet = 1;
+    copy.seconds = 1;
+    t0 = now_seconds();
+    CHECK(shell_execute_copy(&sh, "exec >&- 2>&-; sleep 30; true", 1, &copy, &status) && copy.timed_out &&
+              now_seconds() - t0 < 10, "a program with its output closed was not ended");
+    free(copy.data);
+#endif
     memset(&copy, 0, sizeof(copy));
     copy.quiet = 1;
     copy.seconds = 20;

@@ -1,6 +1,6 @@
 name: release
 
-# A tag v* publishes a release. "Run workflow" builds a draft for any tag name, to try the pipeline.
+# A tag v* publishes a release. "Run workflow" builds a draft, to try the pipeline.
 # Each job uploads its files straight to the release instead of passing Actions artifacts: in a
 # private repository artifacts count against a small storage quota, and these are about 18 GB.
 on:
@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Tag (created on this commit if it does not exist)"
+        description: "vX.Y.Z or vX.Y.Z-rcN, with a CHANGELOG section for X.Y.Z (the tag is created if it does not exist)"
         required: true
       draft:
         description: "Leave the release as a draft"
