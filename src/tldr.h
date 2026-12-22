@@ -52,6 +52,11 @@ int tldr_find_name(const Tldr *m, const char *message, int windows, TldrHit *hit
  * reaches the thresholds. */
 int tldr_find_task(const Tldr *m, const char *message, int windows, TldrHit *hit);
 
+/* The page for a system or database the message names that is not the chat's own ("no postgres", "no SQL Server", "no
+ * android"; only in the files of scripts/manuais/todos.ts): by name among its pages, then by name among the others,
+ * then by task among its pages. Returns 0 when none is named or the file has no page for it. */
+int tldr_find_asked(const Tldr *m, const char *message, int windows, TldrHit *hit);
+
 /* The text that goes before the message:
  *   Exemplos do manual de nmap (tldr-pages): <its description>
  *   ```bash
@@ -59,7 +64,7 @@ int tldr_find_task(const Tldr *m, const char *message, int windows, TldrHit *hit
  *   <command>
  *   ```
  *   <blank line>
- * ("powershell" for a windows/ page). Returns its length, NUL-terminated; 0
+ * ("powershell" for a windows/ page, "sql" for a database; the page's source in the parentheses). Returns its length, NUL-terminated; 0
  * when it does not fit. */
 size_t tldr_prefix(const Tldr *m, const TldrHit *hit, char *out, size_t cap);
 
@@ -69,7 +74,7 @@ int tldr_page_count(const Tldr *m);
 #define CONTEXT_PREFIX_MAX (BOOK_PREFIX_MAX > TLDR_PREFIX_MAX ? BOOK_PREFIX_MAX : TLDR_PREFIX_MAX)
 
 /* What goes before a chat message, the first that applies: the manual of a
- * command it names, the command book's tasks it matches (when book), the
+ * command it names (first for a system or database it names), the command book's tasks it matches (when book), the
  * manual of the task it matches. m NULL: no manuals. Returns the prefix's
  * length (0: none) and, in note, the line for stderr: "(manual: nmap)" or
  * "(livro de comandos: a, b)". out holds at least CONTEXT_PREFIX_MAX bytes. */

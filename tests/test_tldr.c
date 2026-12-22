@@ -203,6 +203,70 @@ static void test_bad_files(const char *dir) {
     mem_release(&mem);
 }
 
+/* SMMAN2: several sources, and platforms only searched when the message names them. */
+#define V2_HEAD "SMMAN2\tx\t7\t7\t4\t1\t1\t10\t1\n!no\n~creat\t9\n~index\t9\n~instal\t9\n~updat\t9\n=indic\tindex\n"
+static const char V2[] = V2_HEAD
+    "@create-index\tsqlserver\tn\tMicrosoft Learn\td\n-creat index\tCreate an index\n\tCREATE INDEX ms ON t (c);\n"
+    "@create-index\tpostgres\tn\tPostgreSQL\td\n-creat index\tCreate an index\n\tCREATE INDEX pg ON t (c);\n"
+    "@input\tandroid\tn\ttldr-pages\td\n-updat\tx\n\tinput tap\n"
+    "@pg_dump\tcommon\tn\ttldr-pages\td\n-creat\tDump\n\tpg_dump db\n"
+    "@pm-list-packages\tandroid\tn\ttldr-pages\td\n-instal\tList\n\tpm list packages\n"
+    "@postgres\tcommon\tn\ttldr-pages\td\n-creat\tServer\n\tpostgres -D d\n"
+    "@update\tpostgres\tn\tPostgreSQL\td\n-updat\tUpdate rows\n\tUPDATE t SET a = 1;\n";
+
+static int prefix_has(const Tldr *m, const char *message, const char *want) {
+    char text[CONTEXT_PREFIX_MAX], note[160];
+    size_t n = context_prefix(m, 0, BOOK_LINUX, message, text, sizeof(text), note, sizeof(note));
+    return want ? n > 0 && strstr(text, want) != NULL : n == 0;
+}
+
+static void test_sources(const char *dir) {
+    Memory mem;
+    Tldr *m;
+    char path[1024];
+    memset(&mem, 0, sizeof(mem));
+    mem.limit = (size_t)16 << 20;
+    snprintf(path, sizeof(path), "%s/smolmoe-test-fontes-%lu-%lu.smman", dir, (unsigned long)time(NULL),
+             (unsigned long)clock());
+    write_file(path, V2);
+    m = tldr_load(path, &mem);
+    CHECK(m != NULL, "several sources: %s", sm_last_error());
+    if (m) {
+        CHECK(prefix_has(m, "CREATE INDEX no Postgres", "(PostgreSQL): d\n```sql\n# Create an index\nCREATE INDEX pg"),
+              "the named database's page, credited, in an sql block, capitals and all");
+        CHECK(prefix_has(m, "create index no SQL Server?", "CREATE INDEX ms"), "a platform named by two words");
+        CHECK(prefix_has(m, "índice no postgres", "CREATE INDEX pg"), "by task among the named database's pages");
+        CHECK(prefix_has(m, "backup com pg_dump no postgres", "pg_dump db"), "a common/ command named with it");
+        CHECK(prefix_has(m, "o que é o postgres?", "postgres -D d"), "the platform's word alone is still the command");
+        CHECK(prefix_has(m, "pm list packages no android", "pm list packages"), "a name of three words");
+        CHECK(prefix_has(m, "o input do formulário", NULL), "an android page needs android in the message");
+        CHECK(prefix_has(m, "update dos preços", NULL), "an SQL page needs its database in the message");
+        CHECK(prefix_has(m, "create index", NULL), "no database named: neither is guessed");
+    }
+    write_file(path, "SMMAN2\tx\t3\t3\t3\t0\t1\t10\t2\n!no\n~drop\t9\n~reconst\t9\n~table\t9\n"
+                     "@a-drop-table\tpostgres\tn\tP\td\n-drop table\tx\n\tLONG\n@drop-table\tpostgres\tn\tP\td\n-drop table\tx\n\tSHORT\n"
+                     "@zz\tpostgres\tnt\tS\tReconstruir table\n-table\tx\n\tOWN\n");
+    m = tldr_load(path, &mem);
+    CHECK(m == NULL, "a stem of seven letters");
+    write_file(path, "SMMAN2\tx\t3\t3\t3\t0\t1\t10\t2\n!no\n~drop\t9\n~recons\t9\n~table\t9\n"
+                     "@a-drop-table\tpostgres\tn\tP\td\n-drop table\tx\n\tLONG\n@drop-table\tpostgres\tn\tP\td\n-drop table\tx\n\tSHORT\n"
+                     "@zz\tpostgres\tnt\tS\tReconstruir table\n-table\tx\n\tOWN\n");
+    m = tldr_load(path, &mem);
+    CHECK(m != NULL, "ties: %s", sm_last_error());
+    if (m) {
+        CHECK(prefix_has(m, "table: drop, no postgres", "SHORT"), "a tie goes to the shorter name");
+        CHECK(prefix_has(m, "reconstruir table no postgres", "OWN"), "a Portuguese description counts as the name");
+    }
+    write_file(path, "SMMAN1\tx\t1\t1\t1\t0\t1\t10\t1\n!a\n~b\t5\n@x\tpostgres\tn\tdesc\n-b\td\n\tcmd\n");
+    CHECK(tldr_load(path, &mem) == NULL, "version 1 has only common, linux and windows");
+    write_file(path, "SMMAN2\tx\t1\t1\t1\t0\t1\t10\t1\n!a\n~b\t5\n@x\tlinux\tn\tf```\tdesc\n-b\td\n\tcmd\n");
+    CHECK(tldr_load(path, &mem) == NULL, "a code fence in the source's name");
+    write_file(path, "SMMAN2\tx\t1\t1\t1\t0\t1\t10\t1\n!a\n~b\t5\n@x\tlinux\tn\t\tdesc\n-b\td\n\tcmd\n");
+    CHECK(tldr_load(path, &mem) == NULL, "a page without a source");
+    remove(path);
+    mem_release(&mem);
+}
+
 int main(int argc, char **argv) {
     const char *path = argc > 1 ? argv[1] : "tests/fixtures/manuais/mini.smman";
     const char *tmp = getenv("TEMP") ? getenv("TEMP") : getenv("TMPDIR") ? getenv("TMPDIR") : ".";
@@ -222,6 +286,7 @@ int main(int argc, char **argv) {
     test_context(m);
     mem_release(&mem);
     test_bad_files(tmp);
+    test_sources(tmp);
     if (failures) {
         fprintf(stderr, "%d failure(s)\n", failures);
         return 1;

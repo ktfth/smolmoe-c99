@@ -30,6 +30,36 @@ prompt, páginas fora de ordem), mas um arquivo bem formado com exemplos malicio
 entra) e para se o git falhar; o cabeçalho traz o commit do tldr-pages, com `+modificado` quando um arquivo versionado
 foi mudado, e `baixar.ts` se recusa a seguir nesse caso.
 
+## Todos os manuais num arquivo só
+
+```sh
+make manuais-todos                            # baixa as fontes e gera manuais/todos.smman
+build/smolmoe --manuais manuais/todos.smman
+```
+
+O `todos.smman` tem 10162 páginas e 43165 exemplos (o `tldr.smman` não muda: é o que passou pelo eval cego):
+
+| fonte | o que traz | páginas | licença |
+|---|---|---|---|
+| tldr-pages | os mesmos do `tldr.smman`, mais Android, macOS, BSDs, SunOS, DOS e Cisco IOS | 7627 | CC BY 4.0 |
+| Microsoft Learn | comandos do Windows e cmdlets do PowerShell que o tldr não tem | 864 | CC BY 4.0 |
+| Microsoft Learn | Transact-SQL, DBCC, `sys.dm_*` e procedures `sp_*` com exemplo (SQL Server) | 1454 | CC BY 4.0 |
+| PostgreSQL | referência dos comandos SQL | 181 | licença PostgreSQL |
+| cheat/cheatsheets | só o que nenhuma outra fonte tem (`nmcli`) | 14 | CC0 |
+| `scripts/manuais/proprios/` | escritas aqui, em português: `dism`, `bootrec`, discos, Gentoo, manutenção de SQL | 22 | a do projeto |
+
+- **Uma fonte não substitui a outra:** o tldr vem primeiro, depois as próprias, e as demais só preenchem o que falta.
+- **Um comando por exemplo:** o que não cabe numa linha sem mudar de sentido (scripts, lotes com `GO` que dependem da
+  ordem, texto com quebra de linha) fica de fora. Uma página sem exemplo mostra a sintaxe, quando é curta.
+- **SQL, Android, macOS, BSD, DOS e Cisco só entram quando a mensagem cita o sistema** ("no postgres", "no SQL Server",
+  "no android"). Sem isso, `update` ou `input` seriam palavras comuns, e não daria para saber de qual banco se fala.
+  Com o sistema citado, a ordem é: nome entre as páginas dele, nome entre as outras (`pg_dump`), tarefa entre as dele.
+- **As descrições da Microsoft e do Postgres estão em inglês.** As do SQL Server usam os bancos de exemplo da Microsoft
+  (`AdventureWorks`): o modelo precisa trocar os nomes.
+- **A Gentoo Wiki ficou de fora:** o `robots.txt` dela recusa agentes de IA e o download automático dá 403.
+- **Não foi medido com modelo.** A busca foi conferida com cerca de 40 perguntas, algumas usadas para ajustá-la: isso não
+  é um teste cego. O ganho nas respostas ainda precisa de um eval próprio.
+
 ## O que vai para o modelo
 
 Antes da mensagem vai um bloco como este, com no máximo 3 exemplos da página:
@@ -144,6 +174,11 @@ wireshark, `netexec` para o crackmapexec).
 | `scripts/manuais/gen.ts` | gera o `.smman` (formato descrito no topo do arquivo) |
 | `scripts/manuais/baixar.ts` | clona o tldr no commit fixo (`TLDR_COMMIT` no Makefile) |
 | `scripts/manuais/eval.ts` | o eval cego |
+| `scripts/manuais/todos.ts` | gera o `todos.smman` (formato SMMAN2: cada página diz a fonte) |
+| `scripts/manuais/extrair.ts` | lê o Markdown da Microsoft, o SGML do PostgreSQL e o cheat |
+| `scripts/manuais/fontes.ts` | repositórios e commits fixos, com download só das pastas usadas |
+| `scripts/manuais/glossario-sql.ts` | glossário extra do `todos.smman` |
+| `scripts/manuais/proprios/` | páginas escritas aqui |
 | `src/tldr.c`, `src/tldr.h` | carga e busca no runtime; `context_prefix` decide entre manual e livro |
 | `tests/test_tldr.c`, `tests/manuais.test.ts` | testes, sobre um mini-tldr em `tests/fixtures/manuais` |
 

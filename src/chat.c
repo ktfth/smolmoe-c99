@@ -551,7 +551,7 @@ void chat_run(const ChatContext *c) {
         fprintf(stderr, "Livro de comandos: perguntas de manutenção levam ao modelo exemplos reais de %s.\n",
                 book_shell_name(c->book_shell));
     if (message && c->tldr)
-        fprintf(stderr, "Manuais: %d páginas (tldr-pages); um comando citado leva os exemplos dele ao modelo.\n",
+        fprintf(stderr, "Manuais: %d páginas; um comando citado leva os exemplos dele ao modelo.\n",
                 tldr_page_count(c->tldr));
     papel_anunciar(&papel, stderr_color(), stderr);
     for (;;) {

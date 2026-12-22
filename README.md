@@ -314,7 +314,7 @@ O espaço livre do disco pode ser visto com o comando `df -h` ...
 
 ### Manuais de comandos (experimental)
 
-`make manuais` gera `manuais/tldr.smman` a partir do [tldr-pages](https://github.com/tldr-pages/tldr) (CC BY 4.0): exemplos reais de 7143 páginas de comandos, inclusive 65 das 80 ferramentas de segurança de uma lista local. Com `--manuais manuais/tldr.smman` (ou `SMOLMOE_MANUAIS`), uma pergunta que cita um comando leva até 3 exemplos dele ao modelo, e o chat avisa `(manual: nmap)`. Fica desligado por padrão até o teste cego mostrar ganho. Detalhes em `docs/MANUAIS.md`.
+`make manuais` gera `manuais/tldr.smman` a partir do [tldr-pages](https://github.com/tldr-pages/tldr) (CC BY 4.0): exemplos reais de 7143 páginas de comandos, inclusive 65 das 80 ferramentas de segurança de uma lista local. Com `--manuais manuais/tldr.smman` (ou `SMOLMOE_MANUAIS`), uma pergunta que cita um comando leva até 3 exemplos dele ao modelo, e o chat avisa `(manual: nmap)`. Fica desligado por padrão até o teste cego mostrar ganho. `make manuais-todos` gera `manuais/todos.smman`, que soma Windows, PowerShell, SQL Server, PostgreSQL, Android e macOS. Detalhes em `docs/MANUAIS.md`.
 
 ---
 
