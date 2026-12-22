@@ -94,6 +94,50 @@ Derived artifacts in this repository, under the same license and notice:
   translations, unmodified;
 - `tests/fixtures/manuais/mini.smman`: those pages transformed as above.
 
+## Other command manuals (manuais/todos.smman)
+
+`manuais/todos.smman`, made by `make manuais-todos` and not committed, joins
+tldr-pages (above) with the sources below, at the commits pinned in
+`scripts/manuais/fontes.ts`. Changes to all of them: reduced to a description
+and one-line examples (comments, prompts, output, `USE` and `GO` removed),
+with stems added for search. Each page keeps its source's name, which the
+prompt shows. Whoever distributes the file must carry these notices with it.
+
+- Windows commands (https://github.com/MicrosoftDocs/windowsserverdocs),
+  PowerShell reference (https://github.com/MicrosoftDocs/PowerShell-Docs) and
+  Transact-SQL reference (https://github.com/MicrosoftDocs/sql-docs):
+  Copyright (c) Microsoft Corporation, documentation under the Creative
+  Commons Attribution 4.0 International license
+  (https://creativecommons.org/licenses/by/4.0/), code under the MIT license.
+- PostgreSQL SQL command reference (https://github.com/postgres/postgres,
+  `doc/src/sgml/ref`), under the PostgreSQL License:
+
+  > PostgreSQL Database Management System
+  > (also known as Postgres, formerly known as Postgres95)
+  >
+  > Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group
+  >
+  > Portions Copyright (c) 1994, The Regents of the University of California
+  >
+  > Permission to use, copy, modify, and distribute this software and its
+  > documentation for any purpose, without fee, and without a written agreement
+  > is hereby granted, provided that the above copyright notice and this
+  > paragraph and the following two paragraphs appear in all copies.
+  >
+  > IN NO EVENT SHALL THE UNIVERSITY OF CALIFORNIA BE LIABLE TO ANY PARTY FOR
+  > DIRECT, INDIRECT, SPECIAL, INCIDENTAL, OR CONSEQUENTIAL DAMAGES, INCLUDING
+  > LOST PROFITS, ARISING OUT OF THE USE OF THIS SOFTWARE AND ITS
+  > DOCUMENTATION, EVEN IF THE UNIVERSITY OF CALIFORNIA HAS BEEN ADVISED OF THE
+  > POSSIBILITY OF SUCH DAMAGE.
+  >
+  > THE UNIVERSITY OF CALIFORNIA SPECIFICALLY DISCLAIMS ANY WARRANTIES,
+  > INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY
+  > AND FITNESS FOR A PARTICULAR PURPOSE.  THE SOFTWARE PROVIDED HEREUNDER IS
+  > ON AN "AS IS" BASIS, AND THE UNIVERSITY OF CALIFORNIA HAS NO OBLIGATIONS TO
+  > PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
+
+- cheat/cheatsheets (https://github.com/cheat/cheatsheets): CC0 1.0.
+
 ## Unicode data
 
 `src/unicode_class.h` (UnicodeData.txt 16.0.0) and `src/unicode_nfc.h`

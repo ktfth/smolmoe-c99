@@ -99,7 +99,7 @@ OBJ_LIB    := $(LIB:%=$(BUILD)/obj/%.o)
 
 .PHONY: all scalar tools test test-unit test-integration sanitize release release-gui clean bench models qwen-pt wasi web gui \
 	qwen qwen-gui qwen-q5 qwen-q5-gui qwen-1.5b qwen-1.5b-gui qwen-1.5b-weights gemma gemma-gui gemma-weights phi phi-gui dolphin dolphin-gui dolphin-q5 dolphin-weights deepseek deepseek-gui deepseek-weights granite granite-gui granite-weights stories all-models phi-weights \
-	chat run-gui run-web help inventario fuzz fuzz-run bench-kernels bateria manuais
+	chat run-gui run-web help inventario fuzz fuzz-run bench-kernels bateria manuais manuais-todos
 
 all: $(BIN) $(QUANTIZE) $(BUNDLE)
 scalar: $(BIN_SCALAR)
@@ -419,6 +419,7 @@ help:
 	$(info $(EMPTY)  make test            testes (em C e com o bun))
 	$(info $(EMPTY)  make bateria         todos os modelos de models/ nos mesmos casos: tabela modelo x caso)
 	$(info $(EMPTY)  make manuais         manuais de comandos (tldr-pages) em manuais/tldr.smman, para --manuais)
+	$(info $(EMPTY)  make manuais-todos   os mesmos mais Windows, PowerShell, SQL Server, Postgres e outros, em manuais/todos.smman)
 	$(info $(EMPTY)  make inventario      inventário defensivo só leitura (coleta no Linux e no Windows) e os testes dele)
 	$(info )
 	$(info Um executável por modelo, com o programa e os pesos num arquivo só, em $(DIST)/:)
@@ -586,6 +587,13 @@ TLDR_DIR ?= downloads/tldr
 manuais:
 	bun scripts/manuais/baixar.ts $(TLDR_DIR) $(TLDR_COMMIT)
 	bun scripts/manuais/gen.ts $(TLDR_DIR) manuais/tldr.smman
+
+# Every manual in one file: tldr-pages (all systems), Microsoft's Windows, PowerShell and Transact-SQL references,
+# PostgreSQL's SQL reference and cheat/cheatsheets, at the commits of scripts/manuais/fontes.ts.
+FONTES_DIR ?= downloads/manuais
+manuais-todos:
+	bun scripts/manuais/baixar.ts $(TLDR_DIR) $(TLDR_COMMIT)
+	bun scripts/manuais/todos.ts $(TLDR_DIR) $(FONTES_DIR) manuais/todos.smman
 
 # Kernel microbenchmark (no model weights). Prints before/after tok/s-equivalent.
 BENCH_MATMUL := $(BUILD)/bench-matmul$(EXE)

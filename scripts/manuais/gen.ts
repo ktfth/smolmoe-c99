@@ -18,6 +18,8 @@
  *                                  name in a question), t (Portuguese descriptions)
  *   -stem stem ... <tab> description    an example of the page above
  *   <tab>command                        its command line
+ * SMMAN2 (todos.ts: several sources in one file) has one more field in the page record, the source, before the
+ * description; and pages of PLATAFORMAS_CITADAS.
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -28,7 +30,11 @@ import { KALI } from "./kali";
 import { type Pagina, lerPagina, traduzir } from "./tldr";
 
 export const PLATAFORMAS = ["common", "linux", "windows"] as const;
-export type Plataforma = (typeof PLATAFORMAS)[number];
+/* Found only when the question names them ("no android", "no postgres"): src/tldr.c, asked_platform(). */
+export const PLATAFORMAS_CITADAS = ["android", "osx", "freebsd", "openbsd", "netbsd", "sunos", "dos", "cisco-ios",
+  "sqlserver", "postgres"] as const;
+export const TODAS_PLATAFORMAS = [...PLATAFORMAS, ...PLATAFORMAS_CITADAS] as const;
+export type Plataforma = (typeof TODAS_PLATAFORMAS)[number];
 
 /* Page names that are also everyday Portuguese words: a question that says them does not ask for the command
  * ("o tempo", "a data", "como" is not `como`). They are still found by the words of their examples. */
@@ -54,12 +60,12 @@ function git(dir: string, args: readonly string[]): string {
 
 /** The page files of a tldr folder: in a clone, only the ones git tracks (an untracked or ignored file is not the
  * pinned commit's); outside a clone (the tests' fixture), every .md. Paths like "pages/common/tar.md". */
-export function paginasDe(dir: string): ReadonlySet<string> {
+export function paginasDe(dir: string, plataformas: readonly Plataforma[] = PLATAFORMAS): ReadonlySet<string> {
   if (existsSync(join(dir, ".git")))
     return new Set(git(dir, ["ls-files", "-z", "--", "pages", "pages.pt_BR"]).split("\0").filter((x) => x.endsWith(".md")));
   const out = new Set<string>();
   for (const sub of ["pages", "pages.pt_BR"])
-    for (const p of PLATAFORMAS) {
+    for (const p of plataformas) {
       const pasta = join(dir, sub, p);
       if (existsSync(pasta)) for (const x of readdirSync(pasta)) if (x.endsWith(".md")) out.add(`${sub}/${p}/${x}`);
     }
@@ -108,6 +114,7 @@ export interface Entrada {
   readonly plataforma: Plataforma;
   readonly pagina: Pagina;
   readonly traduzida: boolean;
+  readonly fonte?: string; /* who the examples are credited to; tldr-pages when absent */
 }
 
 export function radicais(texto: string): string[] {
@@ -148,10 +155,15 @@ export function resolverApelidos(entradas: readonly Entrada[]): Entrada[] {
   return out;
 }
 
-export function lerTldr(dir: string): Entrada[] {
+export function ordenarEntradas(entradas: readonly Entrada[]): Entrada[] {
+  const ordem = (p: Plataforma) => TODAS_PLATAFORMAS.indexOf(p);
+  return [...entradas].sort((a, b) => (a.chave < b.chave ? -1 : a.chave > b.chave ? 1 : ordem(a.plataforma) - ordem(b.plataforma)));
+}
+
+export function lerTldr(dir: string, plataformas: readonly Plataforma[] = PLATAFORMAS): Entrada[] {
   const entradas: Entrada[] = [];
-  const paginas = paginasDe(dir);
-  for (const plataforma of PLATAFORMAS) {
+  const paginas = paginasDe(dir, plataformas);
+  for (const plataforma of plataformas) {
     for (const arquivo of arquivosEm(paginas, "pages", plataforma)) {
       const en = lerPagina(readFileSync(join(dir, "pages", plataforma, arquivo), "utf8"));
       if (!en) continue;
@@ -161,8 +173,7 @@ export function lerTldr(dir: string): Entrada[] {
       entradas.push({ chave: arquivo.slice(0, -3), plataforma, pagina, traduzida });
     }
   }
-  const ordem = (p: Plataforma) => PLATAFORMAS.indexOf(p);
-  return resolverApelidos(entradas).sort((a, b) => (a.chave < b.chave ? -1 : a.chave > b.chave ? 1 : ordem(a.plataforma) - ordem(b.plataforma)));
+  return ordenarEntradas(resolverApelidos(entradas));
 }
 
 /* Tabs and newlines would break the records. */
@@ -176,13 +187,13 @@ export const PONTOS = 12000;
 export const PALAVRAS = 2;
 
 export function gerar(entradas: readonly Entrada[], commit: string, portugues: ReadonlySet<string> = new Set(),
-  pontos = PONTOS, palavras = PALAVRAS): string {
+  pontos = PONTOS, palavras = PALAVRAS, extra?: { readonly glossario: Readonly<Record<string, readonly string[]>> }): string {
   const porPagina = entradas.map((e) => e.pagina.exemplos.map((x) => radicais(x.descricao)));
   const exemplos = porPagina.flat();
   const df = new Map<string, number>();
   for (const r of exemplos) for (const s of r) df.set(s, (df.get(s) ?? 0) + 1);
   const glossario = new Map<string, Set<string>>();
-  for (const [pt, ens] of Object.entries(GLOSSARIO)) {
+  for (const [pt, ens] of [...Object.entries(GLOSSARIO), ...Object.entries(extra?.glossario ?? {})]) {
     const chave = stem(fold(pt));
     const alvo = glossario.get(chave) ?? new Set<string>();
     for (const en of ens) for (const s of radicais(en)) if (s !== chave) alvo.add(s);
@@ -191,7 +202,7 @@ export function gerar(entradas: readonly Entrada[], commit: string, portugues: R
   const radicaisOrdenados = ordenar(df.keys());
   const stop = ordenar(STOP);
   const out: string[] = [
-    ["SMMAN1", commit, entradas.length, exemplos.length, radicaisOrdenados.length, glossario.size, stop.length, pontos,
+    [extra ? "SMMAN2" : "SMMAN1", commit, entradas.length, exemplos.length, radicaisOrdenados.length, glossario.size, stop.length, pontos,
       palavras].join("\t"),
     ...stop.map((w) => `!${w}`),
     ...radicaisOrdenados.map((s) => `~${s}\t${Math.round(1000 * Math.log(1 + exemplos.length / df.get(s)!))}`),
@@ -199,7 +210,7 @@ export function gerar(entradas: readonly Entrada[], commit: string, portugues: R
   ];
   entradas.forEach((e, p) => {
     const flags = (buscavelPeloNome(e.chave, portugues) ? "n" : "") + (e.traduzida ? "t" : "");
-    out.push(`@${e.chave}\t${e.plataforma}\t${flags}\t${linha(e.pagina.descricao)}`);
+    out.push(`@${e.chave}\t${e.plataforma}\t${flags}\t${extra ? `${linha(e.fonte ?? "tldr-pages")}\t` : ""}${linha(e.pagina.descricao)}`);
     e.pagina.exemplos.forEach((x, i) => {
       out.push(`-${porPagina[p]![i]!.join(" ")}\t${linha(x.descricao)}`);
       out.push(`\t${linha(x.comando)}`);
@@ -208,7 +219,7 @@ export function gerar(entradas: readonly Entrada[], commit: string, portugues: R
   return out.join("\n") + "\n";
 }
 
-function commitDe(dir: string): string {
+export function commitDe(dir: string): string {
   if (!existsSync(join(dir, ".git"))) return "desconhecido"; /* not a clone: git would answer for a parent repo */
   /* A changed tree is not that commit's pages: the header says so instead of naming the commit alone. Untracked
    * files are not read (paginasDe), so only tracked changes count. */

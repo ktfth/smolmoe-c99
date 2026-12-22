@@ -19,13 +19,51 @@
 #define NAME_CANDIDATES 4 /* commands named in one message that are weighed */
 #define FLAG_BY_NAME 1
 #define FLAG_TRANSLATED 2
+#define NAME_PARTS 4 /* words joined in one page name: "pm list packages", "alter default privileges" */
 #define COUNT_MAX 50000000   /* any count in the header: far above the tldr's, far below INT_MAX */
 #define WEIGHT_MAX 1000000   /* a stem's weight, thousandths: ln(1 + examples) stays below 20000 */
 
 typedef struct MPage {
-    const char *name, *platform, *desc;
+    const char *name, *platform, *source, *desc;
     int flags, first, count;
 } MPage;
+
+/* What a page is for. The first three are always searched (the chat's system and common/); the others only when the
+ * message names them: "input", "say" and "update" are also everyday words. `words`: how a message names it, "" ends;
+ * a two-word name has a space. */
+typedef struct Platform {
+    const char *name, *fence;
+    int sql;
+    const char *words[6];
+} Platform;
+
+static const Platform PLATFORMS[] = {
+    {"common", "bash", 0, {""}},
+    {"linux", "bash", 0, {""}},
+    {"windows", "powershell", 0, {""}},
+    {"sqlserver", "sql", 1, {"sql server", "sqlserver", "mssql", "tsql", "t-sql", ""}},
+    {"postgres", "sql", 1, {"postgres", "postgresql", "postgre", "pgsql", ""}},
+    {"android", "bash", 0, {"android", "termux", ""}},
+    {"osx", "bash", 0, {"macos", "osx", "macbook", "imac", ""}},
+    {"freebsd", "bash", 0, {"freebsd", ""}},
+    {"openbsd", "bash", 0, {"openbsd", ""}},
+    {"netbsd", "bash", 0, {"netbsd", ""}},
+    {"sunos", "bash", 0, {"solaris", "sunos", ""}},
+    {"dos", "bat", 0, {"ms-dos", "msdos", "freedos", ""}},
+    {"cisco-ios", "text", 0, {"cisco", ""}},
+};
+#define NPLATFORMS ((int)(sizeof(PLATFORMS) / sizeof(PLATFORMS[0])))
+#define NALWAYS 3 /* common, linux, windows */
+
+static const Platform *platform_named(const char *name) {
+    int i;
+    for (i = 0; i < NPLATFORMS; ++i)
+        if (!strcmp(PLATFORMS[i].name, name)) return &PLATFORMS[i];
+    return NULL;
+}
+
+/* A page left out unless the message names its platform. */
+static int only_asked(const char *platform) { return platform_named(platform) >= PLATFORMS + NALWAYS; }
 
 typedef struct MExample {
     const char *desc, *cmd;
@@ -130,13 +168,15 @@ static char *read_all(const char *path, Memory *mem, size_t *size) {
 }
 
 typedef struct Counts {
-    int stop, stem, gloss, page, ex, task_points, task_words;
+    int version, stop, stem, gloss, page, ex, task_points, task_words;
     long ex_stems, gloss_stems;
 } Counts;
 
 static int header(char *line, Counts *c) {
     char *p = line;
-    if (strcmp(cut(&p, '\t'), "SMMAN1")) return 0;
+    const char *magic = cut(&p, '\t');
+    c->version = !strcmp(magic, "SMMAN1") ? 1 : !strcmp(magic, "SMMAN2") ? 2 : 0;
+    if (!c->version) return 0;
     (void)cut(&p, '\t'); /* the tldr commit */
     return parse_int(cut(&p, '\t'), 1, COUNT_MAX, &c->page) && parse_int(cut(&p, '\t'), 1, COUNT_MAX, &c->ex) &&
            parse_int(cut(&p, '\t'), 1, COUNT_MAX, &c->stem) && parse_int(cut(&p, '\t'), 0, COUNT_MAX, &c->gloss) &&
@@ -222,10 +262,12 @@ static int parse_line(Tldr *m, char *line, const Counts *c, long *gs, long *es) 
         pg->platform = cut(&p, '\t');
         flags = cut(&p, '\t');
         pg->flags = (strchr(flags, 'n') ? FLAG_BY_NAME : 0) | (strchr(flags, 't') ? FLAG_TRANSLATED : 0);
+        pg->source = c->version >= 2 ? cut(&p, '\t') : "tldr-pages";
         pg->desc = p;
         pg->first = m->nex;
         return *pg->name && strlen(pg->name) < NAME_MAX_LEN && clean_text(pg->name) && clean_text(pg->desc) &&
-               (!strcmp(pg->platform, "common") || !strcmp(pg->platform, "linux") || !strcmp(pg->platform, "windows"));
+               *pg->source && clean_text(pg->source) && platform_named(pg->platform) != NULL &&
+               (c->version >= 2 || !only_asked(pg->platform));
     }
     case '-': {
         MExample *x;
@@ -429,8 +471,8 @@ static int platform_rank(const char *platform, int windows) {
     return !strcmp(platform, windows ? "windows" : "linux") ? 0 : 2;
 }
 
-/* The page named `name` for this platform, or -1. */
-static int named_page(const Tldr *m, const char *name, int windows) {
+/* The page named `name` for this platform, or -1. asked: only that platform's pages; NULL: the ones always searched. */
+static int named_page(const Tldr *m, const char *name, int windows, const char *asked) {
     int lo = 0, hi = m->npage, best = -1, i;
     while (lo < hi) {
         int mid = lo + (hi - lo) / 2;
@@ -438,6 +480,7 @@ static int named_page(const Tldr *m, const char *name, int windows) {
         else hi = mid;
     }
     for (i = lo; i < m->npage && !strcmp(m->page[i].name, name); ++i) {
+        if (asked ? strcmp(m->page[i].platform, asked) != 0 : only_asked(m->page[i].platform)) continue;
         if (!(m->page[i].flags & FLAG_BY_NAME)) return -1;
         if (best < 0 || platform_rank(m->page[i].platform, windows) < platform_rank(m->page[best].platform, windows))
             best = i;
@@ -487,10 +530,11 @@ static int count_capital_words(const char *s) {
     return n;
 }
 
-static int name_words(const char *message, char words[][NAME_MAX_LEN], int cap) {
+/* any_case: words in capitals count too ("CREATE INDEX" of an SQL question). */
+static int name_words(const char *message, char words[][NAME_MAX_LEN], int cap, int any_case) {
     char low[BOOK_TEXT_MAX];
     size_t len = strlen(message), i, from = len > sizeof(low) - 1 ? len - (sizeof(low) - 1) : 0;
-    int n = 0, capitals = count_capital_words(message + from);
+    int n = 0, capitals = any_case ? 0 : count_capital_words(message + from);
     for (i = 0; from + i < len; ++i) {
         char c = message[from + i];
         low[i] = c >= 'A' && c <= 'Z' ? (char)(c - 'A' + 'a') : c;
@@ -532,21 +576,71 @@ static int page_uses(const Tldr *m, int page, const char *name) {
     return 0;
 }
 
-int tldr_find_name(const Tldr *m, const char *message, int windows, TldrHit *hit) {
-    char words[QUERY_MAX][NAME_MAX_LEN], pair[2 * NAME_MAX_LEN + 1];
-    int n = name_words(message, words, QUERY_MAX), i, j, page, found[NAME_CANDIDATES], nfound = 0, best = 0;
-    int uses[NAME_CANDIDATES];
+/* words[i..] joined by "-", the most words first, up to NAME_PARTS: the page and how many words it took. */
+static int joined_page(const Tldr *m, char words[][NAME_MAX_LEN], int n, int i, int windows, const char *asked, int *took) {
+    int parts = n - i < NAME_PARTS ? n - i : NAME_PARTS, k, page;
+    for (; parts > 0; --parts) {
+        char name[NAME_PARTS * NAME_MAX_LEN];
+        size_t at = 0;
+        for (k = 0; k < parts; ++k) {
+            size_t len = strlen(words[i + k]); /* shorter than NAME_MAX_LEN: the parts and the "-" fit */
+            if (k) name[at++] = '-';
+            memcpy(name + at, words[i + k], len);
+            at += len;
+        }
+        name[at] = 0;
+        if ((page = named_page(m, name, windows, asked)) >= 0) {
+            *took = parts;
+            return page;
+        }
+    }
+    *took = 1;
+    return -1;
+}
+
+/* Whether words[i] (and the next, for a two-word name) is how a message names platform p. */
+static int names_platform(char words[][NAME_MAX_LEN], int n, int i, const Platform *p) {
+    int k;
+    for (k = 0; p->words[k][0]; ++k) {
+        const char *w = p->words[k], *space = strchr(w, ' ');
+        size_t len = space ? (size_t)(space - w) : strlen(w);
+        if (strlen(words[i]) == len && !strncmp(words[i], w, len) &&
+            (!space || (i + 1 < n && !strcmp(words[i + 1], space + 1))))
+            return 1;
+    }
+    return 0;
+}
+
+/* The platform outside the chat's own that the message names first ("no postgres", "no android"), or NULL. */
+static const Platform *asked_platform(const char *message) {
+    char words[QUERY_MAX][NAME_MAX_LEN];
+    int n = name_words(message, words, QUERY_MAX, 1), i, k;
+    for (i = 0; i < n; ++i)
+        for (k = NALWAYS; k < NPLATFORMS; ++k)
+            if (names_platform(words, n, i, &PLATFORMS[k])) return &PLATFORMS[k];
+    return NULL;
+}
+
+/* Whether the file has pages of p (NULL: no). */
+static int has_platform(const Tldr *m, const Platform *p) {
+    int i;
+    for (i = 0; p && i < m->npage; ++i)
+        if (!strcmp(m->page[i].platform, p->name)) return 1;
+    return 0;
+}
+
+/* skip: a platform whose own names are not looked up as commands ("postgres" in "índice no postgres"). */
+static int find_name(const Tldr *m, const char *message, int windows, const Platform *asked, const Platform *skip,
+                     TldrHit *hit) {
+    char words[QUERY_MAX][NAME_MAX_LEN];
+    int n = name_words(message, words, QUERY_MAX, asked && asked->sql), i, j, page, found[NAME_CANDIDATES], nfound = 0;
+    int uses[NAME_CANDIDATES], best = 0;
     uint64_t *marks;
     for (i = 0; i < n && nfound < NAME_CANDIDATES; ++i) {
-        page = -1;
-        if (i + 1 < n) {
-            size_t a = strlen(words[i]), b = strlen(words[i + 1]);
-            memcpy(pair, words[i], a); /* each is shorter than NAME_MAX_LEN */
-            pair[a] = '-';
-            memcpy(pair + a + 1, words[i + 1], b + 1);
-            if ((page = named_page(m, pair, windows)) >= 0) ++i;
-        }
-        if (page < 0) page = named_page(m, words[i], windows);
+        int took;
+        if (skip && names_platform(words, n, i, skip)) continue;
+        page = joined_page(m, words, n, i, windows, asked ? asked->name : NULL, &took);
+        i += took - 1;
         for (j = 0; j < nfound && found[j] != page; ++j) {}
         if (page >= 0 && j == nfound) found[nfound++] = page;
     }
@@ -564,15 +658,21 @@ int tldr_find_name(const Tldr *m, const char *message, int windows, TldrHit *hit
     return 1;
 }
 
+int tldr_find_name(const Tldr *m, const char *message, int windows, TldrHit *hit) {
+    return find_name(m, message, windows, NULL, NULL, hit);
+}
+
 /* ---- by task ------------------------------------------------------------------------------------------------------- */
 
 int tldr_find_task(const Tldr *m, const char *message, int windows, TldrHit *hit) {
-    uint64_t *marks = query_marks(m, message);
+    uint64_t *marks;
     const char *other = windows ? "linux" : "windows";
     int p, e, best_page = -1, best = 0;
-    if (!marks) return 0;
+    /* "screenshot no macos": a page of this chat's system would answer another question. */
+    if (has_platform(m, asked_platform(message)) || (marks = query_marks(m, message)) == NULL) return 0;
     for (p = 0; p < m->npage; ++p) {
-        if (!strcmp(m->page[p].platform, other)) continue;
+        const char *platform = m->page[p].platform;
+        if (!strcmp(platform, other) || only_asked(platform)) continue;
         for (e = m->page[p].first; e < m->page[p].first + m->page[p].count; ++e) {
             int words, s = example_score(m, e, marks, &words);
             if (s > best && s >= m->task_points && words >= m->task_words) {
@@ -584,6 +684,106 @@ int tldr_find_task(const Tldr *m, const char *message, int windows, TldrHit *hit
     if (best_page >= 0) choose_examples(m, best_page, marks, hit);
     free(marks);
     return best_page >= 0;
+}
+
+/* The bits of the message's words that only name the platform ("sql", "server"): they say nothing of the task. */
+static uint64_t platform_bits(const Tldr *m, const char *message, const Platform *p) {
+    Query q;
+    uint64_t skip = 0;
+    int i, k;
+    query_stems(m, message, &q);
+    for (k = 0; p->words[k][0]; ++k) {
+        const char *w = p->words[k];
+        while (*w) {
+            size_t len = strcspn(w, " -");
+            char s[STEM_CAP];
+            book_stem(w, len, s);
+            for (i = 0; i < q.n; ++i)
+                if (!strcmp(q.stem[i], s)) skip |= (uint64_t)1 << i;
+            w += len + (w[len] != 0);
+        }
+    }
+    return skip;
+}
+
+/* Gives each word of the message (bit) that stem s matches the best weight seen for it. */
+static void take(const Tldr *m, int s, const uint64_t *marks, uint64_t skip, int *best) {
+    uint64_t b = marks[s] & ~skip;
+    int i;
+    for (i = 0; b; ++i, b >>= 1)
+        if ((b & 1) && m->weight[s] > best[i]) best[i] = m->weight[s];
+}
+
+/* The same for a page's name: "restore", or "create" and "index" of create-index. */
+static void take_name(const Tldr *m, const char *name, const uint64_t *marks, uint64_t skip, int *best) {
+    while (*name) {
+        size_t len = strcspn(name, "-_.");
+        char s[STEM_CAP];
+        int i;
+        if (len >= 2) {
+            book_stem(name, len, s);
+            if ((i = find_str(s, m->stem, m->nstem)) >= 0) take(m, i, marks, skip, best);
+        }
+        name += len + (name[len] != 0);
+    }
+}
+
+/* And for a description in Portuguese, the question's own language: it says what the page is for as its name does. */
+static void take_description(const Tldr *m, const char *desc, const uint64_t *marks, uint64_t skip, int *best) {
+    Query q;
+    int i, s;
+    query_stems(m, desc, &q);
+    for (i = 0; i < q.n; ++i)
+        if ((s = find_str(q.stem[i], m->stem, m->nstem)) >= 0) take(m, s, marks, skip, best);
+}
+
+/* By task among one platform's pages. The pool is small and its descriptions alike, so each word of the message counts
+ * once, at its best, and once more when the page is named after it; a tie goes to the shorter name ("drop-table" before
+ * "drop-external-table"), then to the shorter example. Half the points of the search over everything are enough. */
+static int find_asked_task(const Tldr *m, const char *message, const Platform *asked, TldrHit *hit) {
+    uint64_t *marks = query_marks(m, message), skip = platform_bits(m, message, asked);
+    int p, e, i, best_page = -1, best_stems = 0;
+    int64_t best = 0;
+    if (!marks) return 0;
+    for (i = 0; i < m->nstem; ++i) marks[i] &= ~skip;
+    for (p = 0; p < m->npage; ++p) {
+        int named[QUERY_MAX] = {0};
+        if (strcmp(m->page[p].platform, asked->name)) continue;
+        take_name(m, m->page[p].name, marks, skip, named);
+        if (m->page[p].flags & FLAG_TRANSLATED) take_description(m, m->page[p].desc, marks, skip, named);
+        for (e = m->page[p].first; e < m->page[p].first + m->page[p].count; ++e) {
+            const MExample *x = &m->ex[e];
+            int got[QUERY_MAX], words = 0, in_name = 0;
+            int64_t score = 0;
+            memcpy(got, named, sizeof(got));
+            for (i = 0; i < x->nstems; ++i) take(m, m->ex_stems[x->first_stem + i], marks, skip, got);
+            for (i = 0; i < QUERY_MAX; ++i) {
+                words += got[i] > 0;
+                in_name += named[i] > 0;
+                score += (int64_t)got[i] + named[i];
+            }
+            if (score < m->task_points / 2 || (words < m->task_words && !in_name)) continue;
+            if (score == best && best_page >= 0 && best_page != p) {
+                size_t a = strlen(m->page[p].name), b = strlen(m->page[best_page].name);
+                if (a > b || (a == b && x->nstems >= best_stems)) continue;
+            }
+            if (score > best || (score == best && (best_page != p || x->nstems < best_stems))) {
+                best = score;
+                best_stems = x->nstems;
+                best_page = p;
+            }
+        }
+    }
+    if (best_page >= 0) choose_examples(m, best_page, marks, hit);
+    free(marks);
+    return best_page >= 0;
+}
+
+int tldr_find_asked(const Tldr *m, const char *message, int windows, TldrHit *hit) {
+    const Platform *asked = asked_platform(message);
+    if (!has_platform(m, asked)) return 0; /* the search goes on as if it were not named */
+    return find_name(m, message, windows, asked, asked, hit) || find_name(m, message, windows, NULL, asked, hit) ||
+           find_asked_task(m, message, asked, hit);
 }
 
 /* ---- the prompt's text --------------------------------------------------------------------------------------------- */
@@ -604,8 +804,9 @@ size_t tldr_prefix(const Tldr *m, const TldrHit *hit, char *out, size_t cap) {
     p = &m->page[hit->page];
     out[0] = 0;
     ok = put(out, cap, &at, "Exemplos do manual de ") && put(out, cap, &at, p->name) &&
-         put(out, cap, &at, " (tldr-pages)") && (!*p->desc || (put(out, cap, &at, ": ") && put(out, cap, &at, p->desc))) &&
-         put(out, cap, &at, strcmp(p->platform, "windows") ? "\n```bash\n" : "\n```powershell\n");
+         put(out, cap, &at, " (") && put(out, cap, &at, p->source) && put(out, cap, &at, ")") &&
+         (!*p->desc || (put(out, cap, &at, ": ") && put(out, cap, &at, p->desc))) &&
+         put(out, cap, &at, "\n```") && put(out, cap, &at, platform_named(p->platform)->fence) && put(out, cap, &at, "\n");
     for (i = 0; ok && i < hit->count; ++i) {
         const MExample *x = &m->ex[hit->examples[i]];
         ok = put(out, cap, &at, "# ") && put(out, cap, &at, x->desc) && put(out, cap, &at, "\n") &&
@@ -629,6 +830,7 @@ size_t context_prefix(const Tldr *m, int book, BookShell shell, const char *mess
     int found[BOOK_FOUND_MAX], n, i, windows = shell == BOOK_POWERSHELL;
     size_t len;
     note[0] = 0;
+    if (m && tldr_find_asked(m, message, windows, &hit)) return from_manual(m, &hit, out, cap, note, note_cap);
     if (m && tldr_find_name(m, message, windows, &hit)) return from_manual(m, &hit, out, cap, note, note_cap);
     if (book && (n = book_find(message, shell, found)) > 0 && (len = book_prefix(found, n, shell, out, cap)) > 0) {
         size_t at = (size_t)snprintf(note, note_cap, "(livro de comandos:");
