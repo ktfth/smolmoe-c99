@@ -1,7 +1,7 @@
 # smolmoe-inventario
 
-Fotografa, só lendo arquivos, o que importa para a defesa de uma máquina Linux, e mostra o que mudou desde a última
-fotografia. Não usa modelo, não executa outros programas, não acessa a rede e não altera nada.
+Fotografa, só lendo, o que importa para a defesa de uma máquina Linux ou Windows, e mostra o que mudou desde a última
+fotografia. O que segue vale para o Linux; o Windows tem [a sua seção](#windows). Não usa modelo, não executa outros programas, não acessa a rede e não altera nada.
 
 ```sh
 make inventario                                        # o programa e os testes dele (fora de `make`)
@@ -138,4 +138,92 @@ antigo precisa dar o novo). `SM_FUZZ_ITERS=20000 build/test-inventory` roda uma 
 - O **número** de itens não tem teto: uma máquina com milhares de binários SUID gera um relatório grande. Cada linha é
   limitada; o arquivo inteiro, não.
 - **Guarde a base fora da máquina** (ou assinada): quem tem root pode reescrever `base.txt`.
-- Coleta só em Linux. Em Windows o binário só faz `--comparar`; em macOS lê o que existe e deixa o resto de fora.
+- Em macOS lê o que existe e deixa o resto de fora.
+
+## Windows
+
+```powershell
+make inventario                                                  # o programa e as duas suítes de teste
+build\smolmoe-inventario.exe --saida base.txt                    # num terminal de administrador, para ver mais
+build\smolmoe-inventario.exe --saida hoje.txt
+build\smolmoe-inventario.exe --comparar base.txt hoje.txt        # os mesmos códigos: 0, 1 e 2
+```
+
+O formato do relatório e o `--comparar` são os mesmos do Linux. A coleta usa só APIs nativas de leitura (Registro,
+gerenciador de serviços, Agendador e WMI por COM, IP Helper, NetAPI, WinVerifyTrust) e não executa nenhum programa.
+Precisa do Windows 8 ou mais novo, em 64 bits.
+
+| Categoria | Fonte | O que traz |
+|---|---|---|
+| `inicio` | `Run` e `RunOnce` em `HKLM` e em cada hive de usuário carregado, nas visões de 64 e de 32 bits (`WOW6432Node`); pasta Inicializar de todos e de cada perfil | Tipo e texto do valor; atalho com hash, destino e argumentos |
+| `servico` | Gerenciador de serviços, cruzado com a chave `Services` | Início, conta, comando, `servicedll` (o código real de quem roda no `svchost`) e comando em caso de falha, com `usado=não` quando nenhuma ação o chama |
+| `driver` | idem | Início, tipo e imagem. Driver não tem conta |
+| `tarefa` | Agendador, com pastas e tarefas ocultas | Habilitada, conta, gatilhos, cada ação na ordem, a DLL dos handlers COM (inclusive a registrada por um usuário) e o hash da definição |
+| `wmi_filtro`, `wmi_consumidor`, `wmi_vinculo` | `ROOT\subscription` | Quando dispara, o que roda e a ligação entre os dois |
+| `usuario` | Contas locais | SID, ativa, exigência e validade de senha |
+| `admin` | Grupo `S-1-5-32-544`, com qualquer nome | SID de cada membro; o nome só quando a conta é local |
+| `binario` | Todo arquivo apontado pelos itens acima | SHA-256, assinatura Authenticode (embutida ou por catálogo) e assinante; ou `arquivo=ausente`, `sem-acesso` ou `não-aberto` |
+| `porta` (volátil) | IP Helper, TCP em escuta e UDP vinculado, IPv4 e IPv6 | Processo, caminho, serviços do processo e `exposta` |
+| `servico_usuario` (volátil) | Cópias de serviço criadas a cada logon (`CDPUserSvc_2cdc32`) | Como `servico`; o modelo, estável, fica em `servico` |
+| `tarefa_estado` (volátil) | Agendador | Pronta, em execução, na fila ou desabilitada |
+
+Os outros itens apontam para o `binario` pelo caminho. Um `svchost.exe` atualizado é um `~`, não duzentos.
+
+### O que muda sozinho
+
+As três categorias marcadas como voláteis mudam sem que ninguém mexa na máquina: portas UDP efêmeras e de RPC, sufixo
+dos serviços a cada logon, tarefa em execução. As outras não mudam entre duas execuções seguidas (o teste confere).
+Entre dias, também mudam sem ataque: atualizações (`binario`, tarefas do Windows Update), notas de usuário com ou sem
+sessão aberta, e a diferença entre rodar como administrador ou não. **Compare sempre relatórios feitos do mesmo jeito.**
+
+### O que o relatório garante no Windows
+
+- **Fatos, não veredito.** `assinatura=ausente` ou `inválida` diz o que a verificação local respondeu. Muito programa
+  legítimo não é assinado, e há malware assinado.
+- **Nenhum caminho de rede encontrado no sistema é aberto.** Abrir `\\servidor\x.exe` já envia as credenciais NTLM de quem roda. Por isso
+  caminhos UNC, dispositivos, unidades de rede e arquivos sob demanda (OneDrive) são recusados antes de qualquer
+  abertura e viram nota. Junções e links são seguidos à mão, uma pasta por vez, e o destino passa pela mesma regra; as
+  pastas do caminho ficam presas enquanto o arquivo é lido, para ninguém trocá-las por um link, e uma pasta que não
+  pode ser presa é recusada. (Os arquivos que você mesmo passa ao `--comparar` são abertos como estão.)
+- **Assinatura sem consulta à internet:** sem revogação, e só com o que já está em cache nesta máquina. Um certificado
+  intermediário que ela nunca viu sai como `cadeia incompleta sem rede`.
+- **Atalho não é resolvido.** O destino é lido do arquivo; `IShellLink::Resolve` procuraria na rede e poderia
+  regravar o atalho.
+- **O programa que o Windows provavelmente abriria.** Caminho com espaço e sem aspas é testado na ordem do
+  `CreateProcess` (`C:\Program.exe` antes de `C:\Program Files\...`) e marcado `sem_aspas=sim`. Nome sem pasta é
+  procurado em `System32`, na pasta do Windows e no PATH da máquina. A linha original vai sempre junto. As variáveis são as da máquina ou do
+  dono da chave, nunca as de quem roda o inventário.
+- **Texto estranho não se confunde.** Caractere de controle vira `?` e valor longo é cortado, sempre com o SHA-256 do
+  original ao lado. Um item que não cabe na linha começa com `sha256_detalhe=`, do detalhe inteiro. Valor de Registro sem terminador nulo é lido até o fim dos dados.
+- **`--saida`** cria um temporário exclusivo com acesso só para o usuário atual e Administradores, e o renomeia pelo
+  próprio arquivo aberto. Se falhar, o relatório antigo continua como estava. O SYSTEM não está na lista: um backup que
+  roda como SYSTEM pode precisar do privilégio de backup para lê-lo.
+
+### Limites do Windows
+
+- **Sem administrador, há perda que não dá para enumerar.** O gerenciador de serviços e o Agendador omitem, sem erro, o
+  que o usuário não pode ver. O relatório abre com uma nota dizendo isso; serviço que aparece no Registro e não na lista
+  ganha nota própria.
+- **`--saida` recusa FAT32 e exFAT** (a maioria dos pendrives), que não guardam permissões. Grave num disco NTFS e copie
+  depois, sabendo que a cópia fica sem proteção. Também recusa pasta de rede.
+- **`exposta=sim` quer dizer "fora do loopback"**, não que o firewall deixe chegar até lá. UDP não tem "escuta": entra
+  toda porta vinculada, inclusive de quem só envia.
+- **Só hives carregados.** As chaves `Run` de um usuário sem sessão ficam de fora, com nota. Dele, é lida a pasta
+  Inicializar padrão; se ele a mudou de lugar, só o hive diria.
+- **Outros pontos de início ficam de fora:** `Winlogon`, `AppInit_DLLs`, `Image File Execution Options`, pacotes LSA,
+  extensões do Explorer e do navegador, perfis do PowerShell, políticas de grupo e outros namespaces do WMI. O argumento
+  de um `rundll32` ou `powershell` aparece no comando, mas a DLL ou o script dele não ganha hash.
+- **Unidades virtuais** de programas de nuvem que se apresentam como disco local (Google Drive em modo de unidade) não
+  se distinguem de um disco, e abrir um arquivo nelas pode baixá-lo.
+- **Atualização da lista de raízes:** a verificação pede ao Windows que use só o cache, mas o programa não mede se a
+  biblioteca de certificados obedece em todos os casos.
+- **Rootkit de kernel** pode mentir para todas essas APIs. O `--raiz`, que lê um disco montado, só existe no Linux.
+- **Arquivo maior que 256 MiB**, ou que muda durante a leitura, fica sem hash e sem assinatura, com nota.
+- Redirecionar a saída com `>` no Windows PowerShell 5.1 grava UTF-16, que o `--comparar` recusa. Use `--saida`.
+
+Como é testado (`tests/test_inventory_win.c`): textos hostis (sem terminador, bytes ímpares, Unicode, variáveis de outro
+usuário, caminho com espaço sem aspas), links e junções reais para a rede e em círculo, arquivo e chave com acesso
+negado, assinatura embutida, por catálogo e adulterada, a ACL do relatório, e duas coletas da máquina inteira. A
+integração cria um valor de nome aleatório em `HKCU\...\Run` que aponta para um arquivo inexistente, exige a linha
+`+` exata no `--comparar` de verdade e o apaga num processo pai, mesmo quando o filho morre no meio. Se o próprio pai for interrompido, ou a
+máquina cair, o valor `smolmoe-teste-...` pode sobrar; ele aponta para um arquivo que não existe.

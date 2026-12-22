@@ -1164,6 +1164,39 @@ comandos em exemplos curtos, o formato que já tinha funcionado no livro: exempl
 - **Testes:** `tests/test_tldr.c` (busca, plataforma, prefixo, arquivos ruins) e `tests/manuais.test.ts`
   (conversor, gerador, apelidos, nota do eval, `--manuais` e `SMOLMOE_MANUAIS` no binário).
 
+## Iteração 16: o inventário no Windows
+
+**Pedido:** a mesma fotografia defensiva no Windows, só leitura, por APIs nativas, sem rede e sem elevar.
+
+O primeiro plano caiu na revisão (Codex, 15 achados) antes de virar código. O que mudou:
+
+- **Recusar só `\\servidor` não basta.** Uma junção local pode levar a um compartilhamento, e abrir já envia credenciais
+  NTLM. A checagem vem antes de cada abertura e os links são seguidos à mão (`win_open`). As pastas ficam presas com a
+  API comum (abertura sem `FILE_SHARE_DELETE`), em vez da relativa do `ntdll`, que é maior e não documentada por inteiro.
+- **DLL do serviço e do handler COM entram.** Nesta máquina, 231 de 357 serviços rodam no `svchost` e 117 de 215 tarefas
+  são handlers COM. Sem as DLLs, a maioria apontaria para o mesmo binário.
+- **Tarefa pelo XML.** O `taskschd.h` do MinGW não tem `IComHandlerAction`. O XML traz tudo e o leitor recusa DTD.
+- **Uma categoria `binario`**, um item por arquivo, para uma atualização não virar centenas de linhas.
+- **Voláteis separados** (`porta`, `servico_usuario`, `tarefa_estado`), em vez de apagar o sufixo dos serviços por
+  usuário, que fundiria duas sessões.
+- **Membro de domínio fica só com o SID.** Traduzir o nome consultaria o controlador.
+- **`--saida` recusa FAT32 e exFAT** (decisão do dono): sem permissões, a promessa da ACL seria falsa.
+- **Só os arquivos do inventário miram o Windows 8**, porque o campo `hCatAdmin`, exigido para catálogos SHA-256, some
+  no alvo do Makefile (Windows 7).
+
+**O teste que faltava veio da máquina real.** Com a suíte toda verde, o relatório trazia `...\adguardhome\not` como
+binário: uma pasta sem acesso responde "negado" para qualquer nome, e o coletor lia isso como "existe". A regra passou a
+ter três respostas (existe, não existe, não dá para saber).
+
+**A segunda revisão do Codex, já sobre o código,** trouxe outros 15 achados. Os que mudaram o programa: uma pasta que
+não pode ser presa agora é recusada (antes caía numa abertura sem proteção); a pasta do `--saida` fica presa até a
+troca; arquivo grande demais ou que muda no meio não ganha assinatura; dias da semana dos gatilhos aparecem; a expansão
+de variáveis tem teto. O teste da ACL aceitava "sem ACL nenhuma" e agora é testado contra cinco listas erradas. Um
+achado não se confirmou: a zona IPv6 (`%89`) já saía igual à do Windows.
+
+**Medido** (i7-10610U, sem elevação, uma execução): 58 s para 2.514 itens, 993 deles binários. Quase todo o tempo é ler
+os arquivos para hash e assinatura.
+
 ## Iteração 17: Granite 3.1 1B A400M, uma mistura de experts pequena
 
 **Pedido:** um MoE que caiba em qualquer máquina, medido contra o Qwen2.5-1.5B pela regra já fixada. O alvo é o

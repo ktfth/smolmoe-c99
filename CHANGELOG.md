@@ -12,6 +12,7 @@
   comandos. O manual vai junto da mensagem quando ela cita o comando pelo nome, ou, quando ela não casa com o livro
   de comandos, pela tarefa (com um glossário português → inglês). O arquivo de dados fica separado do binário.
   Ficam desligados até o eval cego (`scripts/manuais/eval.ts`) mostrar ganho. Veja `docs/MANUAIS.md`.
+- **`smolmoe-inventario` coleta no Windows:** chaves `Run`/`RunOnce`, pastas Inicializar, serviços e drivers, tarefas agendadas, assinaturas do WMI, portas, contas locais e administradores, com SHA-256 e assinatura Authenticode (embutida ou por catálogo) de cada binário apontado. Só leitura, sem executar outro programa e sem abrir caminho de rede. `--saida` grava com acesso só para o usuário atual e Administradores, e recusa FAT32 e exFAT. O formato e o `--comparar` não mudaram. Limites e categorias voláteis em `docs/INVENTARIO.md`.
 - **Modo Manual, sem modelo (`src/manual.c`):** responde a cinco consultas de leitura com um comando fixo, uma explicação curta e a fonte, para o sistema citado na pergunta (macOS, Linux, Windows) ou o da máquina. As consultas são versão do kernel, versão do sistema, espaço livre, tamanho das pastas e processos por CPU ou memória.
   - **Entradas:** `smolmoe --manual` (com `--prompt` para uma pergunta só), `/manual PERGUNTA` no chat comum, e o botão **Modo Manual (sem modelo)** ou `--manual` na janela.
   - **Sem adivinhar:** pergunta de volta quando há duas leituras, recusa pedidos de mudança e diz o escopo para o resto. Nunca executa nada.
