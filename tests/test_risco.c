@@ -327,6 +327,7 @@ static void test_brechas(void) {
     expect(PS, "Write-Output \342\200\230a'; Remove-Item x; \342\200\230b'", RISCO_DESCONHECIDO);
     expect(PS, "Write-Output \342\200\234a\"", RISCO_DESCONHECIDO);
     expect(SH, "find x -exec echo {} $ACAO", RISCO_DESCONHECIDO);
+    expect(SH, "find \"$HOME\" -type f -exec chmod 600 {} +", RISCO_MUDA);
     expect(PS, "$v = $f.IsReadOnly = $true", RISCO_MUDA);
     expect(PS, "$v=$f.IsReadOnly = $true", RISCO_MUDA);
     expect(PS, "$a = $b = Remove-Item x", RISCO_MUDA);

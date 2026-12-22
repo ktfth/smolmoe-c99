@@ -924,7 +924,7 @@ static void classificar_comando(Leitura *l, const char *const *w, const unsigned
         for (i = 1; l->kind != SHELL_CMD && i < n; ++i)
             if (strchr(w[i], '$')) { /* also inside -exec: its value may be "; -delete" */
                 subir(out, RISCO_DESCONHECIDO, "o find recebe uma variável, que pode ser a opção que apaga");
-                return;
+                break; /* its -exec is still read below: it may be worse */
             }
         resto[r++] = w[0];
         for (i = 1; i < n && r < PALAVRAS_MAX; ++i) {

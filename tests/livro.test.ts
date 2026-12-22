@@ -144,9 +144,9 @@ describe("livro de comandos", () => {
     grupos("powershell").forEach((lines, i) => {
       const out = conferir("powershell", lines, i, ps!);
       expect(out).not.toMatch(/não consegui conferir/);
-      /* The programs (winget, rstrui) are those of a desktop Windows, and the CI is a Server; the cmdlets and
-       * parameters must exist on both. */
-      expect(out).not.toMatch(Bun.which("winget") ? /não achei aqui|não tem o parâmetro/ : /pode ser de um módulo|não tem o parâmetro/);
+      /* Programs of a desktop Windows that Windows Server, the CI's, does not have. */
+      const daqui = Bun.which("winget") ? out : out.replace(/^ {2}- (winget|rstrui): não achei aqui.*$/gm, "");
+      expect(daqui).not.toMatch(/não achei aqui|não tem o parâmetro/);
     });
   }, SLOW);
 

@@ -286,6 +286,7 @@ typedef struct Reply {
     int line_decided;     /* the line at `shown` cannot be a fence */
     ChatStats *stats;     /* first_visible_seconds, of the first message */
     int silent;           /* only kept in text: the runtime reads this reply, the user does not see it */
+    int ended;            /* replies that ended while silent: a tool call, also a refused one, brings another */
     double sent;          /* when the message went to the model; 0: its first byte was already seen */
 } Reply;
 
@@ -466,7 +467,10 @@ static void warn_local(const Reply *r) {
 static void reply_end(void *ctx) {
     Reply *r = (Reply *)ctx;
     char notice[CMDCHECK_NOTICE_MAX];
-    if (r->silent) return;
+    if (r->silent) {
+        ++r->ended;
+        return;
+    }
     if (!r->hold) mdterm_finish(&r->md);
     else if (r->holding) warn_local(r);
     if (r->checker && r->len && cmdcheck_reply(r->checker, r->text, r->len, notice, sizeof(notice)))
@@ -732,7 +736,6 @@ static int ask_correction(const ChatContext *c, Reply *r, const Attempt *failed,
     char title[256], names[400], question[600 + FIX_COMMAND_MAX], err[512];
     LogMessage m;
     FileTail raw;
-    const uint32_t calls = c->engine->stats.tool_calls;
     int rc, got;
     if (!r->text) return -1;
     raw_of(&failed->copy, &raw);
@@ -747,14 +750,15 @@ static int ask_correction(const ChatContext *c, Reply *r, const Attempt *failed,
     }
     c->engine->pasted = 1; /* a number in the error is not a sum to work out */
     r->silent = 1;
+    r->ended = 0;
     r->len = 0;
     r->full = 0;
     rc = engine_send_prefixed(c->engine, m.text, m.len, m.prefix);
     r->silent = 0;
     free(m.text);
     if (rc < 0) die("%s", sm_last_error());
-    /* Whole, and one reply: a tool call would leave the text of two. */
-    got = rc && !c->engine->stopped && !c->engine->cut && !r->full && c->engine->stats.tool_calls == calls ? only_command(r->text, r->len, out, cap) : -1;
+    /* Whole, and the only one: with a tool call the text would be of two replies. */
+    got = rc && !c->engine->stopped && !c->engine->cut && !r->full && r->ended == 1 ? only_command(r->text, r->len, out, cap) : -1;
     r->len = r->shown = 0; /* nothing of it stays for the next reply */
     r->full = 0;
     return got;
