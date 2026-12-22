@@ -22,35 +22,35 @@
  *    sets them for its size). Only the pages of the chat's platform and common/.
  * The examples shown are the page's best-scoring ones, in page order, else
  * its first ones. */
-#ifndef SMOLMOE_MANUAL_H
-#define SMOLMOE_MANUAL_H
+#ifndef SMOLMOE_TLDR_H
+#define SMOLMOE_TLDR_H
 
 #include <stddef.h>
 
 #include "book.h"
 #include "util.h"
 
-#define MANUAL_EXAMPLES 3
-#define MANUAL_PREFIX_MAX 4096
+#define TLDR_EXAMPLES 3
+#define TLDR_PREFIX_MAX 4096
 
-typedef struct Manual Manual;
+typedef struct Tldr Tldr;
 
-typedef struct ManualHit {
+typedef struct TldrHit {
     int page;
-    int examples[MANUAL_EXAMPLES];
+    int examples[TLDR_EXAMPLES];
     int count;
-} ManualHit;
+} TldrHit;
 
 /* Reads a manuals file. NULL with sm_last_error() when it cannot be read or
  * is not one. */
-Manual *manual_load(const char *path, Memory *mem);
+Tldr *tldr_load(const char *path, Memory *mem);
 
 /* The page a message names, and its examples for it. Returns 1 when found. */
-int manual_find_name(const Manual *m, const char *message, int windows, ManualHit *hit);
+int tldr_find_name(const Tldr *m, const char *message, int windows, TldrHit *hit);
 
 /* The page whose examples best match the message's words. Returns 1 when one
  * reaches the thresholds. */
-int manual_find_task(const Manual *m, const char *message, int windows, ManualHit *hit);
+int tldr_find_task(const Tldr *m, const char *message, int windows, TldrHit *hit);
 
 /* The text that goes before the message:
  *   Exemplos do manual de nmap (tldr-pages): <its description>
@@ -61,19 +61,19 @@ int manual_find_task(const Manual *m, const char *message, int windows, ManualHi
  *   <blank line>
  * ("powershell" for a windows/ page). Returns its length, NUL-terminated; 0
  * when it does not fit. */
-size_t manual_prefix(const Manual *m, const ManualHit *hit, char *out, size_t cap);
+size_t tldr_prefix(const Tldr *m, const TldrHit *hit, char *out, size_t cap);
 
-const char *manual_page_name(const Manual *m, int page);
-int manual_page_count(const Manual *m);
+const char *tldr_page_name(const Tldr *m, int page);
+int tldr_page_count(const Tldr *m);
 
-#define CONTEXT_PREFIX_MAX (BOOK_PREFIX_MAX > MANUAL_PREFIX_MAX ? BOOK_PREFIX_MAX : MANUAL_PREFIX_MAX)
+#define CONTEXT_PREFIX_MAX (BOOK_PREFIX_MAX > TLDR_PREFIX_MAX ? BOOK_PREFIX_MAX : TLDR_PREFIX_MAX)
 
 /* What goes before a chat message, the first that applies: the manual of a
  * command it names, the command book's tasks it matches (when book), the
  * manual of the task it matches. m NULL: no manuals. Returns the prefix's
  * length (0: none) and, in note, the line for stderr: "(manual: nmap)" or
  * "(livro de comandos: a, b)". out holds at least CONTEXT_PREFIX_MAX bytes. */
-size_t context_prefix(const Manual *m, int book, BookShell shell, const char *message, char *out, size_t cap,
+size_t context_prefix(const Tldr *m, int book, BookShell shell, const char *message, char *out, size_t cap,
                       char *note, size_t note_cap);
 
 #endif

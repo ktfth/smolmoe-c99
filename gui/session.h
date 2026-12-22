@@ -104,7 +104,7 @@ private:
     static void on_die(const char *message);
 
     const SessionOptions options_;
-    const struct Manual *manual_ = nullptr;  // options_.manuais, read by the constructor
+    const struct Tldr *manual_ = nullptr;  // options_.manuais, read by the constructor
     const std::function<void()> wake_;
     mutable std::mutex mutex_;
     std::condition_variable requests_ready_;

@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Turns tldr-pages into the manuals file the chat reads (--manuais, src/manual.c):
+ * Turns tldr-pages into the manuals file the chat reads (--manuais, src/tldr.c):
  *   bun scripts/manuais/gen.ts TLDR_DIR OUT
  * TLDR_DIR is a clone of https://github.com/tldr-pages/tldr (make manuais pins
  * the commit). The pages of common/, linux/ and windows/ go in, with the

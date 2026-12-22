@@ -4,7 +4,7 @@
  * had not read the manuals file, its search or this script (tests/evals/manuais/perguntas.json, the format of
  * tests/evals/livro-2: id, shell, alvo, pergunta, obrigatorios, proibidos):
  *   A   the question alone (no command book, no manuals);
- *   M   the question with --manuais: the binary puts the manual it finds before it (src/manual.c);
+ *   M   the question with --manuais: the binary puts the manual it finds before it (src/tldr.c);
  *   L   the question with the command book only (--book), the arm the book was measured with;
  *   LM  both, as the chat would run with the manuals on.
  *

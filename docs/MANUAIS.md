@@ -144,7 +144,7 @@ wireshark, `netexec` para o crackmapexec).
 | `scripts/manuais/gen.ts` | gera o `.smman` (formato descrito no topo do arquivo) |
 | `scripts/manuais/baixar.ts` | clona o tldr no commit fixo (`TLDR_COMMIT` no Makefile) |
 | `scripts/manuais/eval.ts` | o eval cego |
-| `src/manual.c`, `src/manual.h` | carga e busca no runtime; `context_prefix` decide entre manual e livro |
-| `tests/test_manual.c`, `tests/manuais.test.ts` | testes, sobre um mini-tldr em `tests/fixtures/manuais` |
+| `src/tldr.c`, `src/tldr.h` | carga e busca no runtime; `context_prefix` decide entre manual e livro |
+| `tests/test_tldr.c`, `tests/manuais.test.ts` | testes, sobre um mini-tldr em `tests/fixtures/manuais` |
 
 A janela desktop usa os manuais com `--manuais ARQUIVO` (ou `SMOLMOE_MANUAIS`), sem o livro de comandos e com as ferramentas desligadas: com as duas coisas ligadas, o Qwen2.5 1.5B respondeu com uma chamada de ferramenta para o `nmap` em vez do comando. A página web ainda não usa os manuais.

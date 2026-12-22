@@ -41,7 +41,7 @@ CFLAGS  ?=
 LDFLAGS ?=
 BUILD   ?= build
 
-SOURCES := util platform process threadpool kernels kernels_x86 kernels_neon vecmath config tokenizer tokenizer_qwen modelfile container bundle model sampler output mdterm textfold calendar calc tools shell cmdcheck cmdcheck_sh book manual recipes sha256 prefixcache papel regex risco engine chat main
+SOURCES := util platform process threadpool kernels kernels_x86 kernels_neon vecmath config tokenizer tokenizer_qwen modelfile container bundle model sampler output mdterm textfold calendar calc tools shell cmdcheck cmdcheck_sh book tldr recipes sha256 prefixcache papel regex risco engine chat main
 LIB     := $(filter-out main,$(SOURCES))
 
 ifeq ($(OS),Windows_NT)
@@ -71,7 +71,7 @@ TEST_SHELL := $(BUILD)/test-shell$(EXE)
 TEST_RECIPES := $(BUILD)/test-recipes$(EXE)
 TEST_CMDCHECK := $(BUILD)/test-cmdcheck$(EXE)
 TEST_BOOK  := $(BUILD)/test-book$(EXE)
-TEST_MANUAL := $(BUILD)/test-manual$(EXE)
+TEST_TLDR := $(BUILD)/test-tldr$(EXE)
 TEST_DESKTOP := $(BUILD)/test-desktop$(EXE)
 TEST_ERR   := $(BUILD)/test-errors$(EXE)
 TEST_PAPEL := $(BUILD)/test-papel$(EXE)
@@ -152,7 +152,7 @@ $(TEST_RECIPES): $(BUILD)/tests/test_recipes.o $(OBJ_LIB)
 $(TEST_CMDCHECK): $(BUILD)/tests/test_cmdcheck.o $(OBJ_LIB)
 	$(CC) $(OPT) $(PLATFORM) $(LDFLAGS) $^ -o $@ $(LDLIBS)
 
-$(TEST_MANUAL): $(BUILD)/tests/test_manual.o $(OBJ_LIB)
+$(TEST_TLDR): $(BUILD)/tests/test_tldr.o $(OBJ_LIB)
 	$(CC) $(OPT) $(PLATFORM) $(LDFLAGS) $^ -o $@ $(LDLIBS)
 
 $(TEST_BOOK): $(BUILD)/tests/test_book.o $(OBJ_LIB)
@@ -184,7 +184,7 @@ $(Q8PACK): tools/q8pack.c
 	@mkdir -p $(dir $@)
 	$(CC) $(OPT) -std=c99 -Wall -Wextra -Werror $(FPFLAGS) $< -o $@ -lm
 
-test-unit: $(TEST_KERN) $(TEST_TOOLS) $(TEST_TOK) $(TEST_CALC) $(TEST_SHELL) $(TEST_RECIPES) $(TEST_CMDCHECK) $(TEST_BOOK) $(TEST_MANUAL) $(TEST_DESKTOP) $(TEST_ERR) $(TEST_RISCO)
+test-unit: $(TEST_KERN) $(TEST_TOOLS) $(TEST_TOK) $(TEST_CALC) $(TEST_SHELL) $(TEST_RECIPES) $(TEST_CMDCHECK) $(TEST_BOOK) $(TEST_TLDR) $(TEST_DESKTOP) $(TEST_ERR) $(TEST_RISCO)
 	$(TEST_KERN)
 	$(TEST_TOOLS)
 	$(TEST_TOK)
@@ -193,7 +193,7 @@ test-unit: $(TEST_KERN) $(TEST_TOOLS) $(TEST_TOK) $(TEST_CALC) $(TEST_SHELL) $(T
 	$(TEST_RECIPES)
 	$(TEST_CMDCHECK)
 	$(TEST_BOOK)
-	$(TEST_MANUAL) tests/fixtures/manuais/mini.smman
+	$(TEST_TLDR) tests/fixtures/manuais/mini.smman
 	$(TEST_DESKTOP)
 	$(TEST_ERR)
 	$(TEST_RISCO)

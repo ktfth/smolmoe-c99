@@ -1109,7 +1109,7 @@ comandos em exemplos curtos, o formato que já tinha funcionado no livro: exempl
 120 perguntas, e documentação longa dobrou o tempo por resposta (iteração 13).
 
 - **Formato:** um arquivo de dados separado (`manuais/tldr.smman`, uns 4 MB, gerado por `make manuais`), não
-  compilado no binário: o executável cresce só pelo código de leitura e busca (`src/manual.c`), e o arquivo pode ser
+  compilado no binário: o executável cresce só pelo código de leitura e busca (`src/tldr.c`), e o arquivo pode ser
   trocado sem recompilar. O gerador já entrega os radicais e os pesos; o C só lê e busca. Uns 6,4 MB de memória (conta
   dos vetores); carga e busca ainda sem medição (uma sonda deu uns 70 ms e menos de 2 ms, sem repetição).
 - **Busca:** primeiro pelo nome citado, depois o livro, depois a tarefa por palavras raras com um glossário
@@ -1161,7 +1161,7 @@ comandos em exemplos curtos, o formato que já tinha funcionado no livro: exempl
   são regras gerais, testadas em casos próprios (`apt` e `powercfg` inventados nos testes, `shutdown` da fixture),
   com uma exceção à mão: `local`. O resumo mostra cada comparação também sem as cinco, como análise de
   sensibilidade; a decisão fica no conjunto inteiro, como estava escrito antes de ver os resultados.
-- **Testes:** `tests/test_manual.c` (busca, plataforma, prefixo, arquivos ruins) e `tests/manuais.test.ts`
+- **Testes:** `tests/test_tldr.c` (busca, plataforma, prefixo, arquivos ruins) e `tests/manuais.test.ts`
   (conversor, gerador, apelidos, nota do eval, `--manuais` e `SMOLMOE_MANUAIS` no binário).
 
 ## O que sustenta o projeto (o "pó" que ficou)

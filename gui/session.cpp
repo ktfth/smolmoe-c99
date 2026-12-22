@@ -3,7 +3,7 @@
 #include <utility>
 
 extern "C" {
-#include "manual.h"
+#include "tldr.h"
 #include "platform.h"
 #include "util.h"
 }
@@ -57,7 +57,7 @@ ChatSession::ChatSession(SessionOptions options, std::function<void()> wake)
     g_session = this;
     if (!options_.manuais.empty()) {
         g_manual_mem.limit = static_cast<size_t>(256) << 20;
-        manual_ = manual_load(options_.manuais.c_str(), &g_manual_mem);
+        manual_ = tldr_load(options_.manuais.c_str(), &g_manual_mem);
         if (!manual_) die("%s", sm_last_error());
     }
 }

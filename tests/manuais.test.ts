@@ -1,5 +1,5 @@
 /**
- * The command manuals (scripts/manuais, src/manual.c): the tldr-pages reader,
+ * The command manuals (scripts/manuais, src/tldr.c): the tldr-pages reader,
  * the generator (the C tests' file is what it makes from the mini tldr in
  * tests/fixtures/manuais), and the binary putting a manual's examples before a
  * --chat prompt (--manuais, SMOLMOE_MANUAIS). The prompt checks need only the

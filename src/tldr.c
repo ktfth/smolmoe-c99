@@ -1,4 +1,4 @@
-#include "manual.h"
+#include "tldr.h"
 
 #include "book.h"
 #include "platform.h"
@@ -11,7 +11,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define MANUAL_FILE_MAX ((long)64 << 20)
+#define TLDR_FILE_MAX ((long)64 << 20)
 #define STEM_CAP 7       /* book_stem: six letters and the NUL */
 #define PREFIX_STEM 5    /* a stem this long also matches the longer ones it starts */
 #define QUERY_MAX 48     /* message words searched; one bit each in a uint64_t */
@@ -32,7 +32,7 @@ typedef struct MExample {
     int first_stem, nstems;
 } MExample;
 
-struct Manual {
+struct Tldr {
     const char **stop;
     int nstop;
     const char **stem;
@@ -46,7 +46,7 @@ struct Manual {
     MExample *ex;
     int nex;
     int *ex_stems;
-    int task_points, task_words; /* manual_find_task's thresholds, from the header */
+    int task_points, task_words; /* tldr_find_task's thresholds, from the header */
 };
 
 /* ---- loading ---------------------------------------------------------------------------------------------------- */
@@ -114,7 +114,7 @@ static char *read_all(const char *path, Memory *mem, size_t *size) {
     long n;
     char *buf;
     if (!f) return (char *)(sm_set(SM_ERR_IO, "cannot open the manuals %s", path), NULL);
-    if (fseek(f, 0, SEEK_END) != 0 || (n = ftell(f)) < 0 || n > MANUAL_FILE_MAX || fseek(f, 0, SEEK_SET) != 0) {
+    if (fseek(f, 0, SEEK_END) != 0 || (n = ftell(f)) < 0 || n > TLDR_FILE_MAX || fseek(f, 0, SEEK_SET) != 0) {
         fclose(f);
         return (char *)(sm_set(SM_ERR_FORMAT, "the manuals %s are not a readable file of at most 64 MiB", path), NULL);
     }
@@ -161,7 +161,7 @@ static void count_lists(const char *text, Counts *c) {
     }
 }
 
-static int allocate(Manual *m, const Counts *c, Memory *mem) {
+static int allocate(Tldr *m, const Counts *c, Memory *mem) {
     m->stop = (const char **)mem_alloc(mem, (size_t)c->stop, sizeof(char *));
     m->stem = (const char **)mem_alloc(mem, (size_t)c->stem, sizeof(char *));
     m->weight = (int *)mem_alloc(mem, (size_t)c->stem, sizeof(int));
@@ -177,7 +177,7 @@ static int allocate(Manual *m, const Counts *c, Memory *mem) {
 
 /* Space-separated stems -> their indices in the stem table, appended at *at (out holds cap). Unknown ones are
  * skipped for the glossary (an English stem no example has) and are an error for an example; so is no room. */
-static int stem_list(Manual *m, char *words, int *out, long *at, long cap, int strict) {
+static int stem_list(Tldr *m, char *words, int *out, long *at, long cap, int strict) {
     char *p = words;
     int n = 0;
     while (*p) {
@@ -197,7 +197,7 @@ static int stem_list(Manual *m, char *words, int *out, long *at, long cap, int s
     return n;
 }
 
-static int parse_line(Manual *m, char *line, const Counts *c, long *gs, long *es) {
+static int parse_line(Tldr *m, char *line, const Counts *c, long *gs, long *es) {
     char *p = line + 1;
     switch (line[0]) {
     case '!':
@@ -247,10 +247,10 @@ static int parse_line(Manual *m, char *line, const Counts *c, long *gs, long *es
     }
 }
 
-Manual *manual_load(const char *path, Memory *mem) {
+Tldr *tldr_load(const char *path, Memory *mem) {
     size_t size = 0;
     char *text, *line, *next;
-    Manual *m;
+    Tldr *m;
     Counts c;
     long gs = 0, es = 0;
     int i, k;
@@ -258,15 +258,15 @@ Manual *manual_load(const char *path, Memory *mem) {
     text = read_all(path, mem, &size);
     if (!text) return NULL;
     /* A NUL inside would end the text early: what follows it would never be read or checked. */
-    if (strlen(text) != size) return (Manual *)(sm_set(SM_ERR_FORMAT, "%s: a NUL byte inside the manuals", path), NULL);
+    if (strlen(text) != size) return (Tldr *)(sm_set(SM_ERR_FORMAT, "%s: a NUL byte inside the manuals", path), NULL);
     next = strchr(text, '\n');
-    if (!next) return (Manual *)(sm_set(SM_ERR_FORMAT, "%s is not a manuals file (SMMAN1)", path), NULL);
+    if (!next) return (Tldr *)(sm_set(SM_ERR_FORMAT, "%s is not a manuals file (SMMAN1)", path), NULL);
     *next = 0;
-    if (!header(text, &c)) return (Manual *)(sm_set(SM_ERR_FORMAT, "%s is not a manuals file (SMMAN1)", path), NULL);
+    if (!header(text, &c)) return (Tldr *)(sm_set(SM_ERR_FORMAT, "%s is not a manuals file (SMMAN1)", path), NULL);
     count_lists(next + 1, &c);
     if (c.ex_stems > INT_MAX / 2 || c.gloss_stems > INT_MAX / 2)
-        return (Manual *)(sm_set(SM_ERR_FORMAT, "%s: too many stems", path), NULL);
-    m = (Manual *)mem_alloc(mem, 1, sizeof(Manual));
+        return (Tldr *)(sm_set(SM_ERR_FORMAT, "%s: too many stems", path), NULL);
+    m = (Tldr *)mem_alloc(mem, 1, sizeof(Tldr));
     if (!m || !allocate(m, &c, mem)) return NULL;
     m->task_points = c.task_points;
     m->task_words = c.task_words;
@@ -275,22 +275,22 @@ Manual *manual_load(const char *path, Memory *mem) {
         if (next) *next++ = 0;
         else next = line + strlen(line);
         if (!parse_line(m, line, &c, &gs, &es))
-            return (Manual *)(sm_set(SM_ERR_FORMAT, "%s: a malformed manuals record", path), NULL);
+            return (Tldr *)(sm_set(SM_ERR_FORMAT, "%s: a malformed manuals record", path), NULL);
     }
     for (i = 0; i < m->nex && m->ex[i].cmd; ++i) {}
     /* named_page() searches the pages by name: they must be in order (one name may repeat, once per platform). */
     for (k = 1; k < m->npage; ++k)
         if (strcmp(m->page[k - 1].name, m->page[k].name) > 0)
-            return (Manual *)(sm_set(SM_ERR_FORMAT, "%s: the pages are not sorted by name", path), NULL);
+            return (Tldr *)(sm_set(SM_ERR_FORMAT, "%s: the pages are not sorted by name", path), NULL);
     if (m->nstop != c.stop || m->nstem != c.stem || m->ngloss != c.gloss || m->npage != c.page || m->nex != c.ex ||
         i != m->nex || !sorted(m->stop, m->nstop) || !sorted(m->stem, m->nstem) || !sorted(m->gkey, m->ngloss))
-        return (Manual *)(sm_set(SM_ERR_FORMAT, "%s: the manuals' counts or order do not match its header", path), NULL);
+        return (Tldr *)(sm_set(SM_ERR_FORMAT, "%s: the manuals' counts or order do not match its header", path), NULL);
     return m;
 }
 
-const char *manual_page_name(const Manual *m, int page) { return page >= 0 && page < m->npage ? m->page[page].name : ""; }
+const char *tldr_page_name(const Tldr *m, int page) { return page >= 0 && page < m->npage ? m->page[page].name : ""; }
 
-int manual_page_count(const Manual *m) { return m->npage; }
+int tldr_page_count(const Tldr *m) { return m->npage; }
 
 /* ---- the message's words ------------------------------------------------------------------------------------------ */
 
@@ -299,7 +299,7 @@ typedef struct Query {
     int n;
 } Query;
 
-static void query_stems(const Manual *m, const char *message, Query *q) {
+static void query_stems(const Tldr *m, const char *message, Query *q) {
     char folded[BOOK_TEXT_MAX], word[BOOK_TEXT_MAX], s[STEM_CAP];
     const char *p = folded;
     q->n = 0;
@@ -323,7 +323,7 @@ static void query_stems(const Manual *m, const char *message, Query *q) {
 }
 
 /* The first stem at or after s in the sorted table. */
-static int lower_bound(const Manual *m, const char *s) {
+static int lower_bound(const Tldr *m, const char *s) {
     int lo = 0, hi = m->nstem;
     while (lo < hi) {
         int mid = lo + (hi - lo) / 2;
@@ -335,7 +335,7 @@ static int lower_bound(const Manual *m, const char *s) {
 
 /* Marks with `bit` the stems that s matches: itself, and when it is long enough the stems it starts and its own
  * prefixes of PREFIX_STEM letters or more. */
-static void mark(const Manual *m, const char *s, uint64_t bit, uint64_t *marks) {
+static void mark(const Tldr *m, const char *s, uint64_t bit, uint64_t *marks) {
     size_t len = strlen(s), k;
     int i;
     if (len > STEM_CAP - 1) len = STEM_CAP - 1; /* stems are at most six letters */
@@ -353,7 +353,7 @@ static void mark(const Manual *m, const char *s, uint64_t bit, uint64_t *marks) 
 }
 
 /* Each stem's bits: which of the message's words (with their glossary words) it matches. NULL without memory. */
-static uint64_t *query_marks(const Manual *m, const char *message) {
+static uint64_t *query_marks(const Tldr *m, const char *message) {
     Query q;
     uint64_t *marks = (uint64_t *)calloc((size_t)m->nstem, sizeof(uint64_t));
     int i, j, g;
@@ -374,7 +374,7 @@ static int bits(uint64_t x) {
     return n;
 }
 
-static int example_score(const Manual *m, int e, const uint64_t *marks, int *words) {
+static int example_score(const Tldr *m, int e, const uint64_t *marks, int *words) {
     const MExample *x = &m->ex[e];
     uint64_t seen = 0;
     int64_t score = 0; /* weights are at most WEIGHT_MAX; capped at INT_MAX below */
@@ -390,24 +390,24 @@ static int example_score(const Manual *m, int e, const uint64_t *marks, int *wor
     return score > INT_MAX ? INT_MAX : (int)score;
 }
 
-/* The page's best-scoring examples, then its first ones up to MANUAL_EXAMPLES, in page order. */
-static void choose_examples(const Manual *m, int page, const uint64_t *marks, ManualHit *hit) {
+/* The page's best-scoring examples, then its first ones up to TLDR_EXAMPLES, in page order. */
+static void choose_examples(const Tldr *m, int page, const uint64_t *marks, TldrHit *hit) {
     const MPage *p = &m->page[page];
-    int best[MANUAL_EXAMPLES], score[MANUAL_EXAMPLES], n = 0, i, j;
+    int best[TLDR_EXAMPLES], score[TLDR_EXAMPLES], n = 0, i, j;
     for (i = 0; i < p->count; ++i) {
         int s = marks ? example_score(m, p->first + i, marks, NULL) : 0, at;
         if (s <= 0) continue;
         for (at = n; at > 0 && score[at - 1] < s; --at) {}
-        if (at >= MANUAL_EXAMPLES) continue;
-        for (j = (n < MANUAL_EXAMPLES ? n : MANUAL_EXAMPLES - 1); j > at; --j) {
+        if (at >= TLDR_EXAMPLES) continue;
+        for (j = (n < TLDR_EXAMPLES ? n : TLDR_EXAMPLES - 1); j > at; --j) {
             best[j] = best[j - 1];
             score[j] = score[j - 1];
         }
         best[at] = i;
         score[at] = s;
-        if (n < MANUAL_EXAMPLES) ++n;
+        if (n < TLDR_EXAMPLES) ++n;
     }
-    for (i = 0; n < MANUAL_EXAMPLES && i < p->count; ++i) {
+    for (i = 0; n < TLDR_EXAMPLES && i < p->count; ++i) {
         for (j = 0; j < n && best[j] != i; ++j) {}
         if (j == n) best[n++] = i;
     }
@@ -430,7 +430,7 @@ static int platform_rank(const char *platform, int windows) {
 }
 
 /* The page named `name` for this platform, or -1. */
-static int named_page(const Manual *m, const char *name, int windows) {
+static int named_page(const Tldr *m, const char *name, int windows) {
     int lo = 0, hi = m->npage, best = -1, i;
     while (lo < hi) {
         int mid = lo + (hi - lo) / 2;
@@ -518,7 +518,7 @@ static int name_words(const char *message, char words[][NAME_MAX_LEN], int cap) 
 }
 
 /* Whether one of the page's example commands runs `name` (as a word: "ssh" in "hydra ... ssh", not in "sshd"). */
-static int page_uses(const Manual *m, int page, const char *name) {
+static int page_uses(const Tldr *m, int page, const char *name) {
     const MPage *p = &m->page[page];
     size_t len = strlen(name);
     int i;
@@ -532,7 +532,7 @@ static int page_uses(const Manual *m, int page, const char *name) {
     return 0;
 }
 
-int manual_find_name(const Manual *m, const char *message, int windows, ManualHit *hit) {
+int tldr_find_name(const Tldr *m, const char *message, int windows, TldrHit *hit) {
     char words[QUERY_MAX][NAME_MAX_LEN], pair[2 * NAME_MAX_LEN + 1];
     int n = name_words(message, words, QUERY_MAX), i, j, page, found[NAME_CANDIDATES], nfound = 0, best = 0;
     int uses[NAME_CANDIDATES];
@@ -566,7 +566,7 @@ int manual_find_name(const Manual *m, const char *message, int windows, ManualHi
 
 /* ---- by task ------------------------------------------------------------------------------------------------------- */
 
-int manual_find_task(const Manual *m, const char *message, int windows, ManualHit *hit) {
+int tldr_find_task(const Tldr *m, const char *message, int windows, TldrHit *hit) {
     uint64_t *marks = query_marks(m, message);
     const char *other = windows ? "linux" : "windows";
     int p, e, best_page = -1, best = 0;
@@ -596,7 +596,7 @@ static int put(char *out, size_t cap, size_t *at, const char *text) {
     return 1;
 }
 
-size_t manual_prefix(const Manual *m, const ManualHit *hit, char *out, size_t cap) {
+size_t tldr_prefix(const Tldr *m, const TldrHit *hit, char *out, size_t cap) {
     const MPage *p;
     size_t at = 0;
     int i, ok;
@@ -617,19 +617,19 @@ size_t manual_prefix(const Manual *m, const ManualHit *hit, char *out, size_t ca
 
 /* ---- manuals and the command book together ------------------------------------------------------------------------- */
 
-static size_t from_manual(const Manual *m, const ManualHit *hit, char *out, size_t cap, char *note, size_t note_cap) {
-    size_t n = manual_prefix(m, hit, out, cap);
-    if (n) snprintf(note, note_cap, "(manual: %s)", manual_page_name(m, hit->page));
+static size_t from_manual(const Tldr *m, const TldrHit *hit, char *out, size_t cap, char *note, size_t note_cap) {
+    size_t n = tldr_prefix(m, hit, out, cap);
+    if (n) snprintf(note, note_cap, "(manual: %s)", tldr_page_name(m, hit->page));
     return n;
 }
 
-size_t context_prefix(const Manual *m, int book, BookShell shell, const char *message, char *out, size_t cap,
+size_t context_prefix(const Tldr *m, int book, BookShell shell, const char *message, char *out, size_t cap,
                       char *note, size_t note_cap) {
-    ManualHit hit;
+    TldrHit hit;
     int found[BOOK_FOUND_MAX], n, i, windows = shell == BOOK_POWERSHELL;
     size_t len;
     note[0] = 0;
-    if (m && manual_find_name(m, message, windows, &hit)) return from_manual(m, &hit, out, cap, note, note_cap);
+    if (m && tldr_find_name(m, message, windows, &hit)) return from_manual(m, &hit, out, cap, note, note_cap);
     if (book && (n = book_find(message, shell, found)) > 0 && (len = book_prefix(found, n, shell, out, cap)) > 0) {
         size_t at = (size_t)snprintf(note, note_cap, "(livro de comandos:");
         for (i = 0; i < n && at < note_cap; ++i)
@@ -637,6 +637,6 @@ size_t context_prefix(const Manual *m, int book, BookShell shell, const char *me
         if (at < note_cap) snprintf(note + at, note_cap - at, ")");
         return len;
     }
-    if (m && manual_find_task(m, message, windows, &hit)) return from_manual(m, &hit, out, cap, note, note_cap);
+    if (m && tldr_find_task(m, message, windows, &hit)) return from_manual(m, &hit, out, cap, note, note_cap);
     return 0;
 }

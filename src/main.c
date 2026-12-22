@@ -12,7 +12,7 @@
 #include "cmdcheck.h"
 #include "config.h"
 #include "kernels.h"
-#include "manual.h"
+#include "tldr.h"
 #include "model.h"
 #include "modelfile.h"
 #include "output.h"
@@ -39,7 +39,7 @@ typedef struct Options {
     const char *shell; /* --shell */
     const char *tools; /* --tools: the names on offer, or NULL for all */
     const char *check_commands; /* --check-commands: check a reply file and exit */
-    const char *manuais; /* --manuais: the command manuals file (manual.h), or NULL: SMOLMOE_MANUAIS, else none */
+    const char *manuais; /* --manuais: the command manuals file (tldr.h), or NULL: SMOLMOE_MANUAIS, else none */
     uint32_t tokens, context, memory_mib, seed, threads, batch, top_k;
     float temperature, top_p;
     int scalar, fast, chat, hash_logits, tokenize_only, perplexity, interactive, tokens_given, no_tools, fixed_clock,
@@ -277,7 +277,7 @@ static BookShell book_shell(const Options *o, const Shell *chosen) {
 
 /* --chat: the prompt (n bytes of buf, which holds cap + 1) after the examples of a manual (--manuais) or, with
  * --book, of the command book, as the chat does (context_prefix). */
-static uint32_t book_before_prompt(const Options *o, const Manual *m, unsigned char *buf, uint32_t n, uint32_t cap) {
+static uint32_t book_before_prompt(const Options *o, const Tldr *m, unsigned char *buf, uint32_t n, uint32_t cap) {
     char prefix[CONTEXT_PREFIX_MAX], note[160];
     size_t len;
     buf[n] = 0;
@@ -302,12 +302,12 @@ static void resolve_manuals(Options *o) {
 }
 
 /* The manuals of o->manuais, in their own budget (they are not the model's). NULL: none. */
-static const Manual *load_manuals(const Options *o) {
-    static Memory manual_mem;
-    Manual *m;
+static const Tldr *load_manuals(const Options *o) {
+    static Memory tldr_mem;
+    Tldr *m;
     if (!o->manuais) return NULL;
-    manual_mem.limit = (size_t)256 << 20;
-    m = manual_load(o->manuais, &manual_mem);
+    tldr_mem.limit = (size_t)256 << 20;
+    m = tldr_load(o->manuais, &tldr_mem);
     if (!m) die("%s", sm_last_error());
     return m;
 }
@@ -575,7 +575,7 @@ typedef struct Run {
     unsigned char *banned; /* the sampler's; the chat allows the tool markers per message */
     Memory *mem;
     const uint64_t *stamp; /* the weights' file (MappedFile.stamp), or NULL */
-    const Manual *manual; /* --manuais, or NULL */
+    const Tldr *tldr; /* --manuais, or NULL */
 } Run;
 
 static uint32_t default_threads(void) {
@@ -717,7 +717,7 @@ static void run_chat(const Run *r) {
     cc.check_shell = chat_check_shell(r->o, cc.terminal, cc.shell, &check_shell);
     cc.book = r->o->book >= 0;
     cc.book_shell = book_shell(r->o, cc.check_shell ? cc.check_shell : cc.shell);
-    cc.manual = r->manual;
+    cc.tldr = r->tldr;
     st->loaded = now_seconds();
     chat_run(&cc);
     /* Stats count time spent computing, not time spent waiting for the user. */
@@ -813,7 +813,7 @@ int main(int argc, char **argv) {
     run.out = &out;
     run.tok = load_tokenizer(&o, &src, c.vocab, &mem);
     if (!o.system) o.system = engine_default_system(run.tok);
-    if (o.chat || o.interactive) run.manual = load_manuals(&o);
+    if (o.chat || o.interactive) run.tldr = load_manuals(&o);
     if ((o.chat || o.interactive) && !tokenizer_supports_chat(run.tok))
         die("chat needs a chat model (a tokenizer with a chat template); pass --prompt for plain text continuation");
     run.prompt_cap = (uint32_t)(context < MAX_CONTEXT / PROMPT_BYTES_PER_TOKEN ? context * PROMPT_BYTES_PER_TOKEN
@@ -833,7 +833,7 @@ int main(int argc, char **argv) {
     out = output_to(stdout);
     if (!o.interactive) {
         uint32_t n = read_prompt(&o, run.prompt, run.prompt_cap);
-        if (o.chat && (o.book > 0 || run.manual)) n = book_before_prompt(&o, run.manual, run.prompt, n, run.prompt_cap);
+        if (o.chat && (o.book > 0 || run.tldr)) n = book_before_prompt(&o, run.tldr, run.prompt, n, run.prompt_cap);
         run.np = tokenizer_encode(run.tok, run.prompt, n, run.ids, o.chat, o.system);
         if (sm_failed()) die("%s", sm_last_error());
         if (run.np > context) die("encoded prompt (%u tokens) exceeds --context (%u)", run.np, context);

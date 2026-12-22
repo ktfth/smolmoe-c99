@@ -429,7 +429,7 @@ static int send_message(const ChatContext *c, char *message, int len) {
     char note[160];
     size_t prefix;
     if (!message ||
-        (prefix = context_prefix(c->manual, c->book, c->book_shell, c->line, message, CONTEXT_PREFIX_MAX, note,
+        (prefix = context_prefix(c->tldr, c->book, c->book_shell, c->line, message, CONTEXT_PREFIX_MAX, note,
                                  sizeof(note))) == 0) {
         return engine_send(c->engine, c->line, (uint32_t)len);
     }
@@ -468,7 +468,7 @@ void chat_run(const ChatContext *c) {
             fputs("(aviso antes dos comandos desligado: sem memória)\n", stderr);
         }
     }
-    if ((c->book || c->manual) && (message = (char *)malloc((size_t)c->line_cap + CONTEXT_PREFIX_MAX)) == NULL)
+    if ((c->book || c->tldr) && (message = (char *)malloc((size_t)c->line_cap + CONTEXT_PREFIX_MAX)) == NULL)
         fputs("(livro de comandos e manuais desligados: sem memória)\n", stderr);
     if (c->terminal) {
         terminal_input_unbuffered();
@@ -490,9 +490,9 @@ void chat_run(const ChatContext *c) {
     if (message && c->book)
         fprintf(stderr, "Livro de comandos: perguntas de manutenção levam ao modelo exemplos reais de %s.\n",
                 c->book_shell == BOOK_POWERSHELL ? "PowerShell" : "bash");
-    if (message && c->manual)
+    if (message && c->tldr)
         fprintf(stderr, "Manuais: %d páginas (tldr-pages); um comando citado leva os exemplos dele ao modelo.\n",
-                manual_page_count(c->manual));
+                tldr_page_count(c->tldr));
     papel_anunciar(&papel, stderr_color(), stderr);
     for (;;) {
         int len, truncated, pasted;
