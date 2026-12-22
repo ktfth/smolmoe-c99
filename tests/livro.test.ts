@@ -140,7 +140,9 @@ describe("livro de comandos", () => {
     grupos("powershell").forEach((lines, i) => {
       const out = conferir("powershell", lines, i, ps!);
       expect(out).not.toMatch(/não consegui conferir/);
-      expect(out).not.toMatch(/não achei aqui|não tem o parâmetro/);
+      /* winget is a program, not a cmdlet, and Windows Server (the CI) does not have it. */
+      const semWinget = Bun.which("winget") ? out : out.replace(/^ {2}- winget: não achei aqui.*$/m, "");
+      expect(semWinget).not.toMatch(/não achei aqui|não tem o parâmetro/);
     });
   }, SLOW);
 

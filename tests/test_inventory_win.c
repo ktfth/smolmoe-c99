@@ -695,13 +695,32 @@ static void drop_volatile(InvList *l) {
     l->count = n;
 }
 
+/* The machine itself may change between two collections: Windows switches the BITS service between delayed and manual
+ * start on its own. An unstable collection differs every time, so one equal pair in a few tries is enough. */
+#define STABLE_TRIES 4
+
+static size_t differences(const InvList *a, const InvList *b, const InvList *na, const InvList *nb) {
+    size_t i, n = inventory_diff(a, b, stderr);
+    if (na->count != nb->count) {
+        fprintf(stderr, "%zu and %zu notes\n", na->count, nb->count);
+        return n + 1;
+    }
+    for (i = 0; i < na->count; ++i)
+        if (strcmp(na->items[i], nb->items[i])) {
+            fprintf(stderr, "note: %s / %s\n", na->items[i], nb->items[i]);
+            ++n;
+        }
+    return n;
+}
+
 static void test_machine(void) {
     static const char *const expected[] = {"servico\t", "driver\t", "tarefa\t", "porta\t", "usuario\t", "admin\t",
                                            "binario\t", "servico\tEventLog\t", "servico\tRpcSs\t", "wmi_filtro\t",
                                            "wmi_consumidor\t", "wmi_vinculo\t", "tarefa_estado\t",
                                            "tarefa\t\\Microsoft\\Windows\\"};
     InvList a, b, na, nb;
-    size_t i;
+    size_t i, differ;
+    int runs;
     inv_init(&a), inv_init(&b), inv_init(&na), inv_init(&nb);
     CHECK(win_collect(WIN_PART_ALL, &a, &na), "collect");
     CHECK(win_collect(WIN_PART_ALL, &b, &nb), "collect again");
@@ -712,11 +731,15 @@ static void test_machine(void) {
     CHECK(has(&a, "=ComHandler classe={") && has(&a, "} dll=") && has(&a, " oculta=sim"), "COM handlers and hidden tasks");
     for (i = 0; i < a.count; ++i) CHECK(strlen(a.items[i]) < INV_ITEM_MAX, "long item");
     drop_volatile(&a), drop_volatile(&b);
-    CHECK(!inventory_diff(&a, &b, stderr), "two runs differ");
     inv_finish(&na), inv_finish(&nb);
-    for (i = 0; i < na.count && na.count == nb.count; ++i)
-        CHECK(!strcmp(na.items[i], nb.items[i]), "note: %s / %s", na.items[i], nb.items[i]);
-    CHECK(na.count == nb.count, "%zu and %zu notes", na.count, nb.count);
+    for (runs = 2; (differ = differences(&a, &b, &na, &nb)) != 0 && runs < STABLE_TRIES; ++runs) {
+        inv_free(&a), inv_free(&na);
+        a = b, na = nb; /* the next collection is compared with the latest */
+        inv_init(&b), inv_init(&nb);
+        CHECK(win_collect(WIN_PART_ALL, &b, &nb), "collect again");
+        drop_volatile(&b), inv_finish(&nb);
+    }
+    CHECK(!differ, "each of %d collections differs from the one before", runs);
     inv_free(&a), inv_free(&b), inv_free(&na), inv_free(&nb);
 }
 
