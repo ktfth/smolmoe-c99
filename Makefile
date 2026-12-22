@@ -91,7 +91,7 @@ OBJ_SCALAR := $(SOURCES:%=$(BUILD)/scalar/%.o)
 OBJ_LIB    := $(LIB:%=$(BUILD)/obj/%.o)
 
 .PHONY: all scalar tools test test-unit test-integration sanitize release release-gui clean bench models qwen-pt wasi web gui \
-	qwen qwen-gui qwen-q5 qwen-q5-gui qwen-1.5b qwen-1.5b-gui qwen-1.5b-weights gemma gemma-gui gemma-weights phi phi-gui dolphin dolphin-gui dolphin-q5 dolphin-weights deepseek deepseek-gui deepseek-weights stories all-models phi-weights \
+	qwen qwen-gui qwen-q5 qwen-q5-gui qwen-1.5b qwen-1.5b-gui qwen-1.5b-weights gemma gemma-gui gemma-weights phi phi-gui dolphin dolphin-gui dolphin-q5 dolphin-weights deepseek deepseek-gui deepseek-weights granite granite-gui granite-weights stories all-models phi-weights \
 	chat run-gui run-web help inventario fuzz fuzz-run bench-kernels bateria manuais
 
 all: $(BIN) $(QUANTIZE) $(BUNDLE)
@@ -243,6 +243,7 @@ GEMMA       := models/gemma-3-1b-it
 PHI         := models/phi-4-mini-instruct
 DOLPHIN     := models/dolphin3.0-llama3.2-1b
 DEEPSEEK    := models/deepseek-r1-distill-qwen-1.5b
+GRANITE     := models/granite-3.1-1b-a400m-instruct
 STORIES     := models/tinystories-15m
 REL_CLI     := $(RELEASE_DIR)/smolmoe$(EXE)
 REL_GUI     := $(RELEASE_DIR)/smolmoe-gui$(EXE)
@@ -317,6 +318,10 @@ deepseek: release $(DEEPSEEK)/model.smoe
 	$(call bundle,deepseek-r1-1.5b,$(DEEPSEEK)/model.smoe,$(DEEPSEEK),tokenizer.qbp,$(REL_CLI))
 deepseek-gui: release-gui $(DEEPSEEK)/model.smoe
 	$(call bundle,deepseek-r1-1.5b-gui,$(DEEPSEEK)/model.smoe,$(DEEPSEEK),tokenizer.qbp,$(REL_GUI))
+granite: release $(GRANITE)/model.smoe
+	$(call bundle,granite-3.1-1b,$(GRANITE)/model.smoe,$(GRANITE),tokenizer.qbp,$(REL_CLI))
+granite-gui: release-gui $(GRANITE)/model.smoe
+	$(call bundle,granite-3.1-1b-gui,$(GRANITE)/model.smoe,$(GRANITE),tokenizer.qbp,$(REL_GUI))
 stories: release $(STORIES)/model.smoe $(STORIES)/tokenizer.spb
 	$(call bundle,tinystories,$(STORIES)/model.smoe,$(STORIES),tokenizer.spb,$(REL_CLI))
 endif
@@ -377,6 +382,13 @@ $(DEEPSEEK)/model.smoe:
 deepseek-weights:
 	bun scripts/convert.ts fetch-deepseek downloads/deepseek-r1-distill-qwen-1.5b
 	bun scripts/convert.ts deepseek downloads/deepseek-r1-distill-qwen-1.5b $(DEEPSEEK)
+# Granite 3.1 1B A400M Instruct (mistura de 32 experts, 8 por token): 2,7 GB de download, 1,5 GB em Q8.
+$(GRANITE)/model.smoe:
+	$(info Os pesos do Granite 3.1 1B A400M não estão em $(GRANITE); baixando e convertendo automaticamente...)
+	$(MAKE) granite-weights
+granite-weights:
+	bun scripts/convert.ts fetch-granite downloads/granite-3.1-1b-a400m-instruct
+	bun scripts/convert.ts granite downloads/granite-3.1-1b-a400m-instruct $(GRANITE)
 $(DOLPHIN)/model-q5.smoe: $(DOLPHIN)/model.smoe | release
 	$(RELEASE_DIR)/smolmoe-quantize$(EXE) --in $< --out $@
 
@@ -388,8 +400,8 @@ help:
 	$(info )
 	$(info $(EMPTY)  make                 programa de terminal: build/smolmoe, smolmoe-bundle, smolmoe-quantize)
 	$(info $(EMPTY)  make gui             janela: build/smolmoe-gui)
-	$(info $(EMPTY)  make chat            abre o chat no terminal (MODEL=qwen|qwen-q5|qwen-1.5b|gemma|phi|dolphin|deepseek))
-	$(info $(EMPTY)  make run-gui         abre a janela desktop (MODEL=qwen|qwen-q5|qwen-1.5b|gemma|phi|dolphin|deepseek))
+	$(info $(EMPTY)  make chat            abre o chat no terminal (MODEL=qwen|qwen-q5|qwen-1.5b|gemma|phi|dolphin|deepseek|granite))
+	$(info $(EMPTY)  make run-gui         abre a janela desktop (MODEL=qwen|qwen-q5|qwen-1.5b|gemma|phi|dolphin|deepseek|granite))
 	$(info $(EMPTY)  make run-web         abre a interface web em http://localhost:8080)
 	$(info $(EMPTY)  make test            testes (em C e com o bun))
 	$(info $(EMPTY)  make bateria         todos os modelos de models/ nos mesmos casos: tabela modelo x caso)
@@ -411,6 +423,8 @@ help:
 	$(info $(EMPTY)  make dolphin-gui     $(DIST)/dolphin3-llama3.2-1b-gui janela, Dolphin 3.0 Llama 3.2 1B)
 	$(info $(EMPTY)  make deepseek        $(DIST)/deepseek-r1-1.5b    terminal, DeepSeek-R1-Distill-Qwen 1,5B Q8 (2,0 GB; pesos: make deepseek-weights))
 	$(info $(EMPTY)  make deepseek-gui    $(DIST)/deepseek-r1-1.5b-gui janela, DeepSeek-R1 1,5B)
+	$(info $(EMPTY)  make granite         $(DIST)/granite-3.1-1b      terminal, Granite 3.1 1B A400M Q8 (1,5 GB; pesos: make granite-weights))
+	$(info $(EMPTY)  make granite-gui     $(DIST)/granite-3.1-1b-gui  janela, Granite 3.1 1B A400M)
 	$(info $(EMPTY)  make dolphin-q5      $(DIST)/dolphin3-llama3.2-1b-q5 terminal, Dolphin em Q5 (850 MB))
 	$(info $(EMPTY)  make stories         $(DIST)/tinystories         historinhas em inglês, para testar)
 	$(info $(EMPTY)  make all-models      todos acima; Qwen 1.5B, Gemma, Phi e Dolphin só quando os pesos já estão em models/)

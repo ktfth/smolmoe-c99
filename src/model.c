@@ -108,6 +108,8 @@ static void *buffer(Memory *mem, size_t rows, size_t cols, size_t size) {
     return mem_alloc(mem, mul_size(rows, cols), size);
 }
 
+int model_wants_prefetch(uint64_t weights, uint64_t memory) { return !memory || weights > memory / 2; }
+
 static void model_init_body(Model *m, const Config *c, const ModelFile *f, uint32_t context, uint32_t batch,
                             uint32_t logit_rows, Pool *pool, Memory *mem, int kv_f16) {
     uint64_t expected;
@@ -120,7 +122,10 @@ static void model_init_body(Model *m, const Config *c, const ModelFile *f, uint3
     m->pool = pool;
     {
         char flag[8];
-        m->prefetch_experts = c->experts > 1 && !(env_utf8("SMOLMOE_PREFETCH", flag, sizeof(flag)) && !strcmp(flag, "0"));
+        int set = env_utf8("SMOLMOE_PREFETCH", flag, sizeof(flag)) == 1;
+        m->prefetch_experts = c->experts > 1 && (set && !strcmp(flag, "0")   ? 0
+                                                 : set && !strcmp(flag, "1") ? 1
+                                                                             : model_wants_prefetch(f->size, physical_memory_bytes()));
     }
     m->head_dim = c->head_dim;
     m->q_dim = c->heads * m->head_dim;

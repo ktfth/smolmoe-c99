@@ -33,7 +33,8 @@ static const char *const PHI_ROLE_TOKENS[PHI_ROLES] = {"<|system|>", "<|user|>",
 struct QwenTokenizer {
     uint32_t vocab, nmerge, hash_size, capacity, max_piece;
     uint32_t normalizer, pretok, chat;
-    uint32_t im_start;                /* ChatML */
+    uint32_t im_start;                /* ChatML; Granite: <|start_of_role|> */
+    uint32_t role_end;                /* Granite: <|end_of_role|> */
     uint32_t role[PHI_ROLES];         /* Phi: <|system|>, <|user|>, <|assistant|>; DeepSeek: <｜User｜>, <｜Assistant｜>, <think> */
     uint32_t tool_open, tool_close;   /* ChatML tool calls, or UINT32_MAX */
     uint32_t heap_cap;
@@ -120,9 +121,9 @@ static uint32_t read_header(QwenTokenizer *q, ByteReader *f, uint32_t vocab) {
         q->chat = rd_u32(h + 28);
         q->im_start = UINT32_MAX;
         if (q->normalizer > QBP_NORM_NFC) return sm_set(SM_ERR_FORMAT, "unsupported SMQBP1 normalizer %u", q->normalizer);
-        if (q->pretok < QBP_PRETOK_QWEN2 || q->pretok > QBP_PRETOK_LLAMA3)
+        if (q->pretok < QBP_PRETOK_QWEN2 || q->pretok > QBP_PRETOK_GPT2)
             return sm_set(SM_ERR_FORMAT, "unsupported SMQBP1 pre-tokenizer %u", q->pretok);
-        if (q->chat > QBP_CHAT_DEEPSEEK) return sm_set(SM_ERR_FORMAT, "unsupported SMQBP1 chat template %u", q->chat);
+        if (q->chat > QBP_CHAT_GRANITE) return sm_set(SM_ERR_FORMAT, "unsupported SMQBP1 chat template %u", q->chat);
     }
     if (q->nmerge > MAX_QBP_MERGES || total > MAX_PAYLOAD || (version == 1 && q->im_start >= vocab))
         return sm_set(SM_ERR_FORMAT, "invalid SMQBP1 tokenizer dimensions");
@@ -186,6 +187,13 @@ static void resolve_template(QwenTokenizer *q) {
         q->role[0] = require_special(q, "<\xef\xbd\x9cUser\xef\xbd\x9c>");
         q->role[1] = require_special(q, "<\xef\xbd\x9c" "Assistant\xef\xbd\x9c>");
         q->role[2] = require_plain(q, "<think>");
+    } else if (q->chat == QBP_CHAT_GRANITE) {
+        if (!piece_is(q, BOS_ID, "<|start_of_role|>"))
+            sm_fail(SM_ERR_FORMAT, "SMQBP1 token 256 must be <|start_of_role|> for the Granite template");
+        if (!piece_is(q, EOS_ID, "<|end_of_text|>"))
+            sm_fail(SM_ERR_FORMAT, "SMQBP1 token 257 must be <|end_of_text|> for the Granite template");
+        q->im_start = BOS_ID;
+        q->role_end = require_special(q, "<|end_of_role|>");
     }
 }
 
@@ -259,7 +267,10 @@ QwenTokenizer *qwen_load(ByteReader *f, uint32_t vocab, Memory *mem) {
         if (n > q->max_piece) q->max_piece = n;
         read_exact(f, q->piece[i], n, "piece bytes");
         if (sm_failed()) return NULL;
-        if (i < 256 && (n != 1 || q->piece[i][0] != i || flag)) {
+        /* Every byte has its token. One the vocabulary lacks is flagged, and only a byte that no text has may be:
+         * outside UTF-8, or F1, which starts the characters of planes 4 to 7 (all unassigned). */
+        if (i < 256 && (n != 1 || q->piece[i][0] != i ||
+                        (flag && i != 0xC0 && i != 0xC1 && i != 0xF1 && i < 0xF5))) {
             sm_set(SM_ERR_FORMAT, "invalid SMQBP1 byte-token permutation");
             return NULL;
         }
@@ -413,7 +424,8 @@ static void merge_piece(QwenTokenizer *q, uint32_t start, uint32_t count, uint32
         if (prev != UINT32_MAX) consider_pair(q, &heap_n, prev);
         consider_pair(q, &heap_n, b.left);
     }
-    for (k = 0; k != UINT32_MAX; k = q->sym[k].next) push_id(ids, n, q->capacity, q->sym[k].id);
+    for (k = 0; k != UINT32_MAX; k = q->sym[k].next)
+        if (!q->special[q->sym[k].id]) push_id(ids, n, q->capacity, q->sym[k].id); /* a byte without a token is dropped */
 }
 
 /* Normalize (NFC or not at all), classify, pre-tokenize, then merge each pre-token. */
@@ -434,6 +446,7 @@ static void encode_text(QwenTokenizer *q, const unsigned char *s, uint32_t bytes
         j = q->pretok == QBP_PRETOK_O200K ? o200k_boundary(q->cp, q->cls, nc, i)
           : q->pretok == QBP_PRETOK_GEMMA ? gemma_boundary(q->cp, q->cls, nc, i)
           : q->pretok == QBP_PRETOK_LLAMA3 ? llama3_boundary(q->cp, q->cls, nc, i)
+          : q->pretok == QBP_PRETOK_GPT2 ? gpt2_boundary(q->cp, q->cls, nc, i)
                                            : qwen2_boundary(q->cp, q->cls, nc, i);
         if (sm_failed() || j <= i) {
             if (!sm_failed()) sm_set(SM_ERR_FORMAT, "pre-tokenizer made no progress");
@@ -580,11 +593,31 @@ static void deepseek_message(QwenTokenizer *q, const char *role, const unsigned 
     }
 }
 
+/* Granite: <|start_of_role|>{role}<|end_of_role|>{text}<|end_of_text|>\n, then
+ * <|start_of_role|>assistant<|end_of_role|> when open_assistant. <|end_of_text|> is EOS (257). */
+static void granite_message(QwenTokenizer *q, const char *role, const unsigned char *text, uint32_t bytes,
+                            int open_assistant, uint32_t *ids, uint32_t *n) {
+    if (strcmp(role, "system") && strcmp(role, "user") && strcmp(role, "assistant"))
+        sm_fail(SM_ERR_FORMAT, "the Granite chat template has no role %s", role);
+    push_id(ids, n, q->capacity, q->im_start);
+    encode_literal(q, role, ids, n);
+    push_id(ids, n, q->capacity, q->role_end);
+    encode_content(q, role, text, bytes, ids, n);
+    push_id(ids, n, q->capacity, EOS_ID);
+    encode_literal(q, "\n", ids, n);
+    if (open_assistant) {
+        push_id(ids, n, q->capacity, q->im_start);
+        encode_literal(q, "assistant", ids, n);
+        push_id(ids, n, q->capacity, q->role_end);
+    }
+}
+
 static void chat_message(QwenTokenizer *q, const char *role, const unsigned char *text, uint32_t bytes,
                          int open_assistant, uint32_t *ids, uint32_t *n) {
     if (q->chat == QBP_CHAT_PHI) phi_message(q, role, text, bytes, open_assistant, ids, n);
     else if (q->chat == QBP_CHAT_GEMMA) gemma_message(q, role, text, bytes, open_assistant, ids, n);
     else if (q->chat == QBP_CHAT_DEEPSEEK) deepseek_message(q, role, text, bytes, open_assistant, ids, n);
+    else if (q->chat == QBP_CHAT_GRANITE) granite_message(q, role, text, bytes, open_assistant, ids, n);
     else if (q->chat == QBP_CHAT_CHATML || q->chat == QBP_CHAT_CHATML_BOS)
         chatml_message(q, role, text, bytes, open_assistant, ids, n);
     else sm_fail(SM_ERR_FORMAT, "this tokenizer has no chat template");
@@ -601,7 +634,8 @@ uint32_t qwen_encode(QwenTokenizer *q, const unsigned char *s, uint32_t bytes, u
             push_id(ids, &n, q->capacity, BOS_ID);
         encode_text(q, s, bytes, ids, &n);
     }
-    if (!n) push_id(ids, &n, q->capacity, BOS_ID);
+    /* Something to start from. Granite's own beginning-of-text is its <|end_of_text|>. */
+    if (!n) push_id(ids, &n, q->capacity, q->chat == QBP_CHAT_GRANITE ? EOS_ID : BOS_ID);
     return n;
 }
 
@@ -616,7 +650,9 @@ uint32_t qwen_chat_close(QwenTokenizer *q, uint32_t *ids) {
     uint32_t n = 0;
     if (q->chat == QBP_CHAT_NONE) return sm_set(SM_ERR_FORMAT, "this tokenizer has no chat template");
     push_id(ids, &n, q->capacity, EOS_ID);
-    if (q->chat == QBP_CHAT_CHATML || q->chat == QBP_CHAT_CHATML_BOS || q->chat == QBP_CHAT_GEMMA) encode_literal(q, "\n", ids, &n);
+    if (q->chat == QBP_CHAT_CHATML || q->chat == QBP_CHAT_CHATML_BOS || q->chat == QBP_CHAT_GEMMA ||
+        q->chat == QBP_CHAT_GRANITE)
+        encode_literal(q, "\n", ids, &n);
     return n;
 }
 

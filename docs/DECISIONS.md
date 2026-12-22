@@ -1164,6 +1164,75 @@ comandos em exemplos curtos, o formato que já tinha funcionado no livro: exempl
 - **Testes:** `tests/test_tldr.c` (busca, plataforma, prefixo, arquivos ruins) e `tests/manuais.test.ts`
   (conversor, gerador, apelidos, nota do eval, `--manuais` e `SMOLMOE_MANUAIS` no binário).
 
+## Iteração 17: Granite 3.1 1B A400M, uma mistura de experts pequena
+
+**Pedido:** um MoE que caiba em qualquer máquina, medido contra o Qwen2.5-1.5B pela regra já fixada. O alvo é o
+`ibm-granite/granite-3.1-1b-a400m-instruct`: 1,3 bilhão de pesos, 32 experts por camada e 8 por token, uns 400 milhões
+ativos.
+
+### O que o motor ganhou
+
+- **`router_softmax`**, chave opcional da config: softmax sobre os logits do top-k em vez de sigmoides. O Qwen3-MoE já
+  usava essa conta, presa à arquitetura dele. Sem a chave, os logits são iguais bit a bit (testado).
+- **Pré-tokenizador do GPT-2 (5) e template do Granite (6)** no `.qbp`. O modelo não tem BOS, e o token que ele usa como
+  BOS é o mesmo do fim. Como o runtime reserva o 256, ali ficou o `<|start_of_role|>`.
+- **Bytes que o vocabulário não tem.** Faltam 14: 13 nunca aparecem em UTF-8, e o F1 só inicia caracteres de planos
+  vazios. O Hugging Face descarta esses bytes, e agora o runtime também.
+- **O forward não mudou.** Os quatro multiplicadores do Granite (embedding 12, atenção 1/64, resíduo 0,22 e logits
+  ÷ 6) foram para dentro dos pesos: `embed` × 12, `q` × 1/8, `o` e `down` × 0,22, `final_norm` ÷ 72.
+
+### Ideia derrubada: pré-carregar os experts sempre
+
+O perfil mostrou um terço do tempo em "roteamento". Não era a conta: era o pedido de pré-carga dos experts ao sistema,
+feito para o Qwen3-30B, que não cabe na RAM. São centenas de chamadas por token. Desligado, a escrita ficou de 1,35 a
+2,1 vezes mais rápida em três rodadas alternadas, com os mesmos logits. Agora ele só liga quando os pesos passam da
+metade da memória da máquina; `SMOLMOE_PREFETCH=0` ou `1` decide à mão.
+
+### Validação
+
+- **Multiplicadores:** a referência independente (`scripts/ref/granitemoe-reference.ts`, pesos em float32 e somas em
+  float64) roda nas duas formas, a do transformers e a dos pesos escalados. No modelo real, a maior diferença foi de
+  2,0 × 10⁻⁶ em logits de até 29,4.
+- **Tokenizer:** 31 textos e 3 conversas iguais aos ids do `tokenizers` 1.0.0 do Hugging Face e do template oficial, e
+  400 textos aleatórios de até 1.200 pedaços, sem nenhuma diferença.
+- **Q8 contra a referência** (`scripts/ref/granitemoe-compare.ts`):
+
+| Texto | KL médio | KL mediano | Pior | Mesma escolha |
+|---|---:|---:|---:|---:|
+| Português corrido, 320 posições | 6,1 × 10⁻³ | 2,7 × 10⁻³ | 0,26 | 301/320 |
+| Chat curto, 41 posições | 1,9 × 10⁻² | 5,6 × 10⁻³ | 0,15 | 39/41 |
+
+  Fica um pouco acima do Phi-4-mini. A explicação provável, não medida, é a escolha dos experts: um arredondamento pode
+  trocar o oitavo pelo nono.
+- **Determinismo:** mesmos logits com 1 e 3 threads, lotes de 1 e 7, e nos kernels escalares.
+
+### Desempenho (i7-10610U)
+
+| Mediana de 3 rodadas alternadas (mín. a máx.) | Granite 3.1 1B A400M | Qwen2.5-1.5B |
+|---|---:|---:|
+| Leitura do texto longo, tok/s | 63,9 (61,6 a 81,2) | 24,3 (24,2 a 32,6) |
+| O mesmo texto, em segundos (376 e 301 tokens) | 6,3 (5,0 a 6,6) | 12,9 (9,6 a 12,9) |
+| Escrita no chat, tok/s | 23,0 (22,8 a 35,5) | 9,6 (7,9 a 11,5) |
+| Pico de memória, MiB | 1467 | 1689 |
+
+Rodada a rodada, o Granite escreveu 2,9 vezes mais rápido (mediana das razões). Ele divide o mesmo texto em 25% mais
+tokens, então a vantagem por palavra é menor que a por token.
+
+### Qualidade: perde, e o padrão não muda
+
+As 90 dúvidas congeladas (v1.3), mesmo binário, pela regra fixada em 2026-11-10:
+
+| | Certas | IC 95% | Windows | Debian | Container |
+|---|---:|---|---:|---:|---:|
+| Granite 3.1 1B A400M | 21/90 | 15,8% a 33,1% | 7/40 | 9/30 | 5/20 |
+| Qwen2.5-1.5B | 35/90 | 29,5% a 49,2% | 11/40 | 18/30 | 6/20 |
+
+**O Qwen2.5-1.5B ganha:** acerta 22 que o Granite erra e erra 8 que ele acerta, p = 0,0081.
+
+Um erro pesa mais que a nota: perguntado sobre o que apagar com segurança num disco C cheio (win-001), o Granite sugeriu
+`diskpart` com `delete disk`. **Ele não serve para o kit de manutenção.** Serve onde a velocidade importa mais que o
+acerto, e como prova de que o caminho de MoE do motor funciona com um modelo real que cabe na RAM.
+
 ## O que sustenta o projeto (o "pó" que ficou)
 
 1. **C99, zero dependências, um executável.** Roda em qualquer lugar e é fácil de auditar e de embarcar. A janela é

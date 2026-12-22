@@ -60,7 +60,8 @@ All runtime activations and weight scales are F32. For each token:
    Gemma 3 applies `post_attn_norm` to `Wo att` before adding it to x.
 6. `n = RMSNorm(x, ffn_norm, rms_eps)`; compute all router logits `r = Wr n`.
 7. Select highest top_k logits, breaking exact ties by lower expert index.
-   `p_i = sigmoid(r_i)`; `w_i = p_i / sum_selected(p)`.
+   `p_i = sigmoid(r_i)`; `w_i = p_i / sum_selected(p)`. With `router_softmax=1` (and by default in
+   `smolmoe_qwen3`) `p_i = exp(r_i - max_selected(r))` instead: a softmax of the selected logits.
 8. For each selected expert in descending logit order,
    `x += w_i * Wdown_i (activation(Wgate_i n) * Wup_i n)`; `activation` is
    SiLU except for Gemma 3, which uses tanh-approximate GELU.
@@ -70,7 +71,8 @@ All runtime activations and weight scales are F32. For each token:
 9. After all layers, `logits = lm_head RMSNorm(x, final_norm, rms_eps)`.
 
 RMSNorm is `x_i / sqrt(mean(x*x) + eps) * weight_i`.
-SiLU is `z/(1+exp(-z))`. There are no residual scaling factors.
+SiLU is `z/(1+exp(-z))`. There are no residual scaling factors: the Granite converter folds its four multipliers into
+`embed`, `q`, `o`, every `down` and `final_norm`.
 The generic router steps above are bypassed for a one-expert model. For Gemma 3,
 every sixth layer (5, 11, 17, ...) uses global attention and `rope_theta`; the
 other layers use the trailing `sliding_window` positions and `rope_local_theta`.
@@ -200,6 +202,9 @@ f when w < original/high, f/factor when w > original/low, and otherwise
 (1 − s)·f/factor + s·f with s = (original/w − low)/(high − low). The local
 frequencies (`rope_local_theta`) are not scaled. Without the keys nothing changes.
 
+`router_softmax` (0 or 1) names the routing rule of step 7. Without it the architecture decides: a softmax for
+`smolmoe_qwen3`, renormalized sigmoids for the others.
+
 ## Tokenizer
 
 `SMBPE1` newline, then exactly `V - 258` merge lines `left_id right_id`.
@@ -255,8 +260,8 @@ little-endian uint32.
 | 12 | merge count (at most 1,048,576) | same |
 | 16 | total piece bytes (at most 64 MiB) | same |
 | 20 | runtime `<\|im_start\|>` ID | normalizer: 0 none, 1 NFC |
-| 24 | (records start) | pre-tokenizer: 1 Qwen2, 2 o200k, 3 Gemma, 4 Llama 3 |
-| 28 | | chat template: 0 none, 1 ChatML, 2 Phi, 3 Gemma, 4 ChatML-BOS |
+| 24 | (records start) | pre-tokenizer: 1 Qwen2, 2 o200k, 3 Gemma, 4 Llama 3, 5 GPT-2 |
+| 28 | | chat template: 0 none, 1 ChatML, 2 Phi, 3 Gemma, 4 ChatML-BOS, 5 DeepSeek, 6 Granite |
 
 Version 1 means NFC, the Qwen2 pre-tokenizer and ChatML, so the published
 Qwen2.5 `tokenizer.qbp` loads unchanged. Version 1 files are now also held to
@@ -268,7 +273,8 @@ version bytes and enum values are rejected. The records follow the header:
   bytes. Flag 1 marks special, added and unused entries (and untrained
   placeholders such as Phi-4's `<|endoftextNN|>`); they are never merged, print
   nothing and are never sampled, except EOS. IDs 0..255 are the single bytes
-  0..255 with flag 0. ID 256 is BOS/end-of-text and ID 257 is EOS/end-of-turn,
+  0..255 with flag 0. The only bytes that may carry flag 1 are C0, C1, F1 and F5..FF, for a vocabulary that has no
+  token for them (Granite): no assigned character uses them, and encoding drops them. ID 256 is BOS/end-of-text and ID 257 is EOS/end-of-turn,
   and both must have flag 1.
 - One merge record per rank: uint32 left, right and output IDs. Inputs and
   output must be unflagged, the output's bytes must be the concatenation and no
@@ -345,6 +351,9 @@ by the user are never conversation control (Hugging Face would match them).
   the system message that opens a conversation; plain prompts also start with
   BOS, as the Llama 3 tokenizer's post-processor adds it. The Llama 3 vocabulary
   has no `<tool_call>` token, so the chat runs without tools.
+- Granite 3: `<|start_of_role|>{role}<|end_of_role|>{text}<|end_of_text|>\n` per message, then
+  `<|start_of_role|>assistant<|end_of_role|>`. No BOS; an empty plain prompt starts from `<|end_of_text|>`. The chat
+  runs without tools. Required: ID 256 = `<|start_of_role|>`, ID 257 = `<|end_of_text|>` and a flagged `<|end_of_role|>`.
 - None: plain text only; `--chat` is refused.
 
 Generation stops at EOS (257). An empty plain prompt encodes as BOS.

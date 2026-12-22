@@ -1,0 +1,22 @@
+{
+  "model": "ibm-granite/granite-3.1-1b-a400m-instruct",
+  "revision": "0da7a48b0276d500ce5922fd2b33944091fc6c09",
+  "source_sha256": {
+    "config.json": "f1b64813debfabeb9cc20f1a13ed8248da6774fe54e532d19912d4b3f2ab335d",
+    "tokenizer.json": "ed944c0b3d71e2d651a5ba0f8e7b350faff30031c8e3353de70b12b9c1bf5654",
+    "model.safetensors": "ac02591061f1344027a7e7b11dbb4143f75f166c47dc09b742f5de3ab1dde1d1"
+  },
+  "quantization": "lossy Q8 block32, router included",
+  "qk_permutation": "split-half rotary to adjacent-pair per head; V and O unchanged",
+  "folded_multipliers": {
+    "embed": 12,
+    "q": 0.125,
+    "residual": 0.22,
+    "finalNorm": 0.013888888888888888
+  },
+  "routing": "softmax over the top_k router logits",
+  "tied_lm_head": true,
+  "token_remapping": "runtime ids: bytes 0..255, <|start_of_role|> -> 256, <|end_of_text|> -> 257, unused control tokens at 14 bytes that no text has, all other ids ascending",
+  "chat_template": "Granite 3.1 (<|start_of_role|>role<|end_of_role|>), without tools",
+  "license": "Apache-2.0"
+}

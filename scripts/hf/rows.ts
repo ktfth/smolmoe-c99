@@ -20,6 +20,8 @@ export interface RowJob {
   readonly sourceRows: number;
   /** source row of each output row */
   readonly rows: Uint32Array;
+  /** factor applied to the decoded float32 weights before quantizing */
+  readonly scale?: number;
 }
 
 const GAP_ROWS = 16; /* read through gaps up to this many rows instead of seeking */
@@ -69,6 +71,7 @@ export class RowConverter {
       for (let i = s; i < e; i++) {
         const pos = order[i]!;
         decodeRow(job.dtype, buf, (rows[pos]! - first) * rowBytes, cols, this.row);
+        if (job.scale !== undefined) for (let c = 0; c < cols; c++) this.row[c] = this.row[c]! * job.scale;
         quantizeQ8Row(this.row, 0, cols, out, view, pos * outRowBytes);
       }
       s = e;

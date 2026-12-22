@@ -78,7 +78,7 @@ typedef struct Source {
 
 static void usage(FILE *out) {
     fputs("smolmoe " SMOLMOE_VERSION " - CPU inference for SMOEQ8 checkpoints\n\n"
-          "usage: smolmoe [--model] <FILE|DIR|qwen|qwen-q5|qwen-1.5b|gemma|phi|dolphin|deepseek|stories> [--prompt TEXT] [options]\n"
+          "usage: smolmoe [--model] <FILE|DIR|qwen|qwen-q5|qwen-1.5b|gemma|phi|dolphin|deepseek|granite|stories> [--prompt TEXT] [options]\n"
           "       qwen-pt.exe [--prompt TEXT] [options]     (self-contained bundle: no files needed)\n"
           "  Without a prompt, a chat model starts an interactive conversation.\n"
           "  --config/--tokenizer default to config.ini and tokenizer.qbp/.spb beside the model,\n"
@@ -460,6 +460,7 @@ static const char *resolve_model_target(const char *arg, Memory *mem) {
     if (!strcmp(arg, "dolphin-q5") || !strcmp(arg, "llama-q5")) return "models/dolphin3.0-llama3.2-1b/model-q5.smoe";
     if (!strcmp(arg, "deepseek") || !strcmp(arg, "deepseek-r1") || !strcmp(arg, "deepseek-1.5b"))
         return "models/deepseek-r1-distill-qwen-1.5b/model.smoe";
+    if (!strcmp(arg, "granite") || !strcmp(arg, "granite-1b")) return "models/granite-3.1-1b-a400m-instruct/model.smoe";
     if (!strcmp(arg, "stories") || !strcmp(arg, "tinystories")) return "models/tinystories-15m/model.smoe";
     len = strlen(arg);
     if (len < 5 || strcmp(arg + len - 5, ".smoe") != 0) {

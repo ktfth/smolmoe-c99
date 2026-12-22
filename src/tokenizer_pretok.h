@@ -9,6 +9,8 @@
  *        ?[^\s\p{L}\p{N}]+[\r\n/]*|\s*[\r\n]+|\s+(?!\S)|\s+
  *        with C = (?i:'s|'t|'re|'ve|'m|'ll|'d), UPPER = [\p{Lu}\p{Lt}\p{Lm}\p{Lo}\p{M}] and
  *        LOWER = [\p{Ll}\p{Lm}\p{Lo}\p{M}] (GPT-4o, Phi-4-mini).
+ * gpt2:  's|'t|'re|'ve|'m|'ll|'d| ?\p{L}+| ?\p{N}+| ?[^\s\p{L}\p{N}]+|\s+(?!\S)|\s+ (GPT-2, StarCoder,
+ *        Granite 3): contractions in lowercase only, whole numbers, and no rule of its own for newlines.
  * \s is Oniguruma's (unicode_space), the engine of HF tokenizers; alternatives are
  * tried in order with backtracking, as a regex find-all would. */
 #ifndef SMOLMOE_TOKENIZER_PRETOK_H
@@ -137,6 +139,31 @@ static inline uint32_t o200k_boundary(const uint32_t *c, const uint8_t *k, uint3
     }
     j = pretok_punct_run(c, k, n, i, 1);
     return j != PRETOK_NO_MATCH ? j : pretok_whitespace(c, n, i);
+}
+
+static inline uint32_t gpt2_contraction(const uint32_t *c, uint32_t n, uint32_t i) {
+    uint32_t a, b;
+    if (c[i] != '\'' || i + 1 >= n) return i;
+    a = c[i + 1];
+    if (a == 's' || a == 't' || a == 'm' || a == 'd') return i + 2;
+    if (i + 2 >= n) return i;
+    b = c[i + 2];
+    return (a == 'r' && b == 'e') || (a == 'v' && b == 'e') || (a == 'l' && b == 'l') ? i + 3 : i;
+}
+
+static inline uint32_t gpt2_boundary(const uint32_t *c, const uint8_t *k, uint32_t n, uint32_t i) {
+    uint32_t j = gpt2_contraction(c, n, i), s;
+    if (j > i) return j;
+    s = c[i] == ' ' && i + 1 < n && !unicode_space(c[i + 1]) ? i + 1 : i; /* " ?": the space of what follows */
+    if (k[s] & UC_L) return pretok_run(k, n, s, UC_L);
+    if (k[s] & UC_N) return pretok_run(k, n, s, UC_N);
+    if (pretok_punct(c, k, s)) {
+        for (j = s + 1; j < n && pretok_punct(c, k, j); ++j) {}
+        return j;
+    }
+    for (j = i; j < n && unicode_space(c[j]); ++j) {}
+    if (j == i) return sm_set(SM_ERR_FORMAT, "pre-tokenizer made no progress");
+    return j == n || j - i == 1 ? j : j - 1;
 }
 
 /* Gemma / SentencePiece Split(' ', MergedWithNext): digits are single tokens,

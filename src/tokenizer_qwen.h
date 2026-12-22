@@ -13,13 +13,15 @@
 enum { QBP_NORM_NONE = 0, QBP_NORM_NFC = 1 };
 /* QBP_PRETOK_LLAMA3 also implies ignore_merges: a pre-token that is a whole
  * vocabulary piece is that token, without running the merges (tiktoken, HF). */
-enum { QBP_PRETOK_QWEN2 = 1, QBP_PRETOK_O200K = 2, QBP_PRETOK_GEMMA = 3, QBP_PRETOK_LLAMA3 = 4 };
+enum { QBP_PRETOK_QWEN2 = 1, QBP_PRETOK_O200K = 2, QBP_PRETOK_GEMMA = 3, QBP_PRETOK_LLAMA3 = 4, QBP_PRETOK_GPT2 = 5 };
 /* QBP_CHAT_CHATML_BOS: ChatML whose sequence starts with BOS (256), as Llama 3
  * fine-tunes such as Dolphin 3.0 expect; plain text also starts with BOS.
  * QBP_CHAT_DEEPSEEK: DeepSeek-R1's distills (<｜User｜>, <｜Assistant｜>, and the
- * reply opened with <think>); no tool calls. */
+ * reply opened with <think>); no tool calls.
+ * QBP_CHAT_GRANITE: Granite 3 (<|start_of_role|>user<|end_of_role|>text<|end_of_text|>\n), whose sequences
+ * have no BOS: 256 is <|start_of_role|>; no tool calls. */
 enum { QBP_CHAT_NONE = 0, QBP_CHAT_CHATML = 1, QBP_CHAT_PHI = 2, QBP_CHAT_GEMMA = 3, QBP_CHAT_CHATML_BOS = 4,
-       QBP_CHAT_DEEPSEEK = 5 };
+       QBP_CHAT_DEEPSEEK = 5, QBP_CHAT_GRANITE = 6 };
 
 typedef struct QwenTokenizer QwenTokenizer;
 

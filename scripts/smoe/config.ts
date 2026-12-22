@@ -39,11 +39,14 @@ export interface ModelConfig {
   readonly rope_llama3_low_freq_factor?: number;
   readonly rope_llama3_high_freq_factor?: number;
   readonly rope_llama3_original_context?: number;
+  /** 1: experts weighted by a softmax of the top_k router logits; 0: by renormalized sigmoids. Default: the
+   * architecture's (softmax for smolmoe_qwen3, sigmoids for the others). */
+  readonly router_softmax?: number;
 }
 
 type IntKey = "dim" | "hidden_dim" | "layers" | "heads" | "kv_heads" | "experts" | "top_k" | "vocab_size"
   | "max_context" | "shared_experts" | "bos_id" | "eos_id" | "rotary_dim" | "head_dim" | "sliding_window"
-  | "rope_llama3_original_context";
+  | "rope_llama3_original_context" | "router_softmax";
 type RealKey = "rms_eps" | "rope_theta" | "rope_attention_factor" | "rope_local_theta" | "rope_llama3_factor"
   | "rope_llama3_low_freq_factor" | "rope_llama3_high_freq_factor";
 
@@ -51,10 +54,11 @@ type RealKey = "rms_eps" | "rope_theta" | "rope_attention_factor" | "rope_local_
 export const REQUIRED_KEYS = ["architecture", "dim", "hidden_dim", "layers", "heads", "kv_heads", "experts", "top_k",
   "vocab_size", "max_context", "shared_experts", "bos_id", "eos_id", "rms_eps", "rope_theta"] as const;
 export const OPTIONAL_KEYS = ["rotary_dim", "rope_attention_factor", "head_dim", "sliding_window", "rope_local_theta",
-  "rope_llama3_factor", "rope_llama3_low_freq_factor", "rope_llama3_high_freq_factor", "rope_llama3_original_context"] as const;
+  "rope_llama3_factor", "rope_llama3_low_freq_factor", "rope_llama3_high_freq_factor", "rope_llama3_original_context",
+  "router_softmax"] as const;
 const LLAMA3_KEYS = ["rope_llama3_factor", "rope_llama3_low_freq_factor", "rope_llama3_high_freq_factor",
   "rope_llama3_original_context"] as const;
-const REQUIRED_INT_KEYS: readonly Exclude<IntKey, "rotary_dim" | "head_dim" | "sliding_window">[] = ["dim", "hidden_dim", "layers", "heads",
+const REQUIRED_INT_KEYS: readonly Exclude<IntKey, "rotary_dim" | "head_dim" | "sliding_window" | "router_softmax">[] = ["dim", "hidden_dim", "layers", "heads",
   "kv_heads", "experts", "top_k", "vocab_size", "max_context", "shared_experts", "bos_id", "eos_id"];
 const REAL_KEYS: ReadonlySet<string> = new Set<RealKey>(["rms_eps", "rope_theta", "rope_attention_factor", "rope_local_theta",
   "rope_llama3_factor", "rope_llama3_low_freq_factor", "rope_llama3_high_freq_factor"]);
@@ -119,6 +123,7 @@ export function validateConfig(c: ModelConfig): ModelConfig {
     if (!(localTheta > 1) || !Number.isFinite(localTheta))
       throw new Error(`invalid rope_local_theta: ${c.rope_local_theta}`);
   }
+  if (c.router_softmax !== undefined && !isU32(c.router_softmax, 1)) throw new Error(`invalid router_softmax: ${c.router_softmax}`);
   const llama3 = LLAMA3_KEYS.filter((k) => c[k] !== undefined).length;
   if (llama3 && llama3 !== LLAMA3_KEYS.length)
     throw new Error(`llama3 RoPE scaling needs all of ${LLAMA3_KEYS.join(", ")}`);

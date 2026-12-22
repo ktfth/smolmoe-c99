@@ -122,6 +122,18 @@ describe("routing", () => {
     expect(stats.expert_calls).toBe(stats.processed_tokens * (c.top_k + c.shared_experts) * c.layers);
   });
 
+  test("router_softmax: absent and 0 are the sigmoid rule, bit for bit; 1 is another rule; anything else is refused", () => {
+    const config = join(work.path, "router.ini");
+    const withKey = (value: string | null) => {
+      writeFileSync(config, configText(medium.settings) + (value === null ? "" : `router_softmax=${value}\n`));
+      return args({ ...medium, config }, ["--hash-logits"]);
+    };
+    const hash = (value: string | null) => runOk(withKey(value)).stats.logits_hash;
+    expect(hash("0")).toBe(hash(null));
+    expect(hash("1")).not.toBe(hash(null));
+    expect(runFails(withKey("2"))).toContain("router_softmax");
+  });
+
   test("dense configuration (one expert, no shared) runs", () => {
     const dir = join(work.path, "dense");
     const dense = writeFixture(dir, { config: { experts: 1, top_k: 1, shared_experts: 0 } });

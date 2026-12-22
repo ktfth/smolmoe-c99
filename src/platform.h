@@ -64,6 +64,8 @@ double now_seconds(void);
 uint64_t rss_peak_bytes(void);
 uint32_t cpu_logical_count(void);
 uint32_t cpu_physical_cores(void);
+/* The machine's memory in bytes, or 0 when the system does not say. */
+uint64_t physical_memory_bytes(void);
 
 /* Reads one line of user input as UTF-8 (the Windows console is read as UTF-16
  * and converted). Strips the line ending. Returns its length, or -1 at EOF.

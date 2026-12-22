@@ -3,6 +3,11 @@
 ## Não lançado
 
 ### Adicionado
+- **Granite 3.1 1B A400M Instruct (`make granite-weights`, `granite`, `granite-gui`, apelido `granite`):** a primeira
+  mistura de experts que cabe na RAM de qualquer máquina. É mais rápido que o Qwen2.5-1.5B, mas acerta menos nas
+  dúvidas de manutenção (21 contra 35 de 90), então o modelo padrão não muda. A config ganhou a chave opcional
+  `router_softmax`, e o `.qbp`, o pré-tokenizador do GPT-2 e o template do Granite. Medidas em `docs/DECISIONS.md`.
+- **Apelido `deepseek` na janela**, que só existia no terminal.
 - **Manuais de comandos (`--manuais`, `make manuais`, experimental):** exemplos do tldr-pages para mais de 7 mil
   comandos. O manual vai junto da mensagem quando ela cita o comando pelo nome, ou, quando ela não casa com o livro
   de comandos, pela tarefa (com um glossário português → inglês). O arquivo de dados fica separado do binário.
@@ -86,6 +91,9 @@
   `SM_FUZZ_ITERS` aumenta as baterias.
 
 ### Corrigido
+- **Mistura de experts que cabe na memória escrevia até 2 vezes mais devagar:** o motor pedia ao sistema a pré-carga
+  de cada expert, a cada token, mesmo com os pesos já na RAM. Agora só pede quando eles passam da metade da memória;
+  `SMOLMOE_PREFETCH` força um lado ou o outro.
 - **Qwen 0,5B no chat com o livro de comandos:** a pergunta de manutenção recebia o exemplo certo, mas a
   resposta listava as descrições das ferramentas, repetidas. Modelos com largura abaixo de 1024 agora conversam sem
   ferramentas quando o livro está ligado, com um aviso; `--tools LISTA` as religa e `--no-book` desliga o livro.

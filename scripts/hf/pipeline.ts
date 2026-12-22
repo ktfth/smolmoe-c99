@@ -22,11 +22,13 @@ import { createPool, type RowPool } from "./pool";
 import { type Checkpoint, type HfTensor, readTensorBytes } from "./safetensors";
 
 export type TensorSource =
-  /** Q8 matrix whose row i is source row rows[i] of `tensor` (row maps, slices, head permutations) */
-  | { readonly kind: "rows"; readonly tensor: HfTensor; readonly rows: Uint32Array }
-  /** F32 vector, optionally head-permuted (q/k biases or norms) and/or shifted by +1 (Gemma RMSNorm) */
+  /** Q8 matrix whose row i is source row rows[i] of `tensor` (row maps, slices, head permutations). A tensor with
+   * more than two axes (Granite's packed experts) counts its rows over all but the last. scale multiplies the
+   * weights, in float32, before they are quantized. */
+  | { readonly kind: "rows"; readonly tensor: HfTensor; readonly rows: Uint32Array; readonly scale?: number }
+  /** F32 vector, optionally head-permuted (q/k biases or norms), shifted by +1 (Gemma RMSNorm) and/or scaled */
   | { readonly kind: "vector"; readonly tensor: HfTensor; readonly heads?: { readonly count: number;
-    readonly headDim: number; readonly rotaryDim: number }; readonly addOne?: boolean }
+    readonly headDim: number; readonly rotaryDim: number }; readonly addOne?: boolean; readonly scale?: number }
   /** all-zero Q8 matrix (the router of a dense model: one expert with weight exactly 1) */
   | { readonly kind: "zeros" }
   /** lm_head sharing embed's payload */
@@ -52,6 +54,9 @@ export interface WriteOptions {
 
 const JOB_WEIGHTS = 1 << 22; /* ~4M weights per job: 8 MiB of BF16 in, 4.5 MiB of Q8 out */
 
+/** Rows of a matrix, counted over every axis but the last. */
+const matrixRows = (t: HfTensor): number => t.shape.slice(0, -1).reduce((a, b) => a * b, 1);
+
 const sourcesOf = (s: TensorSource): readonly HfTensor[] => ("tensor" in s ? [s.tensor] : []);
 
 /** Shape and kind checks of every mapping; every source tensor must be consumed. */
@@ -70,12 +75,13 @@ export function checkPlan(plan: ModelPlan, checkpoint: Checkpoint): void {
         throw bad(`source ${s.tensor.name} has shape [${s.tensor.shape.join(", ")}], expected [${spec.cols}]`);
     } else if (spec.kind === "vector") throw bad("a vector must come from a 1-D source tensor");
     if (s.kind === "rows") {
-      const [rows, cols] = s.tensor.shape;
-      if (s.tensor.shape.length !== 2 || cols !== spec.cols)
+      const rows = matrixRows(s.tensor);
+      if (s.tensor.shape.length < 2 || s.tensor.shape.at(-1) !== spec.cols)
         throw bad(`source ${s.tensor.name} has shape [${s.tensor.shape.join(", ")}], expected [*, ${spec.cols}]`);
       if (s.rows.length !== spec.rows) throw bad(`row map has ${s.rows.length} rows, expected ${spec.rows}`);
-      for (const r of s.rows) if (r >= rows!) throw bad(`row map points past ${s.tensor.name}`);
+      for (const r of s.rows) if (r >= rows) throw bad(`row map points past ${s.tensor.name}`);
     }
+    if ("scale" in s && s.scale !== undefined && !(s.scale > 0 && Number.isFinite(s.scale))) throw bad(`scale ${s.scale}`);
     for (const t of sourcesOf(s)) {
       if (checkpoint.tensors.get(t.name) !== t) throw bad(`source ${t.name} is not from this checkpoint`);
       used.add(t.name);
@@ -99,6 +105,7 @@ function records(plan: ModelPlan, blobs: ReadonlyMap<string, Uint8Array>): Recor
 function vectorBytes(s: Extract<TensorSource, { kind: "vector" }>): Uint8Array {
   let x = decodeVector(s.tensor.dtype, readTensorBytes(s.tensor));
   if (s.addOne) x = Float32Array.from(x, (v) => v + 1);
+  if (s.scale !== undefined) x = Float32Array.from(x, (v) => v * s.scale!);
   return encodeF32(s.heads ? permuteHeads(x, s.heads.count, s.heads.headDim, s.heads.rotaryDim) : x);
 }
 
@@ -118,7 +125,8 @@ function* chunks(record: PlannedRecord, source: TensorSource | undefined, blob: 
   const step = Math.max(1, Math.floor(JOB_WEIGHTS / record.cols));
   for (let r = 0; r < record.rows; r += step) {
     const rows = source.rows.subarray(r, Math.min(record.rows, r + step));
-    yield () => pool.run({ file: t.file, offset: t.offset, dtype: t.dtype, cols: record.cols, sourceRows: t.shape[0]!, rows });
+    yield () => pool.run({ file: t.file, offset: t.offset, dtype: t.dtype, cols: record.cols, sourceRows: matrixRows(t), rows,
+      ...(source.scale === undefined ? {} : { scale: source.scale }) });
   }
 }
 

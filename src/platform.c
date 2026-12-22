@@ -366,6 +366,12 @@ uint32_t cpu_physical_cores(void) {
     return cores ? cores : cpu_logical_count();
 }
 
+uint64_t physical_memory_bytes(void) {
+    MEMORYSTATUSEX s;
+    s.dwLength = sizeof(s);
+    return GlobalMemoryStatusEx(&s) ? (uint64_t)s.ullTotalPhys : 0;
+}
+
 
 /* Drops one character (both halves of a surrogate pair) from the end. */
 static size_t drop_last_char(const wchar_t *w, size_t n) {
@@ -676,6 +682,19 @@ uint32_t cpu_physical_cores(void) {
         fclose(f);
     }
     return cores ? cores : logical;
+#endif
+}
+
+uint64_t physical_memory_bytes(void) {
+#if defined(__wasm__)
+    return 0;
+#elif defined(__APPLE__)
+    uint64_t bytes = 0;
+    size_t size = sizeof(bytes);
+    return sysctlbyname("hw.memsize", &bytes, &size, NULL, 0) == 0 ? bytes : 0;
+#else
+    long pages = sysconf(_SC_PHYS_PAGES), size = sysconf(_SC_PAGESIZE);
+    return pages > 0 && size > 0 ? (uint64_t)pages * (uint64_t)size : 0;
 #endif
 }
 

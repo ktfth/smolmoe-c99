@@ -8,6 +8,7 @@
 #include "desktop.h"
 #include "engine.h"
 #include "modelfile.h"
+#include "platform.h"
 #include "model.h"
 #include "sampler.h"
 #include "sha256.h"
@@ -215,12 +216,23 @@ static void test_desktop_malformed(void) {
     remove(path);
 }
 
+/* Asking the system for each expert costs more than running it when the weights are already in memory. */
+static int test_prefetch_rule(void) {
+    const uint64_t gib = (uint64_t)1 << 30;
+    return !model_wants_prefetch(3 * gib / 2, 32 * gib) && model_wants_prefetch(3 * gib / 2, 2 * gib) &&
+           model_wants_prefetch(34 * gib, 32 * gib) && model_wants_prefetch(gib, 0) && physical_memory_bytes() > gib / 4;
+}
+
 int main(void) {
     test_modelfile();
     test_config_and_tokenizer();
     test_sampler_and_forward();
     test_desktop_malformed();
     test_checkpoint_id();
+    if (!test_prefetch_rule()) {
+        fprintf(stderr, "FAIL when to prefetch experts\n");
+        ++failures;
+    }
     if (failures) {
         fprintf(stderr, "%d failure(s)\n", failures);
         return 1;

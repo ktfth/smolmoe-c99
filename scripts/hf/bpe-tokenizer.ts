@@ -28,6 +28,11 @@ export interface BuildOptions {
   readonly bos: string;
   readonly eos: string;
   readonly flagUnreachable: boolean;
+  /**
+   * Added tokens the runtime does not need, whose ids stand in for byte characters the vocabulary lacks (Granite has
+   * no token for the bytes that never occur in UTF-8). Those bytes are flagged: never produced nor sampled.
+   */
+  readonly byteFillers?: readonly string[];
 }
 
 export interface BuiltTokenizer {
@@ -106,11 +111,25 @@ function specialId(added: readonly AddedToken[], content: string): number | unde
   return found[0]?.id;
 }
 
-function permutation(hf: HfBpe, o: BuildOptions, alphabet: readonly string[]): { oldIds: Uint32Array; toNew: Uint32Array } {
+/** Bytes a vocabulary may lack: in no UTF-8 text (C0, C1, F5..FF), or only in planes 4 to 7, which are empty (F1). */
+export const RARE_BYTE = (b: number): boolean => b === 0xc0 || b === 0xc1 || b === 0xf1 || b >= 0xf5;
+
+interface Permutation {
+  readonly oldIds: Uint32Array;
+  readonly toNew: Uint32Array;
+  /** bytes without a token of their own */
+  readonly missing: readonly number[];
+}
+
+function permutation(hf: HfBpe, o: BuildOptions, alphabet: readonly string[]): Permutation {
   const bos = specialId(hf.added, o.bos), eos = specialId(hf.added, o.eos);
   const missing = [[o.bos, bos], [o.eos, eos]].filter(([, id]) => id === undefined).map(([c]) => c);
   if (missing.length) fail(`missing special tokens: ${missing.join(", ")}`);
-  const head = alphabet.map((ch) => hf.vocab.get(ch) ?? fail(`byte character U+${ch.codePointAt(0)!.toString(16)} missing`));
+  const missingBytes = alphabet.flatMap((ch, b) => (hf.vocab.has(ch) ? [] : [b]));
+  const fillers = (o.byteFillers ?? []).map((content) => specialId(hf.added, content) ?? fail(`missing special token: ${content}`));
+  if (missingBytes.length !== fillers.length || !missingBytes.every(RARE_BYTE))
+    fail(`no token for the byte(s) ${missingBytes.map((b) => b.toString(16)).join(" ")} (${fillers.length} stand-ins)`);
+  const head = alphabet.map((ch, b) => hf.vocab.get(ch) ?? fillers[missingBytes.indexOf(b)]!);
   head.push(bos!, eos!);
   const oldIds = new Uint32Array(o.vocabSize);
   const toNew = new Uint32Array(o.vocabSize).fill(0xffffffff);
@@ -121,13 +140,13 @@ function permutation(hf: HfBpe, o: BuildOptions, alphabet: readonly string[]): {
   });
   let n = head.length;
   for (let id = 0; id < o.vocabSize; id++) if (toNew[id] === 0xffffffff) { oldIds[n] = id; toNew[id] = n++; }
-  return { oldIds, toNew };
+  return { oldIds, toNew, missing: missingBytes };
 }
 
 export function buildTokenizer(hf: HfBpe, o: BuildOptions): BuiltTokenizer {
   const alphabet = byteAlphabet();
   const inverse = new Map(alphabet.map((ch, b) => [ch, b]));
-  const { oldIds, toNew } = permutation(hf, o, alphabet);
+  const { oldIds, toNew, missing } = permutation(hf, o, alphabet);
   const pieces = new Array<Uint8Array | undefined>(o.vocabSize).fill(undefined);
   const special = new Uint8Array(o.vocabSize).fill(1);
   for (const [piece, id] of hf.vocab) {
@@ -144,6 +163,7 @@ export function buildTokenizer(hf: HfBpe, o: BuildOptions): BuiltTokenizer {
     special[toNew[a.id]!] = 1;
     addedIds.add(a.id);
   }
+  for (const b of missing) pieces[b] = Uint8Array.of(b); /* over the stand-in's own text; the flag stays 1 */
   const merges = new Uint32Array(hf.merges.length * 3);
   const outputs = new Set<number>();
   hf.merges.forEach(([a, b], i) => {

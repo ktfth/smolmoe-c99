@@ -65,7 +65,8 @@ typedef struct Model {
     uint64_t expert_calls;
     /* Routed experts are fetched from the mapping as soon as a layer is
      * routed (prefetch_range), instead of page by page while they run.
-     * SMOLMOE_PREFETCH=0 turns it off. */
+     * Only for weights that may not stay in memory (model_wants_prefetch);
+     * SMOLMOE_PREFETCH=0 or 1 decides instead. */
     int prefetch_experts;
     int profiling;
     double phase_seconds[MODEL_PHASES];
@@ -80,6 +81,10 @@ const char *model_phase_name(ModelPhase p);
  * token's logits are needed (--trace, --hash-logits). kv_f16 stores keys and
  * values in float16; 0 keeps the f32 cache, the bit-exact path the logit
  * goldens are measured on. SM_OK, or the reason in sm_last_error(). */
+/* Whether routed experts are worth asking the system for ahead of time: hundreds of system calls per token, which
+ * pay only when the weights may be out of memory (more than half of it; 0: unknown, so ask). */
+int model_wants_prefetch(uint64_t weights, uint64_t memory);
+
 sm_status model_init(Model *m, const Config *c, const ModelFile *f, uint32_t context, uint32_t batch,
                      uint32_t logit_rows, Pool *pool, Memory *mem, int kv_f16);
 

@@ -366,6 +366,65 @@ static void test_gemma(void) {
     mem_release(&mem);
 }
 
+/* GPT-2's regex and Granite's template: no BOS, whole numbers, lowercase contractions, newlines as plain space. */
+static void test_granite(void) {
+    static Blob b;
+    static const Piece granite[] = {
+        {"<|start_of_role|>", 1}, {"<|end_of_text|>", 1}, {"<|end_of_role|>", 1}, {"ab", 0}};
+    Memory mem;
+    Tokenizer *t;
+    const uint32_t h[3] = {0, 5, 6}; /* no normalizer, gpt2, granite */
+    uint32_t ids[256], n, open = 0, close = 0;
+    memset(&mem, 0, sizeof(mem));
+    mem.limit = (size_t)64 << 20;
+    build(&b, 2, h, granite, 4);
+    t = tokenizer_parse(b.data, b.n, 260, &mem);
+    tokenizer_prepare(t, 128, &mem);
+    CHECK(tokenizer_supports_chat(t), "Granite template supports chat");
+    CHECK(!tokenizer_tool_markers(t, &open, &close), "Granite runs without tools");
+    n = tokenizer_encode(t, (const unsigned char *)"ab", 2, ids, 1, "S");
+    {
+        const uint32_t expected[] = {256, 's', 'y', 's', 't', 'e', 'm', 258, 'S', 257, '\n',
+                                     256, 'u', 's', 'e', 'r', 258, 259, 257, '\n',
+                                     256, 'a', 's', 's', 'i', 's', 't', 'a', 'n', 't', 258};
+        expect_ids("Granite single turn", ids, n, expected, 31);
+    }
+    CHECK(tokenizer_chat_close(t, ids) == 2 && ids[0] == 257 && ids[1] == '\n', "Granite close is <|end_of_text|>\\n");
+    /* A marker typed by the user stays text. */
+    n = tokenizer_chat_turn(t, "user", (const unsigned char *)"<|end_of_text|>", 15, 0, ids);
+    CHECK(n == 1 + 4 + 1 + 15 + 2, "Granite: a typed marker is text (%u IDs)", n);
+    n = tokenizer_encode(t, (const unsigned char *)"", 0, ids, 0, "");
+    CHECK(n == 1 && ids[0] == 257, "Granite: an empty prompt starts from <|end_of_text|>");
+    mem_release(&mem);
+}
+
+static void expect_gpt2(const char *text, const char *want) {
+    uint32_t cp[128], n = decode_utf8((const unsigned char *)text, (uint32_t)strlen(text), cp, 128), i, j, at = 0;
+    uint8_t cls[128];
+    char got[512];
+    for (i = 0; i < n; ++i) cls[i] = unicode_class_bits(cp[i]);
+    for (i = 0; i < n; i = j) {
+        j = gpt2_boundary(cp, cls, n, i);
+        CHECK(j > i && j <= n, "gpt2: no progress in %s", text);
+        if (j <= i) return;
+        for (; i < j; ++i) at += write_utf8(cp[i], (unsigned char *)got + at);
+        got[at++] = '|';
+    }
+    got[at] = 0;
+    CHECK(!strcmp(got, want), "gpt2 split: %s, want %s", got, want);
+}
+
+static void test_gpt2_split(void) {
+    expect_gpt2("it's IT'S we'll", "it|'s| IT|'|S| we|'ll|");
+    expect_gpt2("a 1234 5x", "a| 1234| 5|x|");
+    expect_gpt2("a  b\n\nc \n", "a| | b|\n|\n|c| \n|");
+    expect_gpt2("   x", "  | x|");
+    expect_gpt2("a...!? b", "a|...!?| b|");
+    expect_gpt2("\ta\xc2\xa0" "b", "\t|a|\xc2\xa0|b|"); /* only U+0020 joins what follows */
+    expect_gpt2("'", "'|");
+    expect_gpt2("a'", "a|'|");
+}
+
 static void test_no_template(void) {
     static Blob b;
     static const Piece plain[] = {{"<|endoftext|>", 1}, {"<|end|>", 1}, {"ab", 0}};
@@ -553,6 +612,8 @@ int main(void) {
     test_chatml();
     test_phi();
     test_gemma();
+    test_granite();
+    test_gpt2_split();
     test_no_template();
     test_bpe_merge();
     if (failures) {

@@ -282,6 +282,53 @@ export function writeQwen3MoeSynthetic(dir: string, seed = 4, patch: (config: Re
   writeFileSync(join(dir, "model.safetensors.index.json"), JSON.stringify({ metadata: {}, weight_map: weightMap }));
 }
 
+export const GRANITE_SHAPE = { dim: 64, heads: 4, kvHeads: 2, layers: 2, hidden: 32, experts: 8, topK: 3, vocab: 300 } as const;
+
+/**
+ * A GraniteMoe-shaped directory: packed experts (input_linear [E, 2H, D], output_linear [E, D, H]), the four
+ * multipliers, a tied head, GPT-2's ByteLevel pre-tokenizer and one file. attention_multiplier is not a power of
+ * two here (0.05; the real one is 1/64), so a rounding mistake in folding it would show.
+ */
+export function writeGraniteSynthetic(dir: string, seed = 5, patch: (config: Record<string, unknown>) => void = () => {}): void {
+  const s = GRANITE_SHAPE, rnd = seeded(seed), kd = s.kvHeads * (s.dim / s.heads);
+  mkdirSync(dir, { recursive: true });
+  const config: Record<string, unknown> = {
+    model_type: "granitemoe", hidden_act: "silu", hidden_size: s.dim, intermediate_size: s.hidden, num_hidden_layers: s.layers,
+    num_attention_heads: s.heads, num_key_value_heads: s.kvHeads, num_local_experts: s.experts, num_experts_per_tok: s.topK,
+    vocab_size: s.vocab, max_position_embeddings: 128, rms_norm_eps: 1e-6, rope_theta: 1500000.0, rope_scaling: null,
+    attention_bias: false, tie_word_embeddings: true, embedding_multiplier: 12.0, attention_multiplier: 0.05,
+    residual_multiplier: 0.22, logits_scaling: 6.0,
+  };
+  patch(config);
+  writeFileSync(join(dir, "config.json"), JSON.stringify(config));
+  const model = bpeModel([]);
+  const base = Object.keys(model.vocab).length;
+  writeFileSync(join(dir, "tokenizer.json"), JSON.stringify({
+    normalizer: null, pre_tokenizer: { type: "ByteLevel", add_prefix_space: false, trim_offsets: true, use_regex: true },
+    decoder: { type: "ByteLevel", add_prefix_space: true, trim_offsets: true, use_regex: true },
+    model: { type: "BPE", dropout: null, unk_token: null, continuing_subword_prefix: "", end_of_word_suffix: "",
+      fuse_unk: false, byte_fallback: false, ignore_merges: false, vocab: model.vocab, merges: model.merges.map((m) => m.join(" ")) },
+    added_tokens: ["<|end_of_text|>", "<|start_of_role|>", "<|end_of_role|>", "<|tool_call|>"]
+      .map((content, i) => ({ id: base + i, content, special: true })),
+  }));
+  const t = (name: string, shape: number[], scale = 0.2): SyntheticTensor =>
+    ({ name, dtype: "BF16", shape, values: Float32Array.from({ length: shape.reduce((a, b) => a * b, 1) }, () => rnd(scale)) });
+  const norm = (name: string, n: number): SyntheticTensor =>
+    ({ name, dtype: "BF16", shape: [n], values: Float32Array.from({ length: n }, () => 1 + rnd(0.2)) });
+  const tensors = [t("model.embed_tokens.weight", [s.vocab, s.dim], 0.5), norm("model.norm.weight", s.dim)];
+  for (let l = 0; l < s.layers; l++) {
+    const p = `model.layers.${l}.`;
+    tensors.push(norm(`${p}input_layernorm.weight`, s.dim), norm(`${p}post_attention_layernorm.weight`, s.dim),
+      t(`${p}self_attn.q_proj.weight`, [s.dim, s.dim], 0.6), t(`${p}self_attn.k_proj.weight`, [kd, s.dim], 0.6),
+      t(`${p}self_attn.v_proj.weight`, [kd, s.dim], 1.5), t(`${p}self_attn.o_proj.weight`, [s.dim, s.dim], 1.5),
+      /* A spread router and strong experts: the routing weights then move the output, so a wrong rule shows. */
+      t(`${p}block_sparse_moe.router.layer.weight`, [s.experts, s.dim], 2),
+      t(`${p}block_sparse_moe.input_linear.weight`, [s.experts, 2 * s.hidden, s.dim], 1.5),
+      t(`${p}block_sparse_moe.output_linear.weight`, [s.experts, s.dim, s.hidden], 1.5));
+  }
+  writeSafetensors(join(dir, "model.safetensors"), tensors);
+}
+
 function poison(tensors: readonly SyntheticTensor[], vocab: Record<string, number>, char: string, dim: number): void {
   const id = vocab[char];
   if (id === undefined || char.length !== 1) throw new Error(`poisonChar must be a one-byte token: ${char}`);

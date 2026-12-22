@@ -154,6 +154,22 @@ describe("tensor set", () => {
   });
 });
 
+describe("router_softmax", () => {
+  const MOE: ModelConfig = { ...QWEN, architecture: "smolmoe_v1", experts: 4, top_k: 2 };
+
+  test("is written last, read back, and absent unless given", () => {
+    expect(formatConfig(MOE)).not.toContain("router_softmax");
+    const text = formatConfig({ ...MOE, router_softmax: 1 });
+    expect(text).toEndWith("rope_theta=1000000.0\nrouter_softmax=1\n");
+    expect(parseConfig(text).router_softmax).toBe(1);
+  });
+
+  test("only 0 and 1", () => {
+    expect(() => validateConfig({ ...MOE, router_softmax: 2 })).toThrow(/invalid router_softmax/);
+    expect(() => parseConfig(`${formatConfig(MOE)}router_softmax=yes\n`)).toThrow(/invalid router_softmax/);
+  });
+});
+
 describe("llama3 RoPE keys", () => {
   const LLAMA: ModelConfig = {
     architecture: "smolmoe_v1", dim: 2048, hidden_dim: 8192, layers: 16, heads: 32, kv_heads: 8, experts: 1,
