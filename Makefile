@@ -9,7 +9,7 @@
 #   make wasi            build/wasi/*.wasm: WebAssembly (WASI) runtime and kernel tests, for bun (needs zig)
 #   make web             build/web: the browser page (needs zig and bun)
 #   make gui             build/smolmoe-gui[.exe]: the desktop window (C++17; GLFW on Linux/macOS)
-#   make inventario      build/smolmoe-inventario and its tests: the read-only defensive inventory (collects on Linux)
+#   make inventario      build/smolmoe-inventario and its tests: the read-only defensive inventory (collects on Linux and Windows)
 
 # PowerShell and cmd: the recipes need a POSIX shell, and native Windows make
 # (winget's, mingw32-make) falls back to cmd.exe when PATH has none. Use the
@@ -80,6 +80,13 @@ TEST_REGEX := $(BUILD)/test-regex$(EXE)
 TEST_INV   := $(BUILD)/test-inventory$(EXE)
 INVENTARIO := $(BUILD)/smolmoe-inventario$(EXE)
 OBJ_INV    := $(BUILD)/obj/inventory.o $(BUILD)/obj/sha256.o
+# On Windows the collection uses native APIs, in its own files and libraries.
+ifeq ($(OS),Windows_NT)
+  OBJ_INV  += $(addprefix $(BUILD)/obj/inventory_win,.o _text.o _path.o _sign.o _svc.o _task.o _wmi.o _net.o _out.o)
+  LIBS_INV := -ltaskschd -lwbemuuid -lxmllite -lwintrust -lcrypt32 -lshlwapi -lshell32 -lole32 -loleaut32 -luuid \
+	-lnetapi32 -liphlpapi -lws2_32 -ladvapi32 -luser32
+  TEST_INV_WIN := $(BUILD)/test-inventory-win$(EXE)
+endif
 QUANTIZE   := $(BUILD)/smolmoe-quantize$(EXE)
 BUNDLE     := $(BUILD)/smolmoe-bundle$(EXE)
 Q8PACK     := tools/q8pack$(EXE)
@@ -122,14 +129,20 @@ $(BUNDLE): $(BUILD)/obj/bundle_main.o $(OBJ_LIB)
 
 # Read-only defensive inventory; depends on nothing else in the runtime, so it stays out
 # of `all` and `test-unit`: `make inventario` builds it and runs its tests (CI does).
-inventario: $(INVENTARIO) $(TEST_INV)
+inventario: $(INVENTARIO) $(TEST_INV) $(TEST_INV_WIN)
 	$(TEST_INV)
+	$(TEST_INV_WIN)
 
 $(INVENTARIO): $(BUILD)/obj/inventory_main.o $(OBJ_INV)
-	$(CC) $(OPT) $(PLATFORM) $(LDFLAGS) $^ -o $@
+	$(CC) $(OPT) $(PLATFORM) $(LDFLAGS) $^ -o $@ $(LIBS_INV)
 
 $(TEST_INV): $(BUILD)/tests/test_inventory.o $(OBJ_INV)
-	$(CC) $(OPT) $(PLATFORM) $(LDFLAGS) $^ -o $@
+	$(CC) $(OPT) $(PLATFORM) $(LDFLAGS) $^ -o $@ $(LIBS_INV)
+
+ifneq ($(TEST_INV_WIN),)
+$(TEST_INV_WIN): $(BUILD)/tests/test_inventory_win.o $(OBJ_INV)
+	$(CC) $(OPT) $(PLATFORM) $(LDFLAGS) $^ -o $@ $(LIBS_INV)
+endif
 
 $(TEST_TOOLS): $(BUILD)/tests/test_tools.o $(OBJ_LIB)
 	$(CC) $(OPT) $(PLATFORM) $(LDFLAGS) $^ -o $@ $(LDLIBS)
@@ -370,7 +383,7 @@ help:
 	$(info $(EMPTY)  make run-gui         abre a janela desktop (MODEL=qwen|qwen-q5|qwen-1.5b|gemma|phi|dolphin))
 	$(info $(EMPTY)  make run-web         abre a interface web em http://localhost:8080)
 	$(info $(EMPTY)  make test            testes (em C e com o bun))
-	$(info $(EMPTY)  make inventario      inventário defensivo só leitura (coleta no Linux) e os testes dele)
+	$(info $(EMPTY)  make inventario      inventário defensivo só leitura (coleta no Linux e no Windows) e os testes dele)
 	$(info )
 	$(info Um executável por modelo, com o programa e os pesos num arquivo só, em $(DIST)/:)
 	$(info $(EMPTY)  make qwen            $(DIST)/qwen-pt             chat no terminal, Qwen2.5-0.5B Q8 (560 MB))
@@ -565,4 +578,4 @@ clean:
 
 -include $(OBJ:.o=.d) $(OBJ_SCALAR:.o=.d) $(BUILD)/tests/test_kernels.d $(BUILD)/tests/test_tokenizer.d $(BUILD)/tests/test_calc.d \
 	$(BUILD)/tests/test_desktop.d $(BUILD)/tests/test_gui_session.d $(BUILD)/obj/desktop.d $(GUI_OBJ:.o=.d) \
-	$(BUILD)/obj/quantize_main.d $(BUILD)/obj/bundle_main.d $(BUILD)/obj/inventory_main.d $(OBJ_INV:.o=.d) $(BUILD)/tests/test_inventory.d $(WASI_OBJ:.o=.d) $(WASI_MT_OBJ:.o=.d) $(WASI)/mt/web.d $(WASI)/tests/test_kernels.d
+	$(BUILD)/obj/quantize_main.d $(BUILD)/obj/bundle_main.d $(BUILD)/obj/inventory_main.d $(OBJ_INV:.o=.d) $(BUILD)/tests/test_inventory.d $(BUILD)/tests/test_inventory_win.d $(WASI_OBJ:.o=.d) $(WASI_MT_OBJ:.o=.d) $(WASI)/mt/web.d $(WASI)/tests/test_kernels.d
