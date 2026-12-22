@@ -1266,6 +1266,14 @@ Um erro pesa mais que a nota: perguntado sobre o que apagar com segurança num d
 `diskpart` com `delete disk`. **Ele não serve para o kit de manutenção.** Serve onde a velocidade importa mais que o
 acerto, e como prova de que o caminho de MoE do motor funciona com um modelo real que cabe na RAM.
 
+### De passagem: o prompt padrão que pede "apenas o comando"
+
+Um teste do Qwen 0,5B falhava desde o `fce983a`, que trocou o prompt padrão do chat: perguntado sobre o tempo ligado, o
+modelo passou a responder `Get-Date`. Era um caso só, então os dois prompts foram medidos nos 120 pedidos congelados do
+livro (`tests/evals/livro-2`), com a regra escrita antes: o antigo só voltaria se o novo perdesse com p < 0,05 (sinal
+exato, bilateral). Deu 53/120 com o antigo e 50/120 com o novo, 3 ganhos e 6 perdas, p = 0,51. O prompt novo fica, e o
+teste separa o que é do motor do que é da redação do prompt.
+
 ## O que sustenta o projeto (o "pó" que ficou)
 
 1. **C99, zero dependências, um executável.** Roda em qualquer lugar e é fácil de auditar e de embarcar. A janela é
