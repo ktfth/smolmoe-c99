@@ -193,6 +193,7 @@ int read_file_tail(const char *path, size_t max, FileTail *out, char *err, size_
     out->n = out->size > max ? max : (size_t)out->size;
     out->cut = out->size > max;
     at.QuadPart = (LONGLONG)((out->size - out->n) & ~(uint64_t)1);
+    out->n = (size_t)(out->size - (uint64_t)at.QuadPart); /* one more byte when the start was odd */
     out->data = (unsigned char *)malloc(out->n + 1);
     if (!out->data) snprintf(err, errlen, "sem memória");
     else if ((out->cut && (!ReadFile(file, out->head, sizeof(out->head), &got, NULL) || got != sizeof(out->head))) ||
@@ -573,6 +574,7 @@ int read_file_tail(const char *path, size_t max, FileTail *out, char *err, size_
     out->n = out->size > max ? max : (size_t)out->size;
     out->cut = out->size > max;
     start = (off_t)((out->size - out->n) & ~(uint64_t)1);
+    out->n = (size_t)(out->size - (uint64_t)start); /* one more byte when the start was odd */
     out->data = (unsigned char *)malloc(out->n + 1);
     if (!out->data) snprintf(err, errlen, "sem memória");
     else if (out->cut && pread(fd, out->head, sizeof(out->head), 0) != (ssize_t)sizeof(out->head))

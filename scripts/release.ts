@@ -31,7 +31,7 @@
  *     the CHANGELOG section of VERSION, for the release page.
  */
 import { createHash } from "node:crypto";
-import { closeSync, copyFileSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, rmSync,
+import { closeSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, readSync, rmSync,
   statSync, writeFileSync, writeSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 
@@ -194,8 +194,10 @@ export function checkPinned(dir: string, pinned: Readonly<Record<string, string>
 
 /** Qwen2.5-1.5B into models/, from the pinned source. */
 function weights(work: string): void {
-  const source = join(work, "qwen15-source"), dir = join(MODELS, QWEN15);
+  const dir = join(MODELS, QWEN15);
   if (!existsSync(join(dir, "model.smoe"))) {
+    mkdirSync(work, { recursive: true });
+    const source = mkdtempSync(join(work, "qwen15-")); /* a new folder: it is deleted below */
     run(["bun", join(ROOT, "scripts", "convert.ts"), "fetch-qwen2", source, "--size", "1.5b"], "downloading Qwen2.5-1.5B");
     run(["bun", join(ROOT, "scripts", "convert.ts"), "qwen2", source, dir], "converting Qwen2.5-1.5B");
     rmSync(source, { recursive: true, force: true });

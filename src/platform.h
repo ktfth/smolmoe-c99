@@ -44,7 +44,7 @@ int replace_file(const char *from, const char *to);
 /* fopen() that accepts UTF-8 paths on every platform. */
 FILE *open_file(const char *path, const char *mode);
 /* Reads a regular file (UTF-8 path), also one another program is writing: whole up to `max` bytes, otherwise its last
- * `max` (from an even offset), with its first bytes in head. Never a directory, a pipe or a device, which may not
+ * `max` (or one more, to start at an even offset), with its first bytes in head. Never a directory, a pipe or a device, which may not
  * end. Returns 1; or 0 with a reason in err. The caller frees data. */
 typedef struct FileTail {
     unsigned char *data;

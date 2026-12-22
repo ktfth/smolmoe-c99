@@ -199,7 +199,7 @@ static void test_file(void) {
           "whole file: %s", err);
     free(t.data);
     CHECK(read_file_tail(name, 5, &t, err, sizeof(err)) && t.cut && t.size == 16 && !memcmp(t.head, "01234567", 8) &&
-              t.n == 5 && !memcmp(t.data, "abcde", 5), "from an even offset, at most max bytes: %zu %s", t.n, err);
+              t.n == 6 && !memcmp(t.data, "abcdef", 6), "from an even offset to the end: %zu %s", t.n, err);
     free(t.data);
     fclose(f);
     again = open_file(name, "wb");
