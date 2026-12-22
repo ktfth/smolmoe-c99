@@ -129,9 +129,13 @@ describe("livro de comandos", () => {
   const conferir = (shell: Catalogo, lines: readonly string[], i: number, flag: string): string => {
     const file = join(work.path, `${shell}-${i}.md`);
     writeFileSync(file, `\`\`\`${shell === "powershell" ? "powershell" : "bash"}\n${lines.join("\n")}\n\`\`\`\n`);
-    const r = run(["--check-commands", file, "--shell", flag]);
-    expect(r.code).toBe(0);
-    return r.stdout.toString();
+    /* On a loaded machine the shell may take too long to start; the chat then tries again too. */
+    for (let tries = 1; ; ++tries) {
+      const r = run(["--check-commands", file, "--shell", flag]);
+      expect(r.code).toBe(0);
+      const out = r.stdout.toString();
+      if (tries === 3 || !out.includes("não respondeu")) return out;
+    }
   };
 
   const ps = Bun.which("pwsh") ? "pwsh" : Bun.which("powershell") ? "powershell" : null;
@@ -140,9 +144,9 @@ describe("livro de comandos", () => {
     grupos("powershell").forEach((lines, i) => {
       const out = conferir("powershell", lines, i, ps!);
       expect(out).not.toMatch(/não consegui conferir/);
-      /* winget is a program, not a cmdlet, and Windows Server (the CI) does not have it. */
-      const semWinget = Bun.which("winget") ? out : out.replace(/^ {2}- winget: não achei aqui.*$/m, "");
-      expect(semWinget).not.toMatch(/não achei aqui|não tem o parâmetro/);
+      /* The programs (winget, rstrui) are those of a desktop Windows, and the CI is a Server; the cmdlets and
+       * parameters must exist on both. */
+      expect(out).not.toMatch(Bun.which("winget") ? /não achei aqui|não tem o parâmetro/ : /pode ser de um módulo|não tem o parâmetro/);
     });
   }, SLOW);
 

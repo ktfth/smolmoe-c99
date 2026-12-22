@@ -113,4 +113,11 @@ describe("the parts of the time the owner feels", () => {
     expect(by.verify.verdict).toBe("igual");
     expect(by.key).toBeUndefined();
   });
+
+  test("a part a few milliseconds slower is noise, whatever the percentage", () => {
+    const verdict = (open: number) => compare(report({ parts: { open: 0.01 } }), report({ parts: { open } }), 5)
+      .find((d) => d.metric === "open")!.verdict;
+    expect(verdict(0.017)).toBe("igual");
+    expect(verdict(0.05)).toBe("pior");
+  });
 });

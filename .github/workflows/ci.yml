@@ -160,4 +160,5 @@ jobs:
         env:
           SM_EXPECT_GUI: "1"
       - name: NEON against scalar
-        run: bun scripts/bench.ts --runs 3 --ab build/smolmoe-scalar
+        # NEON gains about 80%; the runner's disk and CPU alone vary by up to a third between runs.
+        run: bun scripts/bench.ts --runs 3 --threshold 40 --ab build/smolmoe-scalar

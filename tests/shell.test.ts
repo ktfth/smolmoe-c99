@@ -187,7 +187,9 @@ describe.skipIf(!qwen || !WINDOWS)("!comando in a Windows console", () => {
     /* 300 ms is past the 100 ms same-read window. The reply may already be done; the second
      * piece is still the same paste because it follows the first line inside the follow window. */
     const dir = folder("console-gap");
-    const steps = [`?${READY}`, "texto copiado\n", "+300", "!echo x > lacuna.txt\n", "+6000", "/sair\n"];
+    const steps = [`?${READY}`, "texto copiado\n", "+300", "!echo x > lacuna.txt\n",
+      /* once the chat has read the second piece: on a slow machine a fixed pause left "/sair" inside that paste */
+      "?(texto colado", "+500", "/sair\n"];
     const r = Bun.spawnSync([CONSOLE_INPUT_BINARY, ...steps, "--", BINARY,
       ...chatArgs(["--shell-escape", "--shell", "cmd", "--tokens", "32"])], { cwd: dir, stdout: "pipe", stderr: "pipe", env: withEnv(DEV) });
     expect(r.exitCode).toBe(0);
