@@ -2,7 +2,7 @@ name: release
 
 # A tag v* publishes a release. "Run workflow" builds a draft for any tag name, to try the pipeline.
 # Each job uploads its files straight to the release instead of passing Actions artifacts: in a
-# private repository artifacts count against a small storage quota, and these are about 8 GB.
+# private repository artifacts count against a small storage quota, and these are about 18 GB.
 on:
   push:
     tags: ["v*"]
@@ -57,7 +57,9 @@ jobs:
       - name: build (with the desktop window)
         run: make -j4 release release-gui
       - name: weights
-        run: bun scripts/fetch-models.ts "$QWEN" "$STORIES"
+        run: |
+          bun scripts/fetch-models.ts "$QWEN" "$STORIES"
+          bun scripts/release.ts weights work
       - name: package
         run: bun scripts/release.ts package windows-x64 build/release dist
       - name: smoke test
@@ -81,7 +83,9 @@ jobs:
             sh -c 'apk add --no-cache build-base && make -j4 release RELEASE_LDFLAGS=-static'
           file build/release/smolmoe | tee /dev/stderr | grep -Eq 'x86-64.*static(ally|-pie) linked'
       - name: weights
-        run: bun scripts/fetch-models.ts "$QWEN" "$STORIES"
+        run: |
+          bun scripts/fetch-models.ts "$QWEN" "$STORIES"
+          bun scripts/release.ts weights work
       - name: package
         run: bun scripts/release.ts package linux-x64 build/release dist
       - name: smoke test
@@ -111,7 +115,9 @@ jobs:
             sh -c 'apk add --no-cache build-base && make -j4 release RELEASE_DIR=build/arm64 RELEASE_LDFLAGS=-static'
           file build/arm64/smolmoe | tee /dev/stderr | grep -Eq 'aarch64.*static(ally|-pie) linked'
       - name: weights
-        run: bun scripts/fetch-models.ts "$QWEN" "$STORIES"
+        run: |
+          bun scripts/fetch-models.ts "$QWEN" "$STORIES"
+          bun scripts/release.ts weights work
       - name: package
         run: bun scripts/release.ts package linux-arm64 build/arm64 dist --bundler build/smolmoe-bundle
       - name: smoke test (emulated)
@@ -139,7 +145,9 @@ jobs:
           done
           lipo -info build/release/smolmoe
       - name: weights
-        run: bun scripts/fetch-models.ts "$QWEN" "$STORIES"
+        run: |
+          bun scripts/fetch-models.ts "$QWEN" "$STORIES"
+          bun scripts/release.ts weights work
       - name: package
         run: bun scripts/release.ts package macos build/release dist
       - name: smoke test (arm64, and x86_64 under Rosetta when present)
@@ -166,7 +174,9 @@ jobs:
       - name: build
         run: make -j4 release
       - name: weights
-        run: bun scripts/fetch-models.ts "$QWEN" "$STORIES"
+        run: |
+          bun scripts/fetch-models.ts "$QWEN" "$STORIES"
+          bun scripts/release.ts weights work
       - name: models
         run: bun scripts/release.ts models build/release dist work
       - name: upload

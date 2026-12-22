@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import {
-  absoluteLinks, changelogSection, exeSuffix, GUI_PLATFORMS, partNames, sha256File, splitFile, sumsText,
+  absoluteLinks, changelogSection, checkPinned, exeSuffix, GUI_PLATFORMS, partNames, sha256File, splitFile, sumsText,
 } from "../scripts/release";
 import { tempDir } from "./support/run";
 
@@ -47,6 +47,13 @@ describe("release files", () => {
     const text = "Ver [INSTALL](docs/INSTALL.md), [site](https://x.org) e [acima](#uso).";
     expect(absoluteLinks(text, "dono/repo", "v0.3.0")).toBe(
       "Ver [INSTALL](https://github.com/dono/repo/blob/v0.3.0/docs/INSTALL.md), [site](https://x.org) e [acima](#uso).");
+  });
+
+  test("converted weights must have the pinned hashes", () => {
+    writeFileSync(join(work.path, "a.bin"), "abc");
+    const abc = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+    expect(() => checkPinned(work.path, { "a.bin": abc }, "m")).not.toThrow();
+    expect(() => checkPinned(work.path, { "a.bin": "00" }, "m")).toThrow(`m/a.bin: ${abc}, expected 00`);
   });
 
   test("only Windows executables end in .exe", () => {

@@ -10,9 +10,10 @@ autenticado (`gh auth login`). Sem tag, `gh release download` baixa a versão ma
 | `qwen-pt-gui-windows-x64.exe` | **Chat numa janela**, num arquivo só: a janela e o Qwen2.5-0.5B. Dois cliques e pronto. |
 | `smolmoe-gui-windows-x64.exe` | Só a janela, para abrir um arquivo `.smoe` (por exemplo, o Q5 ou o Phi-4-mini) |
 | `qwen-pt-windows-x64.exe`, `qwen-pt-linux-x64`, `qwen-pt-linux-arm64`, `qwen-pt-macos` | Chat em português no terminal, num arquivo só: o programa e o Qwen2.5-0.5B (560 MB) |
+| `qwen-1.5b-gui-windows-x64.exe`, `qwen-1.5b-<sistema>` | O mesmo chat com o Qwen2.5-1.5B (1,7 GB). **Prefira este para dúvidas de manutenção:** acerta 35 de 90, contra 9 do 0,5B; escreve a cerca de 10 tokens por segundo num notebook, e usa 1,8 GB de memória |
 | `tinystories-<sistema>` | Historinhas em inglês (28 MB), bom para testar se roda |
 | `smolmoe-<sistema>` | Só o programa, para usar com um arquivo de modelo (`--model`) |
-| `qwen2.5-0.5b-instruct-q8.smoe`, `qwen2.5-0.5b-instruct-q5.smoe`, `tinystories-15m.smoe` | Modelos num arquivo só (configuração e tokenizer dentro) |
+| `qwen2.5-0.5b-instruct-q8.smoe`, `qwen2.5-0.5b-instruct-q5.smoe`, `qwen2.5-1.5b-instruct-q8.smoe`, `tinystories-15m.smoe` | Modelos num arquivo só (configuração e tokenizer dentro) |
 | `phi-4-mini-instruct.smoe.001` a `.003` | Phi-4-mini (3,8B) em partes, porque o GitHub aceita até 2 GB por arquivo |
 | `smolmoe-tools-<sistema>.tar.gz` | `smolmoe-bundle` (cria executáveis de arquivo único) e `smolmoe-quantize` |
 | `SHA256SUMS` | Somas SHA-256 de tudo, inclusive do Phi-4-mini já juntado |

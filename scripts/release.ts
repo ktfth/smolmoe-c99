@@ -6,12 +6,18 @@
  *   package PLATFORM BIN OUT [--bundler PATH]
  *       OUT/smolmoe-PLATFORM[.exe]          the runtime
  *       OUT/qwen-pt-PLATFORM[.exe]          runtime + Qwen2.5-0.5B: Portuguese chat in one file
+ *       OUT/qwen-1.5b-PLATFORM[.exe]        runtime + Qwen2.5-1.5B: the one for maintenance questions
  *       OUT/tinystories-PLATFORM[.exe]      runtime + TinyStories 15M (English stories)
  *       OUT/smolmoe-tools-PLATFORM.tar.gz   smolmoe-bundle and smolmoe-quantize
  *       OUT/smolmoe-gui-PLATFORM[.exe]      the desktop window, when BIN has one (make release-gui)
  *       OUT/qwen-pt-gui-PLATFORM[.exe]      the window + Qwen2.5-0.5B: double-click and chat
+ *       OUT/qwen-1.5b-gui-PLATFORM[.exe]    the window + Qwen2.5-1.5B
  *     BIN holds a release build. --bundler is a smolmoe-bundle that runs on this machine, when BIN's
- *     cannot (an arm64 build on x64). The weights come from models/ (bun scripts/fetch-models.ts).
+ *     cannot (an arm64 build on x64). The weights come from models/ (bun scripts/fetch-models.ts, and
+ *     "weights" for the 1.5B).
+ *   weights WORK
+ *     Qwen2.5-1.5B converted from its pinned source into models/, checked against QWEN15_SHA256; the
+ *     source, 3 GB in WORK, is deleted.
  *   smoke DIR PLATFORM
  *     runs each executable in DIR once; the Qwen chat must answer "Quanto é 7 mais 5?" with 12. The window
  *     programs only print their version: drawing needs a desktop.
@@ -38,6 +44,12 @@ export const PLATFORMS = ["windows-x64", "linux-x64", "linux-arm64", "macos"] as
 export type Platform = (typeof PLATFORMS)[number];
 
 const QWEN = "qwen2.5-0.5b-instruct";
+const QWEN15 = "qwen2.5-1.5b-instruct";
+/** The converted files, the same bytes on every system. */
+const QWEN15_SHA256: Readonly<Record<string, string>> = {
+  "model.smoe": "790e20de4db9b9508817685e32608ddaf63e359d14550580d895f20521320214",
+  "tokenizer.qbp": "12512c1c37f89ca0e9341a19ee8cba3c23b81c33678fcdff9b8aa0720bc4edac",
+};
 const STORIES = "tinystories-15m";
 const PHI = "phi-4-mini-instruct";
 
@@ -125,7 +137,7 @@ function packagePlatform(platform: Platform, binDir: string, outDir: string, bun
   const x = exeSuffix(platform), runtime = join(bin, `smolmoe${x}`);
   mkdirSync(out, { recursive: true });
   copyFileSync(runtime, join(out, `smolmoe-${platform}${x}`));
-  for (const [name, dir, tokenizer] of [["qwen-pt", QWEN, "tokenizer.qbp"], ["tinystories", STORIES, "tokenizer.spb"]]) {
+  for (const [name, dir, tokenizer] of [["qwen-pt", QWEN, "tokenizer.qbp"], ["qwen-1.5b", QWEN15, "tokenizer.qbp"], ["tinystories", STORIES, "tokenizer.spb"]]) {
     run([bundler, ...modelFiles(dir!, tokenizer!), "--exe", runtime, "--out", join(out, `${name}-${platform}${x}`)],
       `bundling ${name}`);
   }
@@ -135,8 +147,9 @@ function packagePlatform(platform: Platform, binDir: string, outDir: string, bun
   if (!existsSync(gui) && GUI_PLATFORMS.has(platform)) throw new Error(`${gui} is missing: run make release-gui`);
   if (existsSync(gui)) {
     copyFileSync(gui, join(out, `smolmoe-gui-${platform}${x}`));
-    run([bundler, ...modelFiles(QWEN, "tokenizer.qbp"), "--exe", gui, "--out", join(out, `qwen-pt-gui-${platform}${x}`)],
-      "bundling qwen-pt-gui");
+    for (const [name, dir] of [["qwen-pt-gui", QWEN], ["qwen-1.5b-gui", QWEN15]])
+      run([bundler, ...modelFiles(dir!, "tokenizer.qbp"), "--exe", gui, "--out", join(out, `${name}-${platform}${x}`)],
+        `bundling ${name}`);
   }
   run(["tar", "-czf", `smolmoe-tools-${platform}.tar.gz`, "-C", bin, `smolmoe-bundle${x}`, `smolmoe-quantize${x}`,
     "-C", ROOT, "LICENSE"], "packing the tools", out);
@@ -155,11 +168,12 @@ function smoke(dir: string, platform: Platform): void {
   for (const v of runEverySlice(platform, at("smolmoe"), ["--version"]))
     if (!/^smolmoe \d+\.\d+\.\d+/.test(v)) throw new Error(`unexpected --version: ${v}`);
   const question = ["--chat", "--prompt", "Quanto é 7 mais 5? Responda apenas com o número.", "--tokens", "16"];
-  for (const answer of runEverySlice(platform, at("qwen-pt"), question))
-    if (answer.trim() !== "12") throw new Error(`qwen-pt answered ${JSON.stringify(answer)}, not 12`);
+  for (const name of ["qwen-pt", "qwen-1.5b"])
+    for (const answer of runEverySlice(platform, at(name), question))
+      if (answer.trim() !== "12") throw new Error(`${name} answered ${JSON.stringify(answer)}, not 12`);
   for (const story of runEverySlice(platform, at("tinystories"), ["--prompt", "Once upon a time", "--tokens", "8"]))
     if (!story.trim()) throw new Error("tinystories wrote nothing");
-  for (const name of ["smolmoe-gui", "qwen-pt-gui"]) {
+  for (const name of ["smolmoe-gui", "qwen-pt-gui", "qwen-1.5b-gui"]) {
     if (!existsSync(at(name))) {
       if (GUI_PLATFORMS.has(platform)) throw new Error(`${name} is missing from ${dir}`);
       continue;
@@ -170,6 +184,25 @@ function smoke(dir: string, platform: Platform): void {
   console.log(`${platform}: smoke test passed`);
 }
 
+/** Throws unless every file in `dir` has the hash pinned for it. */
+export function checkPinned(dir: string, pinned: Readonly<Record<string, string>>, name: string): void {
+  for (const [file, want] of Object.entries(pinned)) {
+    const got = sha256File(join(dir, file));
+    if (got !== want) throw new Error(`${name}/${file}: ${got}, expected ${want}`);
+  }
+}
+
+/** Qwen2.5-1.5B into models/, from the pinned source. */
+function weights(work: string): void {
+  const source = join(work, "qwen15-source"), dir = join(MODELS, QWEN15);
+  if (!existsSync(join(dir, "model.smoe"))) {
+    run(["bun", join(ROOT, "scripts", "convert.ts"), "fetch-qwen2", source, "--size", "1.5b"], "downloading Qwen2.5-1.5B");
+    run(["bun", join(ROOT, "scripts", "convert.ts"), "qwen2", source, dir], "converting Qwen2.5-1.5B");
+    rmSync(source, { recursive: true, force: true });
+  }
+  checkPinned(dir, QWEN15_SHA256, QWEN15);
+}
+
 /** Phi-4-mini, converted from the pinned source and checked byte for byte against the versioned hashes. */
 function convertPhi(work: string): string {
   const source = join(work, "phi-source"), out = join(work, "phi");
@@ -178,10 +211,7 @@ function convertPhi(work: string): string {
   run(["bun", join(ROOT, "scripts", "convert.ts"), "fetch-phi3", source], "downloading Phi-4-mini");
   run(["bun", join(ROOT, "scripts", "convert.ts"), "phi3", source, out], "converting Phi-4-mini");
   rmSync(source, { recursive: true, force: true }); /* 7.7 GB: the disk is needed for the parts */
-  for (const [file, want] of Object.entries(pinned)) {
-    const got = sha256File(join(out, file));
-    if (got !== want) throw new Error(`${PHI}/${file}: ${got}, provenance.json pins ${want}`);
-  }
+  checkPinned(out, pinned, PHI);
   return out;
 }
 
@@ -194,6 +224,7 @@ function models(bin: string, out: string, work: string): void {
   const q5 = join(work, "qwen-q5.smoe");
   run([join(bin, `smolmoe-quantize${x}`), "--in", join(MODELS, QWEN, "model.smoe"), "--out", q5], "quantizing to Q5");
   single(["--model", q5, ...modelFiles(QWEN, "tokenizer.qbp").slice(2)], `${QWEN}-q5.smoe`);
+  single(modelFiles(QWEN15, "tokenizer.qbp"), `${QWEN15}-q8.smoe`);
   single(modelFiles(STORIES, "tokenizer.spb"), `${STORIES}.smoe`);
   const phi = convertPhi(work), whole = join(work, `${PHI}.smoe`);
   run([bundler, "--model", join(phi, "model.smoe"), "--config", join(phi, "config.ini"), "--tokenizer",
@@ -238,6 +269,9 @@ function main(argv: readonly string[]): void {
     const [bin, out, work] = rest;
     if (!bin || !out || !work) throw new Error("usage: models BIN OUT WORK");
     models(bin, out, work);
+  } else if (command === "weights") {
+    if (!rest[0]) throw new Error("usage: weights WORK");
+    weights(rest[0]);
   } else if (command === "sums") {
     const extra = flag("--extra"), [dir, name] = rest;
     if (!dir || !name) throw new Error("usage: sums DIR NAME [--extra FILE]");
@@ -248,7 +282,7 @@ function main(argv: readonly string[]): void {
     process.stdout.write(absoluteLinks(changelogSection(readFileSync(join(ROOT, "CHANGELOG.md"), "utf8"), rest[0]),
       repo, rest[0]));
   } else {
-    throw new Error("usage: bun scripts/release.ts package|smoke|models|sums|notes ...");
+    throw new Error("usage: bun scripts/release.ts package|smoke|weights|models|sums|notes ...");
   }
 }
 
