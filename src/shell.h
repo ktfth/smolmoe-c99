@@ -7,6 +7,8 @@
 
 #include <stddef.h>
 
+#include "process.h"
+
 #define SHELL_PATH_MAX 1024
 /* With an sh-like shell on Windows the command travels in this variable, so the
  * command line is constant and needs no quoting (MSYS and the C runtime quote
@@ -49,8 +51,15 @@ size_t shell_command_line(const Shell *sh, const char *command, char *out, size_
  * to the shell. Returns 1, 0 (not a plain cd) or -1 (DIR does not fit). */
 int shell_cd_target(const char *command, const char *home, int windows, char *target, size_t cap);
 
+/* Whether an exit code means the user stopped the command (Ctrl+C). */
+int shell_interrupted(int status);
+
 /* Runs the text after "!" (a plain cd changes the chat's directory) and reports
  * the exit code or the error on stderr. `null_stdin` when input is piped. */
 void shell_execute(const Shell *sh, const char *command, int null_stdin);
+
+/* The same, keeping a copy of what the command writes (process.h). Returns 1
+ * when a program ran, with its exit code in *status; a "cd" runs none. */
+int shell_execute_copy(const Shell *sh, const char *command, int null_stdin, Capture *copy, int *status);
 
 #endif

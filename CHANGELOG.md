@@ -2,7 +2,19 @@
 
 ## Não lançado
 
+## 0.6.0 — 2026-12-22
+
 ### Adicionado
+- **Executáveis com o Qwen2.5-1.5B no Release (`qwen-1.5b-<sistema>` e `qwen-1.5b-gui-windows-x64.exe`, 1,7 GB):** nas
+  90 dúvidas de manutenção ele acerta 35, contra 9 do 0,5B, que continua como opção leve (`qwen-pt`).
+- **`/ler ARQUIVO pergunta` no chat:** o modelo lê um log. Aceita UTF-8, UTF-16, CP850 e CP1252, e arquivo aberto por
+  outro programa. Um log maior que o contexto entra por partes: o fim e os registros que falam de erro ou aviso, com
+  os repetidos juntados. Só no terminal, por enquanto.
+- **O modelo vê a saída do `!comando`** (com `--shell-escape`). Se deu certo, ela vai junto da próxima pergunta. Se
+  falhou, o modelo lê o erro e propõe a correção, até 3 vezes. As tentativas ocupam uma linha cada, só o resultado
+  final aparece, e `/detalhes` mostra todas. Uma correção só roda sozinha quando apenas lê e fora de produção; nos
+  outros casos o chat pede "sim". `!!comando` roda direto no terminal, sem o modelo ver.
+- **`/analisar COMANDO`:** roda o comando e pede ao modelo que explique a saída na hora.
 - **Granite 3.1 1B A400M Instruct (`make granite-weights`, `granite`, `granite-gui`, apelido `granite`):** a primeira
   mistura de experts que cabe na RAM de qualquer máquina. É mais rápido que o Qwen2.5-1.5B, mas acerta menos nas
   dúvidas de manutenção (21 contra 35 de 90), então o modelo padrão não muda. A config ganhou a chave opcional
@@ -172,6 +184,10 @@
 ### Mudado
 - `smolmoe-inventario` saiu de `make` e de `make test-unit`: `make inventario` compila e roda os testes dele. O CI
   roda esse alvo no Linux, ARM64, macOS e Windows, e o `make sanitize` também.
+
+### Mudou
+- **A página web lê o prompt 3,8 vezes mais rápido e escreve 3,4 vezes mais rápido** (Qwen 0,5B Q8, medido no motor do
+  Bun; no Q5 o ganho passa de 4 vezes). O produto de matrizes usava o código escalar; agora usa SIMD, com os mesmos bits.
 
 ## 0.5.0 — 2026-11-08
 

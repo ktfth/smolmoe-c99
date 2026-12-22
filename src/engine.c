@@ -1052,6 +1052,15 @@ int engine_send_prefixed(Engine *e, const char *text, uint32_t len, uint32_t pre
     return a.rc;
 }
 
+uint32_t engine_message_room(const Engine *e) {
+    const uint64_t taken = (uint64_t)e->system_len + e->max_reply + CLOSE_RESERVE;
+    return taken < e->model->context ? e->model->context - (uint32_t)taken : 0;
+}
+
+uint32_t engine_message_tokens(Engine *e, const char *text, uint32_t len) {
+    return tokenizer_chat_turn(e->tok, "user", (const unsigned char *)text, len, 1, e->ids);
+}
+
 void engine_reset(Engine *e) {
     e->pos = e->system_len;
     e->hist_len = 0;

@@ -142,6 +142,11 @@ int engine_send(Engine *e, const char *text, uint32_t len);
  * tools decide from the user's words alone, so an example cannot ask for one. */
 int engine_send_prefixed(Engine *e, const char *text, uint32_t len, uint32_t prefix_len);
 
+/* Tokens left for one message after the system prompt and a full reply, once older turns leave; and the tokens a
+ * message takes (len up to the bytes tokenizer_prepare() was given). Between turns only. */
+uint32_t engine_message_room(const Engine *e);
+uint32_t engine_message_tokens(Engine *e, const char *text, uint32_t len);
+
 /* Forgets the conversation, keeping the processed system prompt. */
 void engine_reset(Engine *e);
 

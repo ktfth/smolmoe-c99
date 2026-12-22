@@ -51,6 +51,33 @@ struct Child {
 };
 
 #if !defined(__wasm__)
+/* Output of a captured program: on to our stdout, and into the copy. */
+static void pass_on(Capture *copy, const char *data, size_t n) {
+    if (!copy->quiet) {
+        fwrite(data, 1, n, stdout);
+        fflush(stdout);
+    }
+    if (copy->cut) return;
+    if (n > CAPTURE_MAX - copy->len) {
+        n = CAPTURE_MAX - copy->len;
+        copy->cut = 1;
+    }
+    if (copy->len + n > copy->room) {
+        size_t room = copy->room ? copy->room : 65536u;
+        char *more;
+        while (room < copy->len + n) room *= 2;
+        more = (char *)realloc(copy->data, room);
+        if (!more) {
+            copy->cut = 1;
+            return;
+        }
+        copy->data = more;
+        copy->room = room;
+    }
+    if (n) memcpy(copy->data + copy->len, data, n);
+    copy->len += n;
+}
+
 /* Takes the complete lines in c->buf, appending them to out (a "\r\n" ending
  * becomes "\n") until one equals `end`, which is consumed but not copied.
  * Returns 1 when it came. A line longer than the buffer is dropped. */
@@ -382,6 +409,41 @@ static void child_handles(int null_stdin, HANDLE std[3]) {
     }
 }
 
+#define CAPTURE_POLL_MS 20u
+
+/* Passes the pipe's bytes on until the program ends and what it wrote is read. */
+static void drain(HANDLE pipe, HANDLE process, Capture *copy) {
+    char buf[4096];
+    int ended = 0;
+    for (;;) {
+        DWORD waiting = 0, got = 0;
+        if (PeekNamedPipe(pipe, NULL, 0, NULL, &waiting, NULL) && waiting) {
+            if (!ReadFile(pipe, buf, waiting < sizeof(buf) ? waiting : (DWORD)sizeof(buf), &got, NULL)) break;
+            pass_on(copy, buf, got);
+        } else if (ended) {
+            break;
+        } else {
+            ended = WaitForSingleObject(process, CAPTURE_POLL_MS) == WAIT_OBJECT_0; /* then one more look */
+        }
+    }
+}
+
+/* Points the child's stdout and stderr to a new pipe; its end to read, or NULL. */
+static HANDLE capture_pipe(HANDLE std[3]) {
+    SECURITY_ATTRIBUTES sa;
+    HANDLE in = NULL, out = NULL;
+    sa.nLength = sizeof(sa);
+    sa.lpSecurityDescriptor = NULL;
+    sa.bInheritHandle = FALSE;
+    if (!CreatePipe(&in, &out, &sa, 0)) return NULL;
+    if (std[1]) CloseHandle(std[1]);
+    if (std[2]) CloseHandle(std[2]);
+    std[1] = inheritable(out);
+    std[2] = inheritable(out);
+    CloseHandle(out);
+    return in;
+}
+
 static int wait_child(const PROCESS_INFORMATION *pi) {
     DWORD code = 0;
     WaitForSingleObject(pi->hProcess, INFINITE);
@@ -392,11 +454,11 @@ static int wait_child(const PROCESS_INFORMATION *pi) {
 }
 
 int run_program(const char *const *argv, const char *command_line, const char *env_name, const char *env_value,
-                int null_stdin, int *status, char *err, size_t errlen) {
+                int null_stdin, Capture *copy, int *status, char *err, size_t errlen) {
     ConsoleState console;
     STARTUPINFOW si;
     PROCESS_INFORMATION pi;
-    HANDLE std[3];
+    HANDLE std[3], pipe = NULL;
     wchar_t *cmd = to_wide(command_line), *saved_wslenv = NULL;
     UINT user_cp = (UINT)console_original_codepage();
     BOOL ok;
@@ -412,6 +474,7 @@ int run_program(const char *const *argv, const char *command_line, const char *e
         return 0;
     }
     child_handles(null_stdin, std);
+    if (copy && !(pipe = capture_pipe(std))) copy->cut = 1; /* it still runs, on the terminal */
     memset(&si, 0, sizeof(si));
     si.cb = sizeof(si);
     si.dwFlags = STARTF_USESTDHANDLES;
@@ -429,7 +492,9 @@ int run_program(const char *const *argv, const char *command_line, const char *e
         if (std[i]) CloseHandle(std[i]);
     free(cmd);
     if (env_name) clear_child_env(env_name, saved_wslenv);
+    if (ok && pipe) drain(pipe, pi.hProcess, copy);
     if (ok) *status = wait_child(&pi);
+    if (pipe) CloseHandle(pipe);
     SetConsoleCtrlHandler(ignore_interrupt, FALSE);
     console_restore(&console);
     return ok != 0;
@@ -583,11 +648,12 @@ int find_program(const char *name, char *out, size_t cap) {
 }
 
 int run_program(const char *const *argv, const char *command_line, const char *env_name, const char *env_value,
-                int null_stdin, int *status, char *err, size_t errlen) {
+                int null_stdin, Capture *copy, int *status, char *err, size_t errlen) {
     (void)command_line;
     (void)env_name;
     (void)env_value;
     (void)null_stdin;
+    (void)copy;
     (void)status;
     snprintf(err, errlen, "não consegui iniciar %s: o WebAssembly não cria processos", argv[0]);
     return 0;
@@ -736,20 +802,60 @@ int change_directory(const char *path, char *err, size_t errlen) {
 }
 
 #if !defined(__wasm__)
+#define CAPTURE_POLL_MS 50
+
+/* Passes the pipe's bytes on until it closes, or the program ends with nothing left to read (one it left in the
+ * background may keep the pipe open). Returns 1 when the program was reaped here, with its status in *st. */
+static int drain(int fd, pid_t pid, Capture *copy, int *st) {
+    char buf[4096];
+    int reaped = 0;
+    for (;;) {
+        struct pollfd p;
+        ssize_t got;
+        int n;
+        p.fd = fd;
+        p.events = POLLIN;
+        p.revents = 0;
+        n = poll(&p, 1, reaped ? 0 : CAPTURE_POLL_MS);
+        if (n < 0 && errno == EINTR) continue;
+        if (n < 0) return reaped;
+        if (n > 0) {
+            got = read(fd, buf, sizeof(buf));
+            if (got < 0 && errno == EINTR) continue;
+            if (got <= 0) return reaped;
+            pass_on(copy, buf, (size_t)got);
+        } else if (reaped) {
+            return 1;
+        } else {
+            reaped = waitpid(pid, st, WNOHANG) == pid; /* then one more look */
+        }
+    }
+}
+
 int run_program(const char *const *argv, const char *command_line, const char *env_name, const char *env_value,
-                int null_stdin, int *status, char *err, size_t errlen) {
+                int null_stdin, Capture *copy, int *status, char *err, size_t errlen) {
     posix_spawn_file_actions_t actions;
     posix_spawnattr_t attr;
     struct sigaction ignore, old_int, old_quit;
     sigset_t defaults;
     pid_t pid;
-    int rc, st = 0, markers = bracketed;
+    int rc, st = 0, markers = bracketed, ends[2] = {-1, -1}, reaped = 0;
     (void)command_line;
     (void)env_name;
     (void)env_value;
     posix_spawn_file_actions_init(&actions);
     posix_spawnattr_init(&attr);
     if (null_stdin) posix_spawn_file_actions_addopen(&actions, STDIN_FILENO, "/dev/null", O_RDONLY, 0);
+    if (copy && pipe(ends)) {
+        ends[0] = ends[1] = -1;
+        copy->cut = 1; /* it still runs, on the terminal */
+    }
+    if (ends[0] >= 0) {
+        fcntl(ends[0], F_SETFD, FD_CLOEXEC);
+        fcntl(ends[1], F_SETFD, FD_CLOEXEC);
+        posix_spawn_file_actions_adddup2(&actions, ends[1], STDOUT_FILENO);
+        posix_spawn_file_actions_adddup2(&actions, ends[1], STDERR_FILENO);
+    }
     /* Like system(): this process ignores Ctrl+C while the child runs, and the
      * child gets the default handling back. */
     sigemptyset(&defaults);
@@ -766,7 +872,10 @@ int run_program(const char *const *argv, const char *command_line, const char *e
     sigaction(SIGINT, &ignore, &old_int);
     sigaction(SIGQUIT, &ignore, &old_quit);
     rc = posix_spawnp(&pid, argv[0], &actions, &attr, (char *const *)argv, environ);
-    if (!rc) {
+    if (ends[1] >= 0) close(ends[1]);
+    if (!rc && ends[0] >= 0) reaped = drain(ends[0], pid, copy, &st);
+    if (ends[0] >= 0) close(ends[0]);
+    if (!rc && !reaped) {
         while (waitpid(pid, &st, 0) < 0) {
             if (errno != EINTR) {
                 rc = errno;

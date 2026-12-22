@@ -1020,3 +1020,55 @@ void risco_classificar(const char *command, ShellKind kind, RiscoAchado *out) {
     ler(l, command, n);
     free(l);
 }
+
+/* ---- what may run without a person reading it -------------------------------------------- */
+
+/* Programs that only print, whatever their options are. No network, and nothing that takes a file to write,
+ * a program to run or a value to set: find, sort, date, dmesg, file and hostname are out for that. */
+static const char *const SO_IMPRIMEM_SH[] = {"cat", "df", "du", "free", "grep", "head", "id", "ls", "lsblk", "ps", "pwd",
+                                             "stat", "tail", "uname", "uptime", "wc", "whoami", NULL};
+static const char *const SO_IMPRIMEM_CMD[] = {"dir", "type", "ver", NULL};
+static const char *const SO_IMPRIMEM_PS[] = {
+    "format-list", "format-table", "get-childitem", "get-command", "get-content", "get-date", "get-disk", "get-item",
+    "get-netadapter", "get-netipaddress", "get-nettcpconnection", "get-process", "get-psdrive", "get-service",
+    "get-volume", "measure-object", "select-object", "select-string", "sort-object", "test-path", NULL};
+
+static int na_lista(const char *const *lista, const char *s, size_t n) {
+    char nome[32];
+    size_t i;
+    if (!n || n >= sizeof(nome)) return 0;
+    for (i = 0; i < n; ++i) nome[i] = (char)(s[i] >= 'A' && s[i] <= 'Z' ? s[i] + 32 : s[i]);
+    nome[n] = 0;
+    for (; *lista; ++lista)
+        if (!strcmp(*lista, nome)) return 1;
+    return 0;
+}
+
+int risco_roda_sozinho(const char *command, ShellKind kind) {
+    static const char SIGNS[] = " _-./\\:=,'\"|*~+";
+    const char *const *lista = kind == SHELL_POWERSHELL ? SO_IMPRIMEM_PS : kind == SHELL_CMD ? SO_IMPRIMEM_CMD : SO_IMPRIMEM_SH;
+    const char *p;
+    RiscoAchado a;
+    for (p = command; *p; ++p) {
+        const char c = *p;
+        if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || strchr(SIGNS, c))) return 0;
+        /* a share (\\\\host, //host) sends the user's credentials to it */
+        if ((c == '/' || c == '\\') && (p[1] == '/' || p[1] == '\\')) return 0;
+        /* another machine: -ComputerName, -CimSession, -Session, also abbreviated */
+        if (kind == SHELL_POWERSHELL && c == '-' && p != command && (p[-1] == ' ' || p[-1] == '\'' || p[-1] == '"') &&
+            ((p[1] | 32) == 'c' || (p[1] | 32) == 's') && ((p[2] | 32) == 'o' || (p[2] | 32) == 'i' || (p[2] | 32) == 'n' ||
+                                                           (p[2] | 32) == 'e'))
+            return 0;
+    }
+    /* A "|" inside quotes splits here too: what follows it is then not in the list, and the command is asked about. */
+    for (p = command;; ++p) {
+        size_t n;
+        while (*p == ' ') ++p;
+        n = strcspn(p, " |");
+        if (!na_lista(lista, p, n)) return 0;
+        p += strcspn(p, "|");
+        if (!*p) break;
+    }
+    risco_classificar(command, kind, &a);
+    return a.risco == RISCO_LEITURA;
+}

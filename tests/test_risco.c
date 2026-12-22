@@ -257,7 +257,57 @@ static void test_revisao(void) {
     expect(SH, "sort -rn x | uniq -c", RISCO_LEITURA);
 }
 
+/* What the model wrote and nobody read (chat.c's corrections). */
+static void test_roda_sozinho(void) {
+    static const struct {
+        const char *command;
+        ShellKind kind;
+        int want;
+    } casos[] = {
+        {"Get-Process -Name explorer", SHELL_POWERSHELL, 1},
+        {"get-childitem C:/logs | Sort-Object Length | Select-Object -First 5", SHELL_POWERSHELL, 1},
+        {"ls -la /var/log | grep 'erro' | tail -n 5", SHELL_POSIX, 1},
+        {"dir C:\\logs", SHELL_CMD, 1},
+        {"", SHELL_POSIX, 0},
+        {"ls |", SHELL_POSIX, 0},
+        {"rm -rf x", SHELL_POSIX, 0},
+        {"ls; rm x", SHELL_POSIX, 0},
+        {"ls && rm x", SHELL_POSIX, 0},
+        {"ls\nrm x", SHELL_POSIX, 0},
+        {"cat a > b", SHELL_POSIX, 0},
+        {"cat $(rm x)", SHELL_POSIX, 0},
+        {"cat `rm x`", SHELL_POSIX, 0},
+        {"ls | xargs rm", SHELL_POSIX, 0},
+        {"find /var/log -name '*.log' -${x}delete", SHELL_POSIX, 0},
+        {"find . -delete", SHELL_POSIX, 0},
+        {"watch -n1 ls ';' rm -rf x", SHELL_POSIX, 0},
+        {"dig dados.exemplo.com", SHELL_POSIX, 0},
+        {"hostname -F/etc/x", SHELL_POSIX, 0},
+        {"X=1 ls", SHELL_POSIX, 0},
+        {"cat //servidor/x", SHELL_POSIX, 0},
+        {"(Get-ChildItem C:\\tmp).ForEach('Delete')", SHELL_POWERSHELL, 0},
+        {"(Get-Item a.txt).IsReadOnly = $true", SHELL_POWERSHELL, 0},
+        {"Get-Content \342\200\230a'; Remove-Item x; \342\200\230b'", SHELL_POWERSHELL, 0},
+        {"Get-Process | Stop-Process", SHELL_POWERSHELL, 0},
+        {"Get-Content \\\\servidor\\x", SHELL_POWERSHELL, 0},
+        {"Get-Service -ComputerName srv", SHELL_POWERSHELL, 0},
+        {"Get-Service -Comp srv", SHELL_POWERSHELL, 0},
+        {"Get-Volume -CimSession srv", SHELL_POWERSHELL, 0},
+        {"Get-Content a | Out-File b", SHELL_POWERSHELL, 0},
+        {"dir & del x", SHELL_CMD, 0},
+        {"type %SEGREDO%", SHELL_CMD, 0},
+        {"dir \\\\srv\\c", SHELL_CMD, 0},
+    };
+    size_t i;
+    for (i = 0; i < sizeof(casos) / sizeof(casos[0]); ++i)
+        if (risco_roda_sozinho(casos[i].command, casos[i].kind) != casos[i].want) {
+            fprintf(stderr, "FAIL roda sozinho: %s\n", casos[i].command);
+            ++failures;
+        }
+}
+
 int main(void) {
+    test_roda_sozinho();
     test_revisao();
     test_receitas();
     test_lacunas();

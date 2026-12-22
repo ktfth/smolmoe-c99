@@ -14,7 +14,7 @@ Runtime de inferência em **CPU pura**, escrito em **C99 com extensões do GCC e
 - **Três interfaces sob o mesmo motor (`engine.c`):** CLI interativa no terminal, janela nativa (Dear ImGui + Direct3D 11 / OpenGL 3) e WebAssembly (SIMD128 + Web Workers).
 - **Executável único (`smolmoe-bundle`):** junte runtime + pesos + tokenizer + config em um único binário pronto para rodar com duplo clique.
 - **Determinismo bit a bit:** numa mesma plataforma, os logits são idênticos bit a bit para qualquer `--threads`, `--batch` e kernel (`AVX2`, `NEON`, `SIMD128` ou escalar).
-- **Ferramentas nativas em C e escape de shell:** datas/feriados (`data_atual`, `dias_ate`), cálculo (`calcular`), conversão de unidades (`converter`), contagem de texto (`contar`) e, com `--shell-escape`, execução de comandos digitados no terminal com `!comando`.
+- **Ferramentas nativas em C e escape de shell:** datas/feriados (`data_atual`, `dias_ate`), cálculo (`calcular`), conversão de unidades (`converter`), contagem de texto (`contar`) e, com `--shell-escape`, execução de comandos digitados no terminal com `!comando`, com correção automática do que falhar.
 
 ---
 
@@ -125,7 +125,7 @@ Basta executar o binário sem `--prompt`. O cache KV é reaproveitado entre mens
 
 ```text
 $ ./dist/qwen-pt
-smolmoe 0.5.0 - chat local. Digite sua mensagem; /limpar reinicia, /sair encerra.
+smolmoe 0.6.0 - chat local. Digite sua mensagem; /limpar reinicia, /sair encerra.
 Ferramentas: data_atual, dias_ate, calcular, converter, contar.
 Comandos sugeridos são só para ler; !comando e /rodar executam no pwsh só com --shell-escape.
 
@@ -148,7 +148,7 @@ Saída:
 
 ```text
 12
-{"version":"0.5.0","backend":"avx2","threads":4,"batch":32,...,"ttft_seconds":0.858,"prefill_tokens_per_second":79.7,...}
+{"version":"0.6.0","backend":"avx2","threads":4,"batch":32,...,"ttft_seconds":0.858,"prefill_tokens_per_second":79.7,...}
 ```
 
 ### Ferramentas nativas no chat (`data_atual`, `dias_ate`, `calcular`, `converter`, `contar`)
@@ -183,7 +183,7 @@ A palavra "morango" tem 1 'r'.
 
 ### Execução de comandos no shell (`!comando`)
 
-A execução é opt-in: só com `--shell-escape` uma linha digitada começando com `!` roda no shell do sistema (`pwsh`, `powershell`, `cmd`, `bash` ou `zsh`), sem passar pelo modelo, e `/rodar` executa o comando sugerido. Sem a flag (o padrão, no terminal e no pipe), `!comando` e `/rodar` só avisam como ligar e nada roda; as receitas e a conferência continuam aparecendo para você ler e copiar. `--no-shell-escape` deixa explícito o padrão; entre as duas flags, vale a última da linha de comando.
+A execução é opt-in: só com `--shell-escape` uma linha digitada começando com `!` roda no shell do sistema (`pwsh`, `powershell`, `cmd`, `bash` ou `zsh`), e `/rodar` executa o comando sugerido. Sem a flag (o padrão, no terminal e no pipe), `!comando` e `/rodar` só avisam como ligar e nada roda; as receitas e a conferência continuam aparecendo para você ler e copiar. `--no-shell-escape` deixa explícito o padrão; entre as duas flags, vale a última da linha de comando.
 
 ```text
 $ ./dist/qwen-pt --shell-escape
@@ -193,6 +193,36 @@ $ ./dist/qwen-pt --shell-escape
 > !cd src
 (pasta atual: C:\Users\voce\smolmoe-c99\src)
 ```
+
+**O modelo vê a saída.** Quando o comando dá certo, ela vai junto da sua próxima pergunta. Quando falha, o modelo lê o
+erro e propõe a correção, até 3 vezes:
+
+```text
+> !Get-Process -Nme explorer
+Get-Process: Não foi possível encontrar um parâmetro correspondente ao nome de parâmetro 'Nme'.
+(código de saída 1)
+(corrigido: Get-Process -Name explorer)
+```
+
+- As tentativas que falham no meio não aparecem; `/detalhes` mostra cada uma, com a saída.
+- Uma correção só roda sozinha quando usa apenas programas de leitura de uma lista curta (`Get-Process`, `ls`, `cat`…) e a
+  máquina não é de produção (`SMOLMOE_ENV`). Nos outros casos, o
+  chat mostra o comando e pede "sim".
+- `!!comando` roda direto no terminal e o modelo não vê a saída. Use com programas interativos (`vim`, `top`), com
+  comandos que dependem de cores e com saídas que têm senhas.
+- `/analisar comando` roda e pede a explicação na hora.
+
+### Ler um log (`/ler`)
+
+```text
+> /ler /var/log/syslog qual foi a causa da falha?
+(1502 linhas; vão para o modelo 5: as do fim, e antes delas as que falam de erro ou aviso)
+A falha foi causada por falta de espaço em disco no diretório "pg_wal".
+```
+
+O caminho vai entre aspas quando tem espaços. O log que não cabe no contexto entra por partes, então o modelo pode não
+ver a linha que importa se ela não falar de erro nem estar no fim. Com `--context 4096` cabe mais. O `.evtx` é
+binário: o chat mostra o comando que o exporta como texto.
 
 Perguntas comuns sobre a máquina (espaço em disco, memória RAM, processos, IP, tamanho de pasta, maiores arquivos,
 versão do sistema) recebem um **comando pronto**, conferido para o shell e o sistema em uso, sem passar pelo modelo.

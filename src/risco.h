@@ -34,4 +34,9 @@ void risco_classificar(const char *command, ShellKind kind, RiscoAchado *out);
 /* "só lê", "muda o sistema", "pode destruir dados", "desconhecido". */
 const char *risco_nome(Risco r);
 
+/* Whether a command nobody read may run: one the model wrote. Much narrower than RISCO_LEITURA, which only spares a
+ * question to the person who typed the command: a closed list of programs that just print, joined by "|", in plain
+ * ASCII letters, digits and a few signs (no $, `, ;, &, <, >, parentheses or braces), no share and no other machine. */
+int risco_roda_sozinho(const char *command, ShellKind kind);
+
 #endif

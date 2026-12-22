@@ -261,6 +261,10 @@ static void change_dir(const char *command) {
     else if (current_directory(where, sizeof(where))) fprintf(stderr, "(pasta atual: %s)\n", where);
 }
 
+int shell_interrupted(int status) {
+    return (unsigned)status == STATUS_CONTROL_C_EXIT || status == 130;
+}
+
 static void report(int ok, int status, const char *err) {
     if (!ok) fprintf(stderr, "(o comando não rodou: %s)\n", err);
     else if ((unsigned)status == STATUS_CONTROL_C_EXIT) fputs("(interrompido)\n", stderr);
@@ -269,24 +273,30 @@ static void report(int ok, int status, const char *err) {
 }
 
 void shell_execute(const Shell *sh, const char *command, int null_stdin) {
+    int status;
+    shell_execute_copy(sh, command, null_stdin, NULL, &status);
+}
+
+int shell_execute_copy(const Shell *sh, const char *command, int null_stdin, Capture *copy, int *status) {
     char target[SHELL_PATH_MAX], err[512], *line = NULL;
     const char *argv[6] = {NULL};
-    int status = 0, ok;
+    int ok;
+    *status = 0;
     while (is_space(*command)) ++command;
     if (!*command) {
         fputs("(escreva o comando depois do !, por exemplo: !dir)\n", stderr);
-        return;
+        return 0;
     }
     if (shell_cd_target(command, NULL, 0, target, sizeof(target))) {
         change_dir(command);
-        return;
+        return 0;
     }
 #if defined(_WIN32)
     line = (char *)malloc(COMMAND_LINE_MAX);
     if (!line || !shell_command_line(sh, command, line, COMMAND_LINE_MAX)) {
         fputs(line ? "(comando longo demais ou com texto inválido: não executado)\n" : "(sem memória)\n", stderr);
         free(line);
-        return;
+        return 0;
     }
 #else
     if (sh->kind == SHELL_POWERSHELL) {
@@ -295,8 +305,9 @@ void shell_execute(const Shell *sh, const char *command, int null_stdin) {
         argv[0] = sh->program, argv[1] = "-c", argv[2] = command;
     }
 #endif
-    ok = run_program(argv, line, sh->kind == SHELL_POSIX ? SHELL_COMMAND_ENV : NULL, command, null_stdin, &status, err,
+    ok = run_program(argv, line, sh->kind == SHELL_POSIX ? SHELL_COMMAND_ENV : NULL, command, null_stdin, copy, status, err,
                      sizeof(err));
     free(line);
-    report(ok, status, err);
+    if (!ok || !copy || !copy->quiet) report(ok, *status, err);
+    return ok;
 }

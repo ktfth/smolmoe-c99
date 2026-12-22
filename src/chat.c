@@ -1,4 +1,5 @@
 #include "chat.h"
+#include "chatlog.h"
 #include "cmdcheck.h"
 #include "config.h"
 #include "manual.h"
@@ -149,18 +150,23 @@ static int recipe_reply(const ChatContext *c, int truncated) {
 /* In production and in the conservative mode, a command that does not only read (risco.h: muda, destrói or
  * desconhecido) runs only after "sim" typed in answer to the question, which shows the command, this machine and
  * the reason. Never from piped input, the end of input or a paste (the answer was already waiting, came inside
- * paste markers, or more lines came with it). Returns 1 when it may run. */
-static int confirmed(const ChatContext *c, const PapelLido *papel, const char *command) {
+ * paste markers, or more lines came with it). A command the model wrote (`from_model`) is asked about in
+ * development too when it does not only read, and always in production. Returns 1 when it may run. */
+static int confirmed(const ChatContext *c, const PapelLido *papel, const char *command, int from_model) {
     RiscoAchado a;
     char machine[256], answer[ANSWER_MAX];
     int len, cut = 0, pasted;
     double asked;
-    if (!papel_age_como_producao(papel->papel)) return 1;
+    const int production = papel_age_como_producao(papel->papel);
+    if (!production && (!from_model || risco_roda_sozinho(command, c->shell->kind))) return 1;
     risco_classificar(command, c->shell->kind, &a);
-    if (a.risco == RISCO_LEITURA) return 1;
+    if (a.risco == RISCO_LEITURA && !from_model) return 1;
     machine_name(machine, sizeof(machine));
-    fprintf(stderr, "%s Este comando %s: %s.\n  máquina: %s\n  comando: %s\n", papel_marca(papel->papel),
-            risco_nome(a.risco), a.motivo, machine, command);
+    fprintf(stderr, "%s %s %s: %s.\n  máquina: %s\n  comando: ", papel_marca(papel->papel),
+            from_model ? "O modelo propôs este comando, que" : "Este comando", risco_nome(a.risco), a.motivo, machine);
+    /* a control byte (ESC, CR) could rewrite the lines the person decides by */
+    for (; *command; ++command) fputc((unsigned char)*command < 0x20 || *command == 0x7f ? '?' : *command, stderr);
+    fputc('\n', stderr);
     if (!c->terminal) {
         fputs("(a entrada não é um terminal, e um comando assim só roda com \"sim\" digitado: não executado)\n", stderr);
         return 0;
@@ -213,18 +219,25 @@ static void run_recipe(const ChatContext *c, const PapelLido *papel, int pasted)
     else if (!last_recipe) fputs("(nenhum comando sugerido ainda)\n", stderr);
     else {
         fprintf(stderr, "(rodando: %s)\n", last_recipe);
-        if (confirmed(c, papel, last_recipe)) shell_execute(c->shell, last_recipe, !c->terminal);
+        if (confirmed(c, papel, last_recipe, 0)) shell_execute(c->shell, last_recipe, !c->terminal);
     }
 }
+
+struct Reply;
 
 static int has_command_line(const char *text) {
     return text[0] == '!' || strstr(text, "\n!") != NULL;
 }
 
-/* A "!comando" line typed on its own runs in the shell, with --shell-escape.
+static void run_typed(const ChatContext *c, const PapelLido *papel, struct Reply *r, const char *command);
+
+/* A "!comando" line typed on its own runs in the shell, with --shell-escape, and the model sees what it
+ * wrote (run_typed); "!!comando" runs on the terminal itself, and the model sees nothing.
  * Returns 1 when the message was such a line (run, or refused because it was
  * cut or execution is off). */
-static int command_line(const ChatContext *c, const PapelLido *papel, int truncated, int pasted) {
+static int command_line(const ChatContext *c, const PapelLido *papel, struct Reply *r, int truncated, int pasted) {
+    const int direct = c->line[0] == '!' && c->line[1] == '!';
+    const char *command = c->line + 1 + direct;
     if (!c->shell) return 0;
     if (!c->run_commands) {
         if (pasted || c->line[0] != '!') return 0;
@@ -239,7 +252,10 @@ static int command_line(const ChatContext *c, const PapelLido *papel, int trunca
     }
     if (c->line[0] != '!') return 0;
     if (truncated) fputs("(comando longo demais: não executado)\n", stderr);
-    else if (confirmed(c, papel, c->line + 1)) shell_execute(c->shell, c->line + 1, !c->terminal);
+    else if (confirmed(c, papel, command, 0)) {
+        if (direct) shell_execute(c->shell, command, !c->terminal);
+        else run_typed(c, papel, r, command);
+    }
     return 1;
 }
 
@@ -269,6 +285,7 @@ typedef struct Reply {
     int holding;          /* a fence was seen: nothing more is shown until the end */
     int line_decided;     /* the line at `shown` cannot be a fence */
     ChatStats *stats;     /* first_visible_seconds, of the first message */
+    int silent;           /* only kept in text: the runtime reads this reply, the user does not see it */
     double sent;          /* when the message went to the model; 0: its first byte was already seen */
 } Reply;
 
@@ -317,6 +334,13 @@ static void release(Reply *r) {
 
 static void reply_text(void *ctx, const unsigned char *bytes, uint32_t n) {
     Reply *r = (Reply *)ctx;
+    if (r->silent) {
+        if (n > REPLY_KEPT - r->len) r->full = 1;
+        if (r->full) return;
+        memcpy(r->text + r->len, bytes, n);
+        r->len += n;
+        return;
+    }
     if (!r->hold) {
         visible(r, bytes, n);
         if (fflush(r->md.out->f)) die("output flush failed");
@@ -442,6 +466,7 @@ static void warn_local(const Reply *r) {
 static void reply_end(void *ctx) {
     Reply *r = (Reply *)ctx;
     char notice[CMDCHECK_NOTICE_MAX];
+    if (r->silent) return;
     if (!r->hold) mdterm_finish(&r->md);
     else if (r->holding) warn_local(r);
     if (r->checker && r->len && cmdcheck_reply(r->checker, r->text, r->len, notice, sizeof(notice)))
@@ -463,15 +488,11 @@ static void reply_end(void *ctx) {
  * prompt would be read as typed ahead (a paste). Returns 0 with a reason in err. */
 static int start_check(const ChatContext *c, Reply *r, char *err, size_t cap) {
     if (!c->check_shell) return 1;
-    r->text = (char *)malloc(REPLY_KEPT);
     if (!r->text) {
         snprintf(err, cap, "sem memória");
         return 0;
     }
-    if ((r->checker = cmdcheck_start(c->check_shell, 1, err, cap)) != NULL) return 1;
-    free(r->text);
-    r->text = NULL;
-    return 0;
+    return (r->checker = cmdcheck_start(c->check_shell, 1, err, cap)) != NULL;
 }
 
 /* ---- the command book ----------------------------------------------------- */
@@ -491,6 +512,376 @@ static int send_message(const ChatContext *c, char *message, int len) {
     memcpy(message + prefix, c->line, (size_t)len + 1);
     fprintf(stderr, "%s\n", note);
     return engine_send_prefixed(c->engine, message, (uint32_t)(prefix + (size_t)len), (uint32_t)prefix);
+}
+
+/* ---- logs: /ler and /analisar --------------------------------------------- */
+
+#define LOG_PATH_MAX 4096
+#define LOG_QUESTION "Explique em poucas linhas o que há de errado neste log e o que verificar primeiro."
+#define OUTPUT_QUESTION "Explique em poucas linhas o que esta saída mostra e aponte o que parecer errado."
+
+/* The text after "/ler" or "/analisar" when the line is that command; else NULL. */
+static const char *after_command(const char *line, const char *name) {
+    const size_t n = strlen(name);
+    if (strncmp(line, name, n) || (line[n] && line[n] != ' ' && line[n] != '\t')) return NULL;
+    for (line += n; *line == ' ' || *line == '\t'; ++line) {
+    }
+    return line;
+}
+
+/* A title cut in the middle of a character loses the rest of it. */
+static void whole_characters(char *s) {
+    size_t n = strlen(s), i = n;
+    while (i && ((unsigned char)s[i - 1] & 0xc0) == 0x80) --i;
+    if (i && (unsigned char)s[i - 1] >= 0xc0) {
+        const unsigned char lead = (unsigned char)s[i - 1];
+        if (n - i + 1 < (lead >= 0xf0 ? 4u : lead >= 0xe0 ? 3u : 2u)) s[i - 1] = 0;
+    }
+}
+
+/* Sends the raw text as a message. `own`: the question is the user's words, which may ask for a tool. */
+static void send_log(const ChatContext *c, Reply *r, const char *title, const FileTail *raw, const char *question, int own) {
+    LogMessage m;
+    char err[512];
+    if (!log_message(c->engine, c->line_cap, LOG_TOKENS_MAX, title, raw, question, &m, err, sizeof(err))) {
+        fprintf(stderr, "(nada foi para o modelo: %s)\n", err);
+        return;
+    }
+    if (m.pick.filtered)
+        fprintf(stderr, "(%zu linhas; vão para o modelo %zu: as do fim, e antes delas as que falam de erro ou aviso)\n",
+                m.pick.lines, m.pick.kept_lines);
+    else fprintf(stderr, "(%zu linha%s, inteiro)\n", m.pick.lines, m.pick.lines == 1 ? "" : "s");
+    c->engine->pasted = !own;
+    r->sent = now_seconds();
+    if (engine_send_prefixed(c->engine, m.text, m.len, m.prefix) < 0) die("%s", sm_last_error());
+    free(m.text);
+}
+
+/* "/ler ARQUIVO [pergunta]": the model reads a file the user names. Nothing runs, so a path that was
+ * dropped on the terminal (which pastes it) is fine; a block of pasted lines is not a command. */
+static int read_log(const ChatContext *c, Reply *r, int truncated) {
+    const char *args = after_command(c->line, "/ler"), *question, *name, *s;
+    char path[LOG_PATH_MAX], home[LOG_PATH_MAX], title[256], err[512];
+    FileTail raw;
+    if (!args || strchr(c->line, '\n')) return 0;
+    if (truncated || !log_arguments(args, home_directory(home, sizeof(home)) ? home : NULL, path, sizeof(path), &question)) {
+        fputs("(use: /ler ARQUIVO pergunta; o caminho vai entre aspas quando tem espaços)\n", stderr);
+        return 1;
+    }
+    if (!read_file_tail(path, LOG_READ_MAX, &raw, err, sizeof(err))) {
+        fprintf(stderr, "(não consegui ler %s: %s)\n", path, err);
+        return 1;
+    }
+    if (raw.cut) fprintf(stderr, "(arquivo de %.0f MB: só os últimos %u MB foram lidos)\n", (double)raw.size / 1048576.0,
+                         LOG_READ_MAX >> 20);
+    for (name = s = path; *s; ++s)
+        if (*s == '/' || *s == '\\') name = s + 1;
+    snprintf(title, sizeof(title), "Conteúdo do arquivo %.180s", name);
+    whole_characters(title);
+    send_log(c, r, title, &raw, *question ? question : LOG_QUESTION, *question != 0);
+    free(raw.data);
+    return 1;
+}
+
+/* "/analisar COMANDO": runs it like "!COMANDO", with the same confirmation, and sends what it wrote to the
+ * model. "!" alone never does: the user chooses, by the command, what the model sees. */
+static int analyze_command(const ChatContext *c, const PapelLido *papel, Reply *r, int truncated, int pasted) {
+    const char *command = after_command(c->line, "/analisar");
+    char title[256], shown[168];
+    Capture copy;
+    FileTail raw;
+    int status = 0;
+    if (!command) return 0;
+    if (pasted) fputs("(texto colado: /analisar só executa quando é digitado sozinho)\n", stderr);
+    else if (!c->shell || !c->run_commands)
+        fputs("(/analisar desligado: o chat só executa comandos quando é iniciado com --shell-escape; nada rodou)\n", stderr);
+    else if (truncated) fputs("(comando longo demais: não executado)\n", stderr);
+    else if (!*command) fputs("(use: /analisar COMANDO; ele roda, e a saída vai para o modelo)\n", stderr);
+    else if (confirmed(c, papel, command, 0)) {
+        memset(&copy, 0, sizeof(copy));
+        memset(&raw, 0, sizeof(raw));
+        if (shell_execute_copy(c->shell, command, !c->terminal, &copy, &status)) {
+            if (copy.cut) fputs("(a saída passou do limite: só o começo vai para o modelo)\n", stderr);
+            raw.data = (unsigned char *)copy.data;
+            raw.n = copy.len;
+            raw.size = copy.len;
+            snprintf(shown, sizeof(shown), "%.160s", command);
+            whole_characters(shown);
+            snprintf(title, sizeof(title), "Saída do comando `%s` (código de saída %d)", shown, status);
+            if (!copy.len) fputs("(o comando não escreveu nada: não há o que analisar)\n", stderr);
+            else send_log(c, r, title, &raw, OUTPUT_QUESTION, 0);
+        }
+        free(copy.data);
+    }
+    return 1;
+}
+
+/* ---- "!comando": the model sees the output, and corrects a command that failed ------------- */
+
+#define FIX_TRIES 3
+#define FIX_COMMAND_MAX 1024
+#define SEEN_TOKENS_MAX 400u /* an output that goes with the next question: every token of it delays that answer */
+#define LAST_ERROR_LINES 6
+
+typedef struct Attempt {
+    char command[FIX_COMMAND_MAX];
+    int status;
+    Capture copy;
+} Attempt;
+
+/* The last "!comando" and the corrections tried after it, for /detalhes. */
+static Attempt attempts[1 + FIX_TRIES];
+static int attempt_count;
+/* The output of the last command that worked goes with the next question. */
+static int output_pending;
+
+static void forget_attempts(void) {
+    int i;
+    for (i = 0; i < attempt_count; ++i) free(attempts[i].copy.data);
+    memset(attempts, 0, sizeof(attempts));
+    attempt_count = output_pending = 0;
+}
+
+static void raw_of(const Capture *copy, FileTail *raw) {
+    memset(raw, 0, sizeof(*raw));
+    raw->data = (unsigned char *)copy->data;
+    raw->n = copy->len;
+    raw->size = copy->len;
+}
+
+static void command_title(char *out, size_t cap, const char *what, const Attempt *a) {
+    char shown[168];
+    snprintf(shown, sizeof(shown), "%.160s", a->command);
+    whole_characters(shown);
+    snprintf(out, cap, "%s `%s` (código de saída %d)", what, shown, a->status);
+}
+
+/* Prints an output already captured: raw, as the terminal would have got it, or only its last lines. */
+static void print_output(const Capture *copy, int last_lines) {
+    char *text, err[256];
+    size_t len, from;
+    if (!copy->len || !log_decode((const unsigned char *)copy->data, copy->len, NULL, 0, &text, &len, err, sizeof(err)))
+        return;
+    for (from = last_lines ? len : 0; from > 0; --from)
+        if (text[from - 1] == '\n' && !--last_lines) break;
+    fwrite(text + from, 1, len - from, stdout);
+    fputc('\n', stdout);
+    fflush(stdout);
+    free(text);
+}
+
+/* The one command of a reply: the only command line of its fenced blocks, or a reply of a single line, with or
+ * without backticks, that does not end as a sentence does. 0 when there is none, or more than one (the runtime does not choose). */
+static int only_command(const char *text, size_t n, char *out, size_t cap) {
+    size_t p = 0;
+    int fenced = 0, found = 0;
+    char line[FIX_COMMAND_MAX];
+    while (n && (text[n - 1] == '\n' || text[n - 1] == ' ')) --n;
+    if (n && !memchr(text, '\n', n)) {
+        const int ticks = n > 2 && text[0] == '`' && text[n - 1] == '`';
+        if (!ticks && strchr(".:?!", text[n - 1])) return 0;
+        return command_of(text + ticks, n - 2 * (size_t)ticks, out, cap) == 1;
+    }
+    while (p < n) {
+        size_t e = p, s;
+        int got;
+        while (e < n && text[e] != '\n') ++e;
+        for (s = p; s < e && (text[s] == ' ' || text[s] == '\t'); ++s) {
+        }
+        if (e - s >= 3 && !strncmp(text + s, "```", 3)) fenced = !fenced;
+        else if (fenced && (got = command_of(text + p, e - p, line, sizeof(line))) != 0) {
+            if (got < 0 || ++found > 1 || strlen(line) >= cap) return 0;
+            strcpy(out, line);
+        }
+        p = e + 1;
+    }
+    return found == 1;
+}
+
+/* The real names similar to those of the failed command that do not exist here, as the command check
+ * (cmdcheck.h) finds them. "" without a check or with nothing missing. */
+static void known_names(const Reply *r, const Attempt *failed, ShellKind kind, char *out, size_t cap) {
+    char block[FIX_COMMAND_MAX + 32], notes[CMDCHECK_NOTICE_MAX];
+    char *line = notes, *next;
+    size_t used = 0;
+    int n;
+    out[0] = 0;
+    if (!r->checker) return;
+    n = snprintf(block, sizeof(block), "```%s\n%s\n```\n",
+                 kind == SHELL_POWERSHELL ? "powershell" : kind == SHELL_CMD ? "cmd" : "sh", failed->command);
+    if (n < 0 || (size_t)n >= sizeof(block) || !cmdcheck_reply(r->checker, block, (size_t)n, notes, sizeof(notes))) return;
+    for (; line; line = next) {
+        const char *similar;
+        next = strchr(line, '\n');
+        if (next) *next++ = 0;
+        similar = strstr(line, "Parecidos: ");
+        if (!similar) continue;
+        n = snprintf(out + used, cap - used, "%s ", similar + strlen("Parecidos: "));
+        if (n < 0 || (size_t)n >= cap - used) {
+            out[used] = 0;
+            return;
+        }
+        used += (size_t)n;
+    }
+}
+
+/* Asks the model for the corrected command, without showing the reply. 1 with the command in out; 0 when the
+ * reply has no single command. -1 when nothing could be asked. */
+static int ask_correction(const ChatContext *c, Reply *r, const Attempt *failed, char *out, size_t cap) {
+    char title[256], names[400], question[600 + FIX_COMMAND_MAX], err[512];
+    LogMessage m;
+    FileTail raw;
+    int rc, got;
+    if (!r->text) return -1;
+    raw_of(&failed->copy, &raw);
+    command_title(title, sizeof(title), "Erro do comando", failed);
+    known_names(r, failed, c->shell->kind, names, sizeof(names));
+    snprintf(question, sizeof(question),
+             "%s%s%sEscreva o comando inteiro `%s` corrigido para o %s. Responda só com o comando, em uma linha.",
+             *names ? "Nomes que existem aqui: " : "", names, *names ? "\n" : "", failed->command, c->shell->name);
+    if (!log_message(c->engine, c->line_cap, SEEN_TOKENS_MAX, title, &raw, question, &m, err, sizeof(err))) {
+        fprintf(stderr, "(o modelo não viu o erro: %s)\n", err);
+        return -1;
+    }
+    c->engine->pasted = 1; /* a number in the error is not a sum to work out */
+    r->silent = 1;
+    r->len = 0;
+    r->full = 0;
+    rc = engine_send_prefixed(c->engine, m.text, m.len, m.prefix);
+    r->silent = 0;
+    free(m.text);
+    if (rc < 0) die("%s", sm_last_error());
+    got = rc && !c->engine->stopped && !r->full ? only_command(r->text, r->len, out, cap) : -1;
+    r->len = r->shown = 0; /* nothing of it stays for the next reply */
+    r->full = 0;
+    return got;
+}
+
+/* One line per correction, over the previous one where the terminal allows. */
+static void show_try(int number, const char *command) {
+    char shown[88];
+    snprintf(shown, sizeof(shown), "%.80s", command);
+    whole_characters(shown);
+    printable(shown);
+    if (stderr_color()) fprintf(stderr, "\r\033[K(corrigindo, tentativa %d de %d: %s)", number, FIX_TRIES, shown);
+    else fprintf(stderr, "(corrigindo, tentativa %d de %d: %s)\n", number, FIX_TRIES, shown);
+    fflush(stderr);
+}
+
+static int tried_before(const char *command) {
+    int i;
+    for (i = 0; i < attempt_count; ++i)
+        if (!strcmp(attempts[i].command, command)) return 1;
+    return 0;
+}
+
+/* The model corrects the command that just failed, up to FIX_TRIES times. The failures in between do not show:
+ * only the result that worked, or the last error. */
+static void correct_command(const ChatContext *c, const PapelLido *papel, Reply *r) {
+    const char *end = stderr_color() ? "\r\033[K" : "";
+    char command[FIX_COMMAND_MAX], full[FIX_COMMAND_MAX];
+    int i;
+    fputs("(falhou; o modelo está lendo o erro para corrigir)", stderr);
+    if (!stderr_color()) fputc('\n', stderr);
+    fflush(stderr);
+    for (i = 1; i <= FIX_TRIES; ++i) {
+        Attempt *a;
+        const int got = ask_correction(c, r, &attempts[attempt_count - 1], command, sizeof(command));
+        fputs(end, stderr);
+        if (got < 0) return;
+        if (!got) {
+            fputs("(o modelo não propôs um comando; pergunte a ele o que houve)\n", stderr);
+            break;
+        }
+        snprintf(full, sizeof(full), "%s", command);
+        printable(full);
+        if (tried_before(command)) {
+            fprintf(stderr, "(o modelo repetiu um comando que já falhou: %s)\n", full);
+            break;
+        }
+        if (!confirmed(c, papel, command, 1)) {
+            fprintf(stderr, "(correção proposta, não executada: %s)\n", full);
+            return;
+        }
+        show_try(i, command);
+        a = &attempts[attempt_count];
+        snprintf(a->command, sizeof(a->command), "%s", command);
+        a->copy.quiet = 1;
+        ++attempt_count;
+        /* No stdin: a hidden command must not wait for an answer nobody knows it asked for. */
+        if (!shell_execute_copy(c->shell, command, 1, &a->copy, &a->status)) return;
+        if (shell_interrupted(a->status)) {
+            fprintf(stderr, "%s(interrompido)\n", end);
+            return;
+        }
+        if (!a->status) {
+            fprintf(stderr, "%s(corrigido: %s)\n", end, full);
+            print_output(&a->copy, 0);
+            output_pending = a->copy.len != 0;
+            if (i > 1) fprintf(stderr, "(%d tentativa%s antes desta; /detalhes mostra)\n", i - 1,
+                               i > 2 ? "s falharam" : " falhou");
+            return;
+        }
+        if (!a->copy.len) break; /* nothing for the model to read */
+    }
+    fputs(end, stderr);
+    if (attempt_count > 1) {
+        fprintf(stderr, "(não consegui corrigir: %d tentativa%s; o último erro foi este, e /detalhes mostra todos)\n",
+                attempt_count - 1, attempt_count > 2 ? "s falharam" : " falhou");
+        print_output(&attempts[attempt_count - 1].copy, LAST_ERROR_LINES);
+    }
+}
+
+static void run_typed(const ChatContext *c, const PapelLido *papel, Reply *r, const char *command) {
+    Attempt *a = &attempts[0];
+    forget_attempts();
+    while (*command == ' ' || *command == '\t') ++command;
+    if (strlen(command) >= sizeof(a->command)) { /* too long to correct or to quote: as before */
+        shell_execute(c->shell, command, !c->terminal);
+        return;
+    }
+    strcpy(a->command, command);
+    if (!shell_execute_copy(c->shell, command, !c->terminal, &a->copy, &a->status)) {
+        forget_attempts();
+        return;
+    }
+    attempt_count = 1;
+    if (!a->status) output_pending = a->copy.len != 0;
+    /* Failing without a word (exit 1, a grep that found nothing) gives the model nothing to correct from. */
+    else if (a->copy.len && !shell_interrupted(a->status)) correct_command(c, papel, r);
+}
+
+/* "/detalhes": every attempt of the last "!comando", with its output. */
+static void show_details(void) {
+    int i;
+    if (!attempt_count) fputs("(nenhum comando com ! nesta conversa)\n", stderr);
+    for (i = 0; i < attempt_count; ++i) {
+        char shown[FIX_COMMAND_MAX];
+        strcpy(shown, attempts[i].command);
+        printable(shown);
+        fprintf(stderr, "--- %s: %s (código de saída %d)\n", i ? "correção" : "comando", shown, attempts[i].status);
+        print_output(&attempts[i].copy, 0);
+    }
+}
+
+/* The question after a "!comando" that worked takes its output along. 1 when it was sent. */
+static int send_with_output(const ChatContext *c, Reply *r, int pasted) {
+    const Attempt *a;
+    char title[256], err[512];
+    LogMessage m;
+    FileTail raw;
+    if (!output_pending) return 0;
+    output_pending = 0;
+    a = &attempts[attempt_count - 1];
+    raw_of(&a->copy, &raw);
+    command_title(title, sizeof(title), "Saída do comando", a);
+    if (!log_message(c->engine, c->line_cap, SEEN_TOKENS_MAX, title, &raw, c->line, &m, err, sizeof(err))) return 0;
+    fputs("(a saída do último comando vai junto da pergunta)\n", stderr);
+    c->engine->pasted = pasted;
+    r->sent = now_seconds();
+    if (engine_send_prefixed(c->engine, m.text, m.len, m.prefix) < 0) die("%s", sm_last_error());
+    free(m.text);
+    return 1;
 }
 
 static void notice(void *ctx, const char *line) {
@@ -513,12 +904,13 @@ void chat_run(const ChatContext *c) {
     e->sink.reply_end = reply_end;
     e->sink.notice = notice;
     sm_check(engine_start(e));
+    reply.text = (char *)malloc(REPLY_KEPT);
     checking = start_check(c, &reply, check_err, sizeof(check_err));
     if (papel_age_como_producao(papel.papel)) {
         reply.hold = 1;
         reply.marca = papel_marca(papel.papel);
         reply.kind = c->shell ? c->shell->kind : c->check_shell ? c->check_shell->kind : HOST_SHELL;
-        if (!reply.text && (reply.text = (char *)malloc(REPLY_KEPT)) == NULL) {
+        if (!reply.text) {
             reply.hold = 0;
             fputs("(aviso antes dos comandos desligado: sem memória)\n", stderr);
         }
@@ -537,10 +929,13 @@ void chat_run(const ChatContext *c) {
         fprintf(stderr, "Ferramentas: %s.\n", names);
     }
     if (c->shell && c->run_commands)
-        fprintf(stderr, "Comandos: !comando roda no %s; /rodar executa o comando sugerido.\n", c->shell->name);
+        fprintf(stderr, "Comandos: !comando roda no %s, e o modelo vê a saída e tenta corrigir o que falhar; !!comando roda sem o "
+                "modelo ver; /rodar executa o comando sugerido.\n", c->shell->name);
     else if (c->shell)
         fprintf(stderr, "Comandos sugeridos são só para ler; !comando e /rodar executam no %s só com --shell-escape.\n",
                 c->shell->name);
+    fprintf(stderr, "Logs: /ler ARQUIVO pergunta manda um arquivo ao modelo%s.\n",
+            c->shell && c->run_commands ? "; /analisar COMANDO roda e manda a saída" : "");
     if (reply.checker)
         fprintf(stderr,
                 "Conferência: os comandos das respostas são procurados no %s desta máquina (nada da resposta roda).\n",
@@ -568,6 +963,7 @@ void chat_run(const ChatContext *c) {
             fprintf(stderr, "(mensagem cortada em %d bytes; aumente --context para mensagens maiores)\n", len);
         if (is_command(c->line, "/limpar", "/reset")) {
             engine_reset(e);
+            forget_attempts();
             last_recipe = NULL;
             follow_paste = 0;
             fputs("(conversa reiniciada)\n", stderr);
@@ -577,7 +973,17 @@ void chat_run(const ChatContext *c) {
             follow_paste = 0;
             continue;
         }
-        if (command_line(c, &papel, truncated, pasted)) {
+        if (is_command(c->line, "/detalhes", "/details")) {
+            show_details();
+            follow_paste = 0;
+            continue;
+        }
+        if (read_log(c, &reply, truncated) || analyze_command(c, &papel, &reply, truncated, pasted)) {
+            last_recipe = NULL;
+            follow_paste = 0;
+            continue;
+        }
+        if (command_line(c, &papel, &reply, truncated, pasted)) {
             follow_paste = 0;
             continue;
         }
@@ -592,12 +998,17 @@ void chat_run(const ChatContext *c) {
             continue;
         }
         last_recipe = NULL; /* /rodar runs only the answer to the question just asked */
+        if (send_with_output(c, &reply, pasted)) {
+            follow_paste = !message_after_bracket;
+            continue;
+        }
         e->pasted = pasted; /* a pasted log line forces no tool */
         reply.sent = now_seconds();
         if (send_message(c, message, len) < 0) die("%s", sm_last_error());
         follow_paste = !message_after_bracket;
     }
     cmdcheck_stop(reply.checker);
+    forget_attempts();
     free(reply.text);
     free(message);
 }

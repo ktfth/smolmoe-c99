@@ -170,6 +170,41 @@ int try_map_file(const char *path, MappedFile *m, char *err, size_t errlen) {
     return 1;
 }
 
+int read_file_tail(const char *path, size_t max, FileTail *out, char *err, size_t errlen) {
+    wchar_t *w = widen(path);
+    /* Shared with everyone: a log is usually open for writing in the program it is about. */
+    HANDLE file = CreateFileW(w, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
+                              OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    LARGE_INTEGER size, at;
+    DWORD got = 0;
+    int ok = 0;
+    free(w);
+    memset(out, 0, sizeof(*out));
+    if (file == INVALID_HANDLE_VALUE) {
+        win_error(err, errlen);
+        return 0;
+    }
+    if (GetFileType(file) != FILE_TYPE_DISK || !GetFileSizeEx(file, &size)) {
+        snprintf(err, errlen, "não é um arquivo comum");
+        CloseHandle(file);
+        return 0;
+    }
+    out->size = (uint64_t)size.QuadPart;
+    out->n = out->size > max ? max : (size_t)out->size;
+    out->cut = out->size > max;
+    at.QuadPart = (LONGLONG)((out->size - out->n) & ~(uint64_t)1);
+    out->data = (unsigned char *)malloc(out->n + 1);
+    if (!out->data) snprintf(err, errlen, "sem memória");
+    else if ((out->cut && (!ReadFile(file, out->head, sizeof(out->head), &got, NULL) || got != sizeof(out->head))) ||
+             !SetFilePointerEx(file, at, NULL, FILE_BEGIN) || !ReadFile(file, out->data, (DWORD)out->n, &got, NULL))
+        win_error(err, errlen);
+    else ok = 1;
+    CloseHandle(file);
+    out->n = got; /* it may have shrunk since */
+    if (!ok) free(out->data), out->data = NULL;
+    return ok;
+}
+
 int replace_file(const char *from, const char *to) {
     wchar_t *wf = widen(from), *wt = widen(to);
     BOOL ok = MoveFileExW(wf, wt, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
@@ -516,6 +551,49 @@ int try_map_file(const char *path, MappedFile *m, char *err, size_t errlen) {
     m->stamp[2] = m->size;
     m->stamp[3] = (uint64_t)st.st_mtime;
     return 1;
+}
+
+int read_file_tail(const char *path, size_t max, FileTail *out, char *err, size_t errlen) {
+    /* O_NONBLOCK: a FIFO with no writer would block the open; fstat then refuses it. */
+    int fd = open(path, O_RDONLY | O_NONBLOCK), ok = 0;
+    struct stat st;
+    size_t got = 0;
+    off_t start;
+    memset(out, 0, sizeof(*out));
+    if (fd < 0) {
+        snprintf(err, errlen, "%s", strerror(errno));
+        return 0;
+    }
+    if (fstat(fd, &st) || !S_ISREG(st.st_mode)) {
+        snprintf(err, errlen, "não é um arquivo comum");
+        close(fd);
+        return 0;
+    }
+    out->size = (uint64_t)st.st_size;
+    out->n = out->size > max ? max : (size_t)out->size;
+    out->cut = out->size > max;
+    start = (off_t)((out->size - out->n) & ~(uint64_t)1);
+    out->data = (unsigned char *)malloc(out->n + 1);
+    if (!out->data) snprintf(err, errlen, "sem memória");
+    else if (out->cut && pread(fd, out->head, sizeof(out->head), 0) != (ssize_t)sizeof(out->head))
+        snprintf(err, errlen, "%s", strerror(errno));
+    else {
+        ok = 1;
+        while (got < out->n) {
+            ssize_t r = pread(fd, out->data + got, out->n - got, start + (off_t)got);
+            if (r < 0 && errno == EINTR) continue;
+            if (r < 0) {
+                snprintf(err, errlen, "%s", strerror(errno));
+                ok = 0;
+            }
+            if (r <= 0) break; /* it may have shrunk since */
+            got += (size_t)r;
+        }
+    }
+    close(fd);
+    out->n = got;
+    if (!ok) free(out->data), out->data = NULL;
+    return ok;
 }
 
 int replace_file(const char *from, const char *to) {
