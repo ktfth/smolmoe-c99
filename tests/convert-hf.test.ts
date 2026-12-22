@@ -209,22 +209,30 @@ describe("Phi-3-shaped synthetic checkpoint (sharded, fused, partial rotary)", (
     await expect(convertPhi3(options(PHI_SRC, join(work.path, "phi-pinned"), { pinned: true }))).rejects.toThrow(/SHA-256|pinned/);
   });
 
+  // Patches are thunks: config.json only exists after the outer beforeAll, so the
+  // table must not read it while bun collects the tests.
+  type Patch = () => Record<string, unknown>;
   const raw = () => JSON.parse(readFileSync(join(PHI_SRC, "config.json"), "utf8")) as Record<string, unknown>;
-  const rope = (patch: Record<string, unknown>) => ({ rope_scaling: { ...(raw().rope_scaling as object), ...patch } });
-  test.each([
+  const rope = (patch: Record<string, unknown>): Patch => () => ({ rope_scaling: { ...(raw().rope_scaling as object), ...patch } });
+  const top = (patch: Record<string, unknown>): Patch => () => patch;
+  const PHI_REJECTIONS: [string, Patch, RegExp][] = [
     ["a short_factor other than 1.0", rope({ short_factor: [1, 1, 1, 1, 1, 1.1] }), /short_factor/],
     ["a short_factor of the wrong length", rope({ short_factor: [1, 1] }), /short_factor/],
     ["another scaling type", rope({ type: "yarn" }), /longrope/],
     ["an unknown scaling key", rope({ beta: 1 }), /unsupported rope_scaling/],
-    ["another model type", { model_type: "phi" }, /phi3/],
-    ["an untied head", { tie_word_embeddings: false }, /tie_word_embeddings/],
-    ["attention biases", { attention_bias: true }, /attention_bias/],
-    ["a rotary dim that is not an even integer", { partial_rotary_factor: 0.7 }, /partial_rotary_factor/],
-    ["an active sliding window", { sliding_window: 32 }, /sliding_window/],
-    ["gelu", { hidden_act: "gelu" }, /silu/],
-    ["head_dim != hidden/heads", { head_dim: 32 }, /head_dim/],
-  ])("the Phi-3 gate rejects %s", (_what, patch, error) => {
-    expect(() => phi3Config({ ...raw(), ...patch })).toThrow(error);
+    ["another model type", top({ model_type: "phi" }), /phi3/],
+    ["an untied head", top({ tie_word_embeddings: false }), /tie_word_embeddings/],
+    ["attention biases", top({ attention_bias: true }), /attention_bias/],
+    ["a rotary dim that is not an even integer", top({ partial_rotary_factor: 0.7 }), /partial_rotary_factor/],
+    ["an active sliding window", top({ sliding_window: 32 }), /sliding_window/],
+    ["gelu", top({ hidden_act: "gelu" }), /silu/],
+    ["head_dim != hidden/heads", top({ head_dim: 32 }), /head_dim/],
+  ];
+  test("the Phi-3 rejection table has the 11 cases", () => { expect(PHI_REJECTIONS).toHaveLength(11); });
+  test.each(PHI_REJECTIONS)("the Phi-3 gate rejects %s", (_what, patch, error) => {
+    const base = raw();
+    expect(() => phi3Config(base)).not.toThrow();
+    expect(() => phi3Config({ ...base, ...patch() })).toThrow(error);
   });
 
   test("F16 and F32 sources convert like BF16 of the same values", async () => {

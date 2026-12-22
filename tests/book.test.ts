@@ -11,7 +11,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { goldenText, incText } from "../scripts/cmdcheck/gen-book";
-import { buscar, carregar, prefixo, type Shell } from "../scripts/cmdcheck/livro";
+import { buscar, carregar, catalogo, prefixo, type Shell } from "../scripts/cmdcheck/livro";
 import { bundledModel, modelArgs, ROOT, run, runWithInput } from "./support/run";
 
 const dolphin = bundledModel("dolphin3.0-llama3.2-1b", "tokenizer.qbp");
@@ -37,8 +37,10 @@ describe("livro de comandos no runtime", () => {
     test("--chat --book builds the eval's arm D prompt for every question of both held-out sets", () => {
       const livro = carregar();
       for (const p of perguntas()) {
-        const achados = buscar(livro, p.pergunta, p.shell);
-        const want = run([...tok(), "--prompt", prefixo(achados, p.shell) + p.pergunta]);
+        /* The binary picks the catalog of this system: the macOS list here on macOS, the GNU one on Linux. */
+        const c = catalogo(p.shell);
+        const achados = buscar(livro, p.pergunta, c);
+        const want = run([...tok(), "--prompt", prefixo(achados, c) + p.pergunta]);
         const got = run([...tok(), "--book", "--shell", SHELL_ARG[p.shell], "--prompt", p.pergunta]);
         expect(want.code).toBe(0);
         expect(got.code).toBe(0);
@@ -67,7 +69,8 @@ describe("livro de comandos no runtime", () => {
       const q = "Como vejo o espaço livre do disco?\n";
       const on = runWithInput(args(), q);
       expect(on.code).toBe(0);
-      expect(on.stderr).toContain("Livro de comandos: perguntas de manutenção levam ao modelo exemplos reais de bash.");
+      expect(on.stderr).toContain(`Livro de comandos: perguntas de manutenção levam ao modelo exemplos reais de ${
+        process.platform === "darwin" ? "bash no macOS" : "bash"}.`);
       expect(on.stderr).toMatch(/\(livro de comandos: espaco-disco[,)]/);
       const off = runWithInput([...args(), "--no-book"], q);
       expect(off.code).toBe(0);

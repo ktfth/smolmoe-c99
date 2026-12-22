@@ -156,6 +156,16 @@ static void test_receitas(void) {
                 const char *command = recipe_command_at(i, kinds[k], oses[o]);
                 if (command) expect(kinds[k], command, RISCO_LEITURA);
             }
+    /* Only inside @{ } is "Nome = valor" an entry, and its value may still be a command. */
+    expect(PS, "[pscustomobject]@{ Pasta = $_.Name; MB = [math]::Round($_.Length, 1) }", RISCO_LEITURA);
+    expect(PS, "@{ a = 1; b = Remove-Item x }", RISCO_MUDA);
+    expect(PS, "@{ a = 1; b = evil.exe }", RISCO_DESCONHECIDO);
+    expect(PS, "@{ a = 1; b = (Remove-Item x) }", RISCO_MUDA);
+    expect(PS, "@{ a = 1; b = 2 }; MB = 1", RISCO_DESCONHECIDO);
+    expect(PS, "MB = [math]::Abs(1)", RISCO_DESCONHECIDO);
+    expect(PS, "ForEach-Object { MB = 1 }", RISCO_DESCONHECIDO);
+    expect(PS, "ls x@{ MB = 1 }", RISCO_DESCONHECIDO);
+    expect(PS, "@{ a = & MB = 1 }", RISCO_DESCONHECIDO);
     expect(SH, "find . -type f -exec rm {} +", RISCO_MUDA);
     expect(SH, "find . -type f -exec du -k {} \\; | sort -rn", RISCO_LEITURA);
 }

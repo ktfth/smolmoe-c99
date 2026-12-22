@@ -22,6 +22,11 @@ Os outros jeitos de rodar estão em [CAMINHOS.md](CAMINHOS.md).
      junto com o `config.ini` e o `tokenizer.qbp` da mesma pasta.
    - **Abrir pasta do modelo:** a pasta que o conversor gera, como `models/qwen2.5-0.5b-instruct`. A página escolhe
      o `model.smoe` (não o `model-q5.smoe`), o `config.ini` e o `tokenizer.qbp`, e ignora o resto.
+   - **SHA-256:** o download e a cópia do cache são conferidos contra o `sha256` do `models.json` enquanto são copiados
+     para a memória do módulo (`web/sha256.ts`), antes de abrir o modelo e antes de guardá-lo. Uma cópia do cache que
+     não confere é apagada. Uma entrada com URL e sem `sha256` não é baixada nem lida do cache: só abre como arquivo.
+     Os arquivos que você escolhe não são comparados com o catálogo; valem só as conferências do motor. O hash custa
+     CPU no worker: ~130 MB/s medidos no Bun num Mac (~4 s para os 560 MB do Q8); no navegador não foi medido.
 3. **Abertura:** a página mostra o progresso da preparação em tokens do prompt do sistema. O prompt processado (o
    cache KV) é guardado no navegador e também publicado junto dos pesos. Na prática, nem a primeira visita processa
    o prompt.
@@ -84,7 +89,7 @@ existem. No CI, eles são obrigatórios (`SM_EXPECT_WASM=1`).
 | Entrada do navegador | `src/web.c` | `sm_open` (modelo, config e tokenizer à parte), `sm_kv_key`, `sm_start`, `sm_kv_export`, `sm_send`, `sm_traits`; saída e progresso por funções importadas. |
 | Host | `web/wasm-host.ts` | Memória compartilhada de 4 GiB (2 GiB se o navegador não reservar mais), threads, chamadas WASI, a flag de parar. |
 | Worker do motor | `web/engine-worker.ts` | Põe os pesos direto na memória do módulo, abre o modelo, prepara ou carrega o prompt e responde à página. |
-| Origem dos pesos | `web/model-source.ts` | Cache ou download; o cache só recebe um modelo que abriu. Prompts guardados e publicados. |
+| Origem dos pesos | `web/model-source.ts` | Cache ou download, conferidos pelo SHA-256 do catálogo; o cache só recebe um modelo que conferiu e abriu. Prompts guardados e publicados. |
 | Identidade do arquivo | `web/checkpoint-id.ts` | SHA-256 dos SHA-256 de blocos de 8 MiB, calculado na leitura com o SHA-256 do navegador. |
 | Arquivos abertos | `web/model-files.ts` | Escolhe o `.smoe`, o `config.ini` e o `tokenizer.qbp` numa seleção ou pasta. |
 | Raciocínio | `web/thinking.ts` | Separa o raciocínio da resposta num modelo que pensa (`</think>`) e dá o título do bloco. |

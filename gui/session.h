@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "desktop.h"
+#include "manual.h"
 
 enum class Phase {
     NoModel,  // waiting for a file; `error` may say why the last one was refused
@@ -43,6 +44,7 @@ struct SessionState {
     double phase_started = 0;  // now_seconds() when the phase began
     double last_rate = 0;      // tokens per second of the last reply
     bool last_stopped = false;
+    bool manual = false;       // the Manual mode: fixed answers from manual.h, no model, nothing runs
     uint64_t version = 0;
 };
 
@@ -68,7 +70,11 @@ public:
     // Starts loading a model (path empty: the one inside this executable).
     // Ignored unless the phase is NoModel.
     void open(const std::string &path);
-    // Queues a message; false when no model is ready for it.
+    // The Manual mode (no model): send() answers at once with manual.h. Ignored
+    // unless the phase is NoModel. close_manual() goes back to the first screen.
+    void open_manual();
+    void close_manual();
+    // Queues a message (in the Manual mode: answers it); false when nothing is ready for it.
     bool send(const std::string &text);
     // Ends the reply being written at the next token.
     void stop();
@@ -93,7 +99,7 @@ private:
 
     void run(std::string path);
     void serve(Desktop *desktop);
-    std::string with_manual(const std::string &text);
+    std::string with_tldr(const std::string &text);
     void changed();  // with the lock held
 
     static void on_text(void *ctx, const unsigned char *bytes, uint32_t n);
@@ -104,7 +110,7 @@ private:
     static void on_die(const char *message);
 
     const SessionOptions options_;
-    const struct Tldr *manual_ = nullptr;  // options_.manuais, read by the constructor
+    const struct Tldr *tldr_ = nullptr;  // options_.manuais, read by the constructor
     const std::function<void()> wake_;
     mutable std::mutex mutex_;
     std::condition_variable requests_ready_;

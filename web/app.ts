@@ -4,6 +4,7 @@
 import { isRecipeNotice, readableNotice } from "./format";
 import { renderMarkdown } from "./markdown";
 import { modelFiles } from "./model-files";
+import { canDownload } from "./model-source";
 import type { FromWorker, LoadPhase, ModelEntry, ToWorker } from "./protocol";
 import { splitThinking, thinkingLabel } from "./thinking";
 import type { EngineStats } from "./wasm-host";
@@ -280,18 +281,19 @@ async function init(): Promise<void> {
     selected = model;
     if (!model) return;
     ui.modelName.textContent = model.name;
-    ui.modelHelp.textContent = model.url
-      ? `${number.format(model.bytes / MB)} MB, baixados uma vez e guardados no navegador. Ou abra um modelo do seu computador.`
+    /* A url without a SHA-256 in the manifest is not downloaded: only a file (web/model-source.ts). */
+    ui.modelHelp.textContent = canDownload(model)
+      ? `${number.format(model.bytes / MB)} MB, conferidos pelo SHA-256 do catálogo e guardados no navegador. Ou abra um modelo do seu computador.`
       : `Abra o ${model.file} (${number.format(model.bytes / MB)} MB) baixado do Release, ou a pasta de um modelo ` +
         "convertido (model.smoe, config.ini e tokenizer.qbp).";
-    ui.download.hidden = !model.url;
+    ui.download.hidden = !canDownload(model);
   };
   if (models.length > 1) {
     ui.modelSelect.hidden = false;
     models.forEach((m, idx) => {
       const opt = document.createElement("option");
       opt.value = String(idx);
-      opt.textContent = m.url ? `${m.name} (disponível)` : m.name;
+      opt.textContent = canDownload(m) ? `${m.name} (disponível)` : m.name;
       ui.modelSelect.append(opt);
     });
     ui.modelSelect.onchange = () => renderModel(models[Number(ui.modelSelect.value)]);

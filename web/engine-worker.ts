@@ -5,10 +5,10 @@
  * browser), keeps a downloaded model in the cache once it opened, then answers
  * messages. Protocol: web/protocol.ts; model sources: web/model-source.ts. */
 import { CheckpointId } from "./checkpoint-id";
-import { CACHE_NAME, forget, hostedPrompt, keepPrompt, keptPrompt, type ModelCache, openSource, PROMPT_CACHE_NAME,
-  remember } from "./model-source";
+import { CACHE_NAME, copyModel, forget, hostedPrompt, keepPrompt, keptPrompt, loadCatalogued, type ModelCache,
+  PROMPT_CACHE_NAME, remember } from "./model-source";
 import type { FromWorker, LoadPhase, ToWorker } from "./protocol";
-import { EngineError, type ModelParts, type PoolWorker, WasmEngine } from "./wasm-host";
+import { type ModelParts, type PoolWorker, WasmEngine } from "./wasm-host";
 
 let engine: WasmEngine | undefined;
 
@@ -16,29 +16,14 @@ function post(message: FromWorker): void {
   postMessage(message);
 }
 
-/* Copies a stream of `size` bytes into the module's memory, reporting progress
- * and adding them to the file's identity when it is not known yet. */
-async function load(stream: ReadableStream<Uint8Array>, size: number, phase: LoadPhase, id?: CheckpointId): Promise<number> {
+/* Copies picked files of `size` bytes into the module's memory, reporting progress
+ * and adding them to the file's identity. */
+async function load(stream: ReadableStream<Uint8Array>, size: number, phase: LoadPhase, id: CheckpointId): Promise<number> {
   const ptr = engine!.allocate(size);
-  const reader = stream.getReader();
-  let offset = 0;
-  let last = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    if (offset + value.length > size) {
-      await reader.cancel();
-      throw new EngineError("o arquivo é maior que o esperado");
-    }
-    engine!.fill(ptr, offset, value);
-    id?.add(value);
-    offset += value.length;
-    if (offset - last >= 8 << 20 || offset === size) {
-      last = offset;
-      post({ type: "progress", phase, loaded: offset, total: size });
-    }
-  }
-  if (offset !== size) throw new EngineError("o arquivo veio incompleto");
+  await copyModel(stream, size, (offset, chunk) => {
+    engine!.fill(ptr, offset, chunk);
+    id.add(chunk);
+  }, (loaded) => post({ type: "progress", phase, loaded, total: size }));
   return ptr;
 }
 
@@ -58,24 +43,29 @@ async function open(message: Extract<ToWorker, { type: "open" }>): Promise<void>
     () => new Worker(new URL("./pool-worker.js", import.meta.url), { type: "module" }) as unknown as PoolWorker);
   const cache = message.model ? await openCache(CACHE_NAME) : undefined;
   const prompts = await openCache(PROMPT_CACHE_NAME);
-  let ptr: number;
+  let ptr = 0;
   let size: number;
   let cached = false;
   let parts: ModelParts = {};
   let identity: Uint8Array | undefined;
+  const id = new CheckpointId();
   if (message.files) {
-    const id = new CheckpointId();
+    /* Files the user picked: not compared with the manifest (web/model-source.ts, digest policy). */
     size = message.files.model.size;
     ptr = await load(message.files.model.stream(), size, "file", id);
     parts = { config: await bytesOf(message.files.config), tokenizer: await bytesOf(message.files.tokenizer) };
     identity = await id.digest();
   } else {
-    const source = await openSource(message.model!, cache, (url) => fetch(url));
-    const id = source.identity ? undefined : new CheckpointId();
-    size = source.size;
-    cached = source.cached;
-    ptr = await load(source.stream, size, cached ? "cache" : "download", id);
-    identity = source.identity ?? await id!.digest();
+    /* Hashed while copied; compared with the manifest before open() and remember(). */
+    const loaded = await loadCatalogued(message.model!, cache, (url) => fetch(url), (bytes, known) => {
+      ptr = engine!.allocate(bytes);
+      return (offset, chunk) => {
+        engine!.fill(ptr, offset, chunk);
+        if (!known) id.add(chunk);
+      };
+    }, (phase, done, total) => post({ type: "progress", phase, loaded: done, total }));
+    ({ size, cached } = loaded);
+    identity = loaded.identity ?? await id.digest();
   }
   post({ type: "progress", phase: "check", loaded: 0, total: 0 });
   let key: string;

@@ -139,7 +139,7 @@ static void test_context(const Tldr *m) {
     CHECK(n > 0 && !strncmp(note, "(livro de comandos:", 19), "then the book: %s", note);
     n = context_prefix(m, 0, BOOK_POWERSHELL, "bom dia, tudo bem?", text, sizeof(text), note, sizeof(note));
     CHECK(n == 0 && note[0] == 0, "nothing for small talk");
-    n = context_prefix(NULL, 0, BOOK_POSIX, "como usar o nmap?", text, sizeof(text), note, sizeof(note));
+    n = context_prefix(NULL, 0, BOOK_LINUX, "como usar o nmap?", text, sizeof(text), note, sizeof(note));
     CHECK(n == 0, "no manuals, no book: nothing");
 }
 

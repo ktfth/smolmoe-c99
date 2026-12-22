@@ -185,7 +185,11 @@ describe("row decoding and conversion", () => {
     try {
       const results = await Promise.all([pool.run(job), pool.run({ ...job, rows: order.slice() }), pool.run(job)]);
       for (const r of results) expect(Buffer.from(r).equals(Buffer.from(expected))).toBe(true);
-      await expect(pool.run({ ...job, rows: Uint32Array.from([9]) })).rejects.toThrow(/row 9/);
+      /* Settled before expect() sees it: Bun 1.4's `await expect(p).rejects` on a promise still
+       * waiting for a worker's reply sometimes never sees that reply (the test hung, 0% CPU). */
+      const failed = await pool.run({ ...job, rows: Uint32Array.from([9]) }).then(() => null, (e: unknown) => e);
+      expect(failed).toBeInstanceOf(Error);
+      expect((failed as Error).message).toMatch(/row 9/);
     } finally {
       await pool.close();
     }

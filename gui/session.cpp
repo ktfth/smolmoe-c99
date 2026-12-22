@@ -16,7 +16,7 @@ constexpr size_t kNoticeBytes = 1100;  // engine notices are at most 1024 bytes
 // (before the window exists, or while reading the command line) is shown by
 // the platform layer instead.
 ChatSession *g_session = nullptr;
-Memory g_manual_mem;  // the manuals' own budget, as in the terminal's chat (they are not the model's)
+Memory g_tldr_mem;  // the manuals' own budget, as in the terminal's chat (they are not the model's)
 std::thread::id g_window_thread;
 void (*g_window_die)(const char *message) = nullptr;
 
@@ -56,9 +56,9 @@ ChatSession::ChatSession(SessionOptions options, std::function<void()> wake)
     : options_(options), wake_(std::move(wake)) {
     g_session = this;
     if (!options_.manuais.empty()) {
-        g_manual_mem.limit = static_cast<size_t>(256) << 20;
-        manual_ = tldr_load(options_.manuais.c_str(), &g_manual_mem);
-        if (!manual_) die("%s", sm_last_error());
+        g_tldr_mem.limit = static_cast<size_t>(256) << 20;
+        tldr_ = tldr_load(options_.manuais.c_str(), &g_tldr_mem);
+        if (!tldr_) die("%s", sm_last_error());
     }
 }
 
@@ -106,9 +106,47 @@ void ChatSession::open(const std::string &path) {
     worker_ = std::thread(&ChatSession::run, this, path);
 }
 
+void ChatSession::open_manual() {
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (state_.phase != Phase::NoModel || worker_running_) return;
+    state_.phase = Phase::Ready;
+    state_.manual = true;
+    state_.error.clear();
+    state_.entries.clear();
+    state_.model_name = "Manual";
+    state_.info = DesktopInfo{};
+    state_.last_rate = 0;
+    state_.last_stopped = false;
+    state_.phase_started = now_seconds();
+    changed();
+}
+
+void ChatSession::close_manual() {
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (!state_.manual) return;
+    state_.manual = false;
+    state_.phase = Phase::NoModel;
+    state_.entries.clear();
+    state_.model_name.clear();
+    state_.phase_started = now_seconds();
+    changed();
+}
+
 bool ChatSession::send(const std::string &text) {
     std::lock_guard<std::mutex> lock(mutex_);
     if (state_.phase != Phase::Ready || text.empty()) return false;
+    if (state_.manual) {
+        // A fixed answer, at once and on this thread: no model, no worker, nothing runs.
+        char reply[2048];
+        size_t n = manual_reply_text(text.c_str(), manual_host_os(), reply, sizeof(reply));
+        if (n >= sizeof(reply)) n = sizeof(reply) - 1;
+        while (n && reply[n - 1] == '\n') --n;
+        state_.entries.push_back({Role::User, text});
+        state_.entries.push_back({Role::Assistant, std::string(reply, n)});
+        state_.error.clear();
+        changed();
+        return true;
+    }
     state_.entries.push_back({Role::User, text});
     state_.error.clear();
     state_.phase = Phase::Busy;
@@ -126,6 +164,11 @@ void ChatSession::stop() { stop_ = true; }
 void ChatSession::reset() {
     std::lock_guard<std::mutex> lock(mutex_);
     if (state_.phase != Phase::Ready) return;
+    if (state_.manual) {
+        state_.entries.clear();
+        changed();
+        return;
+    }
     state_.entries.clear();
     state_.last_rate = 0;
     state_.last_stopped = false;
@@ -157,7 +200,7 @@ void ChatSession::run(std::string path) {
     o.path = path.empty() ? nullptr : path.c_str();
     o.context = options_.context;
     o.threads = options_.threads;
-    o.no_tools = manual_ != nullptr ? 1 : 0;  // as the evaluation of the manuals ran (--no-tools)
+    o.no_tools = tldr_ != nullptr ? 1 : 0;  // as the evaluation of the manuals ran (--no-tools)
     // Field by field (C++17 has no designated initializers): a field added to
     // EngineSink starts zeroed here instead of breaking the build.
     o.sink = EngineSink{};
@@ -207,7 +250,7 @@ void ChatSession::serve(Desktop *desktop) {
         int rc = 1;
         desktop_info(desktop, &before);
         if (request.kind == Request::Kind::Send) {
-            const std::string message = with_manual(request.text);
+            const std::string message = with_tldr(request.text);
             rc = desktop_send(desktop, message.data(), message.size());
         } else {
             desktop_reset(desktop);
@@ -238,15 +281,15 @@ void ChatSession::serve(Desktop *desktop) {
 // The message after the examples of the manual of the command it names or of the task it matches, as in the
 // terminal's chat (context_prefix, without the command book); the transcript keeps what was typed and a notice
 // says which manual came.
-std::string ChatSession::with_manual(const std::string &text) {
-    if (!manual_) return text;
+std::string ChatSession::with_tldr(const std::string &text) {
+    if (!tldr_) return text;
     char prefix[CONTEXT_PREFIX_MAX], note[160];
 #ifdef _WIN32
     const BookShell shell = BOOK_POWERSHELL;
 #else
-    const BookShell shell = BOOK_POSIX;
+    const BookShell shell = recipe_host_os() == RECIPE_MACOS ? BOOK_MACOS : BOOK_LINUX;
 #endif
-    const size_t len = context_prefix(manual_, 0, shell, text.c_str(), prefix, sizeof(prefix), note, sizeof(note));
+    const size_t len = context_prefix(tldr_, 0, shell, text.c_str(), prefix, sizeof(prefix), note, sizeof(note));
     if (!len) return text;
     {
         std::lock_guard<std::mutex> lock(mutex_);

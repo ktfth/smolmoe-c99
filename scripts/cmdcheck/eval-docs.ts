@@ -31,7 +31,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 
-import { buscar, carregar, prefixo } from "./livro";
+import { buscar, carregar, catalogo, prefixo } from "./livro";
 
 const ROOT = resolve(import.meta.dir, "..", "..");
 const EXE = process.platform === "win32" ? ".exe" : "";
@@ -214,9 +214,10 @@ function gerar(): void {
     if (braco === "D" && values["livro-no-binario"]) {
       extra = ["--book", "--shell", p.shell === "powershell" ? "pwsh" : "bash"];
     } else if (braco === "D") {
-      const achados = buscar(livro!, p.pergunta, p.shell);
+      /* The catalog the binary would pick here: GNU on Linux and WSL (where arm D was measured), macOS on macOS. */
+      const achados = buscar(livro!, p.pergunta, catalogo(p.shell));
       tarefas = achados.map((a) => a.tarefa.id);
-      prompt = prefixo(achados, p.shell) + p.pergunta;
+      prompt = prefixo(achados, catalogo(p.shell)) + p.pergunta;
     } else if (braco === "B") {
       if (!p.docs) throw new Error(`rode 'capturar' antes: ${p.id} sem docs`);
       prompt = withDocs(p.docs, p.pergunta);

@@ -66,7 +66,13 @@ static void test_golden(const char *path) {
         if (!want) continue;
         *question++ = 0;
         *want++ = 0;
-        shell = !strcmp(line, "powershell") ? BOOK_POWERSHELL : BOOK_POSIX;
+        if (!strcmp(line, "powershell")) shell = BOOK_POWERSHELL;
+        else if (!strcmp(line, "linux")) shell = BOOK_LINUX;
+        else if (!strcmp(line, "macos")) shell = BOOK_MACOS;
+        else {
+            CHECK(0, "unknown catalog in golden: %s", line);
+            continue;
+        }
         found_ids(question, shell, got, sizeof(got));
         CHECK(!strcmp(got, want), "%s [%s]: got [%s] want [%s]", line, question, got, want);
         ++cases;
@@ -85,28 +91,43 @@ static void test_prefix(void) {
     CHECK(starts_with(out, "Comandos reais que costumam resolver isso (PowerShell):\n```powershell\nGet-Volume  # "),
           "prefix start: [%s]", out);
     CHECK(len > 5 && !strcmp(out + len - 5, "```\n\n"), "prefix end: [%s]", out);
-    len = book_prefix(found, 1, BOOK_POSIX, out, sizeof(out));
-    CHECK(starts_with(out, "Comandos reais que costumam resolver isso (bash):\n```bash\ndf -h  # "), "posix prefix: [%s]",
+    len = book_prefix(found, 1, BOOK_LINUX, out, sizeof(out));
+    CHECK(starts_with(out, "Comandos reais que costumam resolver isso (bash):\n```bash\ndf -h  # "), "linux prefix: [%s]",
           out);
+    /* GNU options stay out of the macOS list, and BSD ones out of the Linux list. */
+    n = book_find("quais pastas ocupam mais espaço?", BOOK_MACOS, found);
+    CHECK(n >= 1 && !strcmp(book_task_id(found[0]), "pasta-grande"), "pasta-grande not found on macOS");
+    len = book_prefix(found, 1, BOOK_MACOS, out, sizeof(out));
+    CHECK(starts_with(out, "Comandos reais que costumam resolver isso (bash no macOS):\n```bash\n"), "macos prefix: [%s]", out);
+    CHECK(strstr(out, "du -xh -d 1") && !strstr(out, "--max-depth"), "macos du: [%s]", out);
+    len = book_prefix(found, 1, BOOK_LINUX, out, sizeof(out));
+    CHECK(strstr(out, "--max-depth=1") != NULL, "linux du: [%s]", out);
+    n = book_find("quanto de memória está em uso?", BOOK_MACOS, found);
+    CHECK(n >= 1 && book_prefix(found, n, BOOK_MACOS, out, sizeof(out)) > 0 && !strstr(out, "--sort") &&
+              !strstr(out, "free -h"),
+          "macos memory: [%s]", out);
+    /* A task without macOS examples (WSL) is not offered there. */
+    n = book_find("como entro no wsl", BOOK_MACOS, found);
+    CHECK(n == 0 || strcmp(book_task_id(found[0]), "wsl"), "wsl offered on macOS");
     /* No tasks, or no room: nothing. */
     CHECK(book_prefix(found, 0, BOOK_POWERSHELL, out, sizeof(out)) == 0, "prefix without tasks");
     CHECK(book_prefix(found, 1, BOOK_POWERSHELL, out, 40) == 0, "prefix that does not fit");
     /* Off topic and empty messages find nothing. */
     CHECK(book_find("Escreva um poema sobre o mar", BOOK_POWERSHELL, found) == 0, "poem found a task");
-    CHECK(book_find("", BOOK_POSIX, found) == 0, "empty message found a task");
+    CHECK(book_find("", BOOK_LINUX, found) == 0, "empty message found a task");
     CHECK(!strcmp(book_task_id(-1), "") && !strcmp(book_task_id(100000), ""), "task id out of range");
 }
 
-/* Any two tasks fit in BOOK_PREFIX_MAX, under both shells. */
+/* Any two tasks fit in BOOK_PREFIX_MAX, under every catalog. */
 static void test_prefix_room(void) {
     static char out[BOOK_PREFIX_MAX];
     int pair[2], i, j, s;
-    for (s = 0; s < 2; ++s)
+    for (s = 0; s < BOOK_SHELLS; ++s)
         for (i = 0; i < book_task_count(); ++i)
             for (j = 0; j < book_task_count(); ++j) {
                 pair[0] = i;
                 pair[1] = j;
-                CHECK(book_prefix(pair, 2, s ? BOOK_POSIX : BOOK_POWERSHELL, out, sizeof(out)) > 0,
+                CHECK(book_prefix(pair, 2, (BookShell)s, out, sizeof(out)) > 0,
                       "%s + %s do not fit", book_task_id(i), book_task_id(j));
             }
 }
@@ -118,7 +139,7 @@ static void test_long_message(void) {
     size_t i;
     for (i = 0; i + 1 < sizeof(text) - 64; ++i) text[i] = "abc xyz "[i % 8];
     strcpy(text + i, " Como vejo o espaço livre do disco?");
-    n = book_find(text, BOOK_POSIX, found);
+    n = book_find(text, BOOK_LINUX, found);
     CHECK(n >= 1 && !strcmp(book_task_id(found[0]), "espaco-disco"), "long message: %d", n);
 }
 

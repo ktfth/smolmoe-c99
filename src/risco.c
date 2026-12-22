@@ -325,6 +325,7 @@ typedef struct Segmento {
     int chamada;        /* PowerShell: after the call operator & (the first word is a command even quoted) */
     int cortado;        /* a word or the words did not fit */
     int grupo_primeiro; /* a group came before any word: PowerShell's (a + b) / c is an expression */
+    int tabela;         /* PowerShell: inside @{ }, where "Nome = valor" is an entry, not a program called Nome */
 } Segmento;
 
 typedef struct Leitura {
@@ -375,9 +376,11 @@ static void sem_fim(Leitura *l, size_t i, size_t n, const char *o_que) {
 static void fim_segmento(Leitura *l, int chamada) {
     Segmento *s = &l->pilha[l->topo];
     fim_palavra(l);
+    int tabela = s->tabela;
     if (s->n || s->cortado) classificar_segmento(l, s);
     memset(s, 0, sizeof(*s));
     s->chamada = chamada;
+    s->tabela = tabela; /* the entries of one table are separated by ";" */
 }
 
 static void abre_grupo(Leitura *l) {
@@ -576,8 +579,13 @@ static void ler(Leitura *l, const char *s, size_t n) {
             continue;
         }
         if (c == '(' || c == '{') {
+            /* @{...} or [tipo]@{...}; anything else before "@" is an argument and a script block */
+            int tabela = ps && c == '{' && l->em_palavra && !l->aspas_inicio && l->pl && l->palavra[l->pl - 1] == '@' &&
+                         (l->pl == 1 || l->palavra[l->pl - 2] == ']');
+            int antes = l->topo;
             if (ps && c == '(') metodo(l);
             abre_grupo(l);
+            if (l->topo > antes) l->pilha[l->topo].tabela = tabela;
             ++i;
             continue;
         }
@@ -755,7 +763,7 @@ static int pula_prefixos(Leitura *l, const char *const *w, int n) {
 }
 
 /* Flags of a statement. */
-enum { F_CHAMADA = 1u, F_GRUPO = 2u }; /* after the call operator &; a group came before any word */
+enum { F_CHAMADA = 1u, F_GRUPO = 2u, F_TABELA = 4u }; /* after the call operator &; a group came before any word; in @{ } */
 
 /* PowerShell: a number (42, 1.5, 10MB), not a program named with digits (7z). */
 static int numero(const char *w) {
@@ -817,6 +825,10 @@ static void classificar_comando(Leitura *l, const char *const *w, const unsigned
     int i;
     RiscoAchado *out = l->out;
     if (n <= 0) return;
+    if ((flags & F_TABELA) && !(flags & F_CHAMADA) && n > 1 && !strcmp(w[1], "=")) { /* the value may still be a command */
+        if (n > 2 && !inicio_de_valor(w[2], m[2])) classificar_comando(l, w + 2, m + 2, n - 2, 0);
+        return;
+    }
     if (l->kind == SHELL_POWERSHELL && !(flags & F_CHAMADA) &&
         ((flags & F_GRUPO) || inicio_de_valor(w[0], m[0]) || (strchr(w[0], '=') && w[0][0] != '='))) {
         expressao(l, w, m, n);
@@ -935,7 +947,8 @@ static void classificar_segmento(Leitura *l, Segmento *s) {
         w[n++] = s->buf + p;
         p += strlen(s->buf + p) + 1;
     }
-    classificar_comando(l, w, s->marcas, n, (s->chamada ? F_CHAMADA : 0u) | (s->grupo_primeiro ? F_GRUPO : 0u));
+    classificar_comando(l, w, s->marcas, n, (s->chamada ? F_CHAMADA : 0u) | (s->grupo_primeiro ? F_GRUPO : 0u) |
+                                            (s->tabela ? F_TABELA : 0u));
 }
 
 /* ---- the whole line --------------------------------------------------------------- */
