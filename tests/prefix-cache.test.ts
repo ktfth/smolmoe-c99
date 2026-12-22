@@ -37,16 +37,17 @@ describe.skipIf(!qwen)("--prefix-cache", () => {
 
   test("the second chat reads the cache, skips the prefill and answers exactly as without a cache", () => {
     const file = join(work.path, "qwen.kv");
-    const plain = chat([]);
+    const plain = chat(["--no-book"]);
     expect(plain.stats.prefix_cache).toBeUndefined();
-    const first = chat(["--prefix-cache", file]);
+    const first = chat(["--no-book", "--prefix-cache", file]);
     expect(first.stats.prefix_cache).toBe("gravado");
     expect(existsSync(file)).toBe(true);
-    const second = chat(["--prefix-cache", file]);
+    const second = chat(["--no-book", "--prefix-cache", file]);
     expect(second.stats.prefix_cache).toBe("carregado");
     expect(first.reply).toBe(plain.reply);
     expect(second.reply).toBe(plain.reply);
-    /* The system prompt with the tools is hundreds of tokens; loading it costs one token's forward. */
+    /* The system prompt with the tools is hundreds of tokens; loading it costs one token's forward. --no-book, because
+     * this small model leaves them out when the command book is on, and the short prompt is lost in the timing noise. */
     expect(second.stats.prefill_seconds).toBeLessThan(first.stats.prefill_seconds / 2);
   }, SLOW);
 
