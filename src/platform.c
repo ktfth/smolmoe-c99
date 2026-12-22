@@ -25,6 +25,7 @@
 #  include <fcntl.h>
 #  include <sys/mman.h>
 #  if !defined(__wasm__)
+#    include <pthread.h>
 #    include <sys/resource.h>
 #  endif
 #  include <sys/stat.h>
@@ -154,6 +155,15 @@ int try_map_file(const char *path, MappedFile *m, char *err, size_t errlen) {
     }
     m->data = (const unsigned char *)view;
     m->size = (uint64_t)size.QuadPart;
+    {
+        BY_HANDLE_FILE_INFORMATION info;
+        if (GetFileInformationByHandle(file, &info)) {
+            m->stamp[0] = info.dwVolumeSerialNumber;
+            m->stamp[1] = (uint64_t)info.nFileIndexHigh << 32 | info.nFileIndexLow;
+            m->stamp[2] = m->size;
+            m->stamp[3] = (uint64_t)info.ftLastWriteTime.dwHighDateTime << 32 | info.ftLastWriteTime.dwLowDateTime;
+        }
+    }
     m->handle[0] = view;
     m->handle[1] = mapping;
     m->handle[2] = file;
@@ -166,6 +176,45 @@ int replace_file(const char *from, const char *to) {
     free(wf);
     free(wt);
     return ok != 0;
+}
+
+/* PrefetchVirtualMemory exists from Windows 8; looked up at run time so the
+ * program still starts on Windows 7, where prefetch_range does nothing. */
+typedef struct PrefetchEntry {
+    PVOID address;
+    SIZE_T bytes;
+} PrefetchEntry;
+typedef BOOL(WINAPI *PrefetchFn)(HANDLE, ULONG_PTR, PrefetchEntry *, ULONG);
+
+static PrefetchFn prefetch;
+static INIT_ONCE prefetch_once = INIT_ONCE_STATIC_INIT;
+
+static BOOL CALLBACK find_prefetch(PINIT_ONCE once, PVOID arg, PVOID *ctx) {
+    HMODULE kernel = GetModuleHandleW(L"kernel32.dll");
+    FARPROC found = kernel ? GetProcAddress(kernel, "PrefetchVirtualMemory") : NULL;
+    (void)once;
+    (void)arg;
+    (void)ctx;
+    memcpy(&prefetch, &found, sizeof(prefetch));
+    return TRUE;
+}
+
+/* Expert prefetch calls this from worker threads: the lookup runs once, and
+ * InitOnceExecuteOnce publishes it to every thread. */
+void prefetch_range(const void *p, size_t n) {
+    PrefetchEntry entry;
+    if (!p || !n) return;
+    InitOnceExecuteOnce(&prefetch_once, find_prefetch, NULL, NULL);
+    if (!prefetch) return;
+    entry.address = (PVOID)p;
+    entry.bytes = n;
+    prefetch(GetCurrentProcess(), 1, &entry, 0);
+}
+
+/* On pages that are not locked, VirtualUnlock removes them from the working
+ * set and fails with ERROR_NOT_LOCKED, which is the documented intent here. */
+void release_range(const void *p, size_t n) {
+    if (p && n) VirtualUnlock((LPVOID)p, n);
 }
 
 void unmap_file(MappedFile *m) {
@@ -181,6 +230,16 @@ FILE *open_file(const char *path, const char *mode) {
     free(wp);
     free(wm);
     return f;
+}
+
+void machine_name(char *out, size_t cap) {
+    wchar_t wide[256];
+    DWORD n = 256;
+    out[0] = 0;
+    if (cap && GetComputerNameExW(ComputerNameDnsHostname, wide, &n) && n &&
+        WideCharToMultiByte(CP_UTF8, 0, wide, -1, out, (int)cap, NULL, NULL) > 0)
+        return;
+    snprintf(out, cap, "esta máquina");
 }
 
 /* The wide variable, so a value like "produção" arrives in UTF-8 and not in the ANSI code page getenv uses. A value
@@ -305,6 +364,12 @@ uint32_t cpu_physical_cores(void) {
     }
     free(buffer);
     return cores ? cores : cpu_logical_count();
+}
+
+uint64_t physical_memory_bytes(void) {
+    MEMORYSTATUSEX s;
+    s.dwLength = sizeof(s);
+    return GlobalMemoryStatusEx(&s) ? (uint64_t)s.ullTotalPhys : 0;
 }
 
 
@@ -446,11 +511,58 @@ int try_map_file(const char *path, MappedFile *m, char *err, size_t errlen) {
     if (p == MAP_FAILED) return 0;
     m->data = (const unsigned char *)p;
     m->size = (uint64_t)st.st_size;
+    m->stamp[0] = (uint64_t)st.st_dev;
+    m->stamp[1] = (uint64_t)st.st_ino;
+    m->stamp[2] = m->size;
+    m->stamp[3] = (uint64_t)st.st_mtime;
     return 1;
 }
 
 int replace_file(const char *from, const char *to) {
     return rename(from, to) == 0; /* atomic replacement on POSIX */
+}
+
+#if !defined(__wasm__)
+/* Worker threads prefetch and release: the page size is read once, and
+ * pthread_once publishes it to every thread. */
+static size_t page_bytes;
+static pthread_once_t page_once = PTHREAD_ONCE_INIT;
+
+static void find_page(void) {
+    long size = sysconf(_SC_PAGESIZE);
+    page_bytes = size > 0 ? (size_t)size : 4096u;
+}
+#endif
+
+void prefetch_range(const void *p, size_t n) {
+#if defined(__wasm__)
+    (void)p;
+    (void)n;
+#else
+    uintptr_t start, end, page;
+    if (!p || !n) return;
+    pthread_once(&page_once, find_page);
+    page = (uintptr_t)page_bytes;
+    start = (uintptr_t)p & ~(page - 1);
+    end = (uintptr_t)p + n;
+    madvise((void *)start, (size_t)(end - start), MADV_WILLNEED);
+#endif
+}
+
+/* The mapping is read-only and file-backed, so dropped pages come back from the file. */
+void release_range(const void *p, size_t n) {
+#if defined(__wasm__)
+    (void)p;
+    (void)n;
+#else
+    uintptr_t start, end, page;
+    if (!p || !n) return;
+    pthread_once(&page_once, find_page);
+    page = (uintptr_t)page_bytes;
+    start = (uintptr_t)p & ~(page - 1);
+    end = (uintptr_t)p + n;
+    madvise((void *)start, (size_t)(end - start), MADV_DONTNEED);
+#endif
 }
 
 void unmap_file(MappedFile *m) {
@@ -460,6 +572,16 @@ void unmap_file(MappedFile *m) {
 
 FILE *open_file(const char *path, const char *mode) {
     return fopen(path, mode);
+}
+
+void machine_name(char *out, size_t cap) {
+#if !defined(__wasm__)
+    if (cap > 1 && !gethostname(out, cap - 1) && out[0]) {
+        out[cap - 1] = 0;
+        return;
+    }
+#endif
+    snprintf(out, cap, "esta máquina");
 }
 
 int env_utf8(const char *name, char *out, size_t cap) {
@@ -560,6 +682,19 @@ uint32_t cpu_physical_cores(void) {
         fclose(f);
     }
     return cores ? cores : logical;
+#endif
+}
+
+uint64_t physical_memory_bytes(void) {
+#if defined(__wasm__)
+    return 0;
+#elif defined(__APPLE__)
+    uint64_t bytes = 0;
+    size_t size = sizeof(bytes);
+    return sysctlbyname("hw.memsize", &bytes, &size, NULL, 0) == 0 ? bytes : 0;
+#else
+    long pages = sysconf(_SC_PHYS_PAGES), size = sysconf(_SC_PAGESIZE);
+    return pages > 0 && size > 0 ? (uint64_t)pages * (uint64_t)size : 0;
 #endif
 }
 

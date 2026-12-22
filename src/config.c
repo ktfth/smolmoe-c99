@@ -7,7 +7,7 @@
 #include <string.h>
 
 #define REQUIRED_KEYS 15u
-#define KEY_COUNT 24u /* the required ones, then optional RoPE, head_dim, sliding_window, and llama3 RoPE keys */
+#define KEY_COUNT 25u /* the required ones, then optional RoPE, head_dim, sliding_window, llama3 RoPE and router keys */
 #define ALL_REQUIRED ((1u << REQUIRED_KEYS) - 1u)
 #define KEY_ROTARY_DIM 15u
 #define KEY_ROPE_FACTOR 16u
@@ -18,6 +18,7 @@
 #define KEY_LLAMA3_LOW 21u
 #define KEY_LLAMA3_HIGH 22u
 #define KEY_LLAMA3_ORIGINAL 23u
+#define KEY_ROUTER_SOFTMAX 24u
 #define LLAMA3_KEYS (0xfu << KEY_LLAMA3_FACTOR)
 #define MAX_ROPE_FACTOR 1000.0
 #define LINE_CAPACITY 512u
@@ -53,11 +54,11 @@ static void config_parse_body(const unsigned char *text, size_t size, Config *ou
         "vocab_size", "max_context", "shared_experts", "bos_id", "eos_id", "rms_eps", "rope_theta",
         "rotary_dim", "rope_attention_factor", "head_dim", "sliding_window", "rope_local_theta",
         "rope_llama3_factor", "rope_llama3_low_freq_factor", "rope_llama3_high_freq_factor",
-        "rope_llama3_original_context"};
+        "rope_llama3_original_context", "router_softmax"};
     Config c;
     uint32_t *fields[12];
     char line[LINE_CAPACITY];
-    unsigned seen = 0;
+    unsigned seen = 0, softmax_key = 0;
     ByteReader r = byte_reader(text, size);
     int got;
     memset(&c, 0, sizeof(c));
@@ -82,7 +83,8 @@ static void config_parse_body(const unsigned char *text, size_t size, Config *ou
         seen |= 1u << k;
         if (k == 0) {
             if (!strcmp(value, "smolmoe_qwen2")) c.qkv_bias = 1;
-            else if (!strcmp(value, "smolmoe_gemma3")) c.gemma3 = 1;
+            else if (!strcmp(value, "smolmoe_gemma3")) c.gemma3 = c.qk_norm = 1;
+            else if (!strcmp(value, "smolmoe_qwen3")) c.qk_norm = c.router_softmax = 1;
             else if (strcmp(value, "smolmoe_v1")) sm_fail(SM_ERR_FORMAT, "unsupported architecture: %s", value);
         } else if (k < 13) {
             *fields[k - 1] = parse_u32(value, MAX_CONTEXT, s);
@@ -106,8 +108,10 @@ static void config_parse_body(const unsigned char *text, size_t size, Config *ou
             c.llama3_low = parse_real(value, s);
         } else if (k == KEY_LLAMA3_HIGH) {
             c.llama3_high = parse_real(value, s);
-        } else {
+        } else if (k == KEY_LLAMA3_ORIGINAL) {
             c.llama3_original = parse_u32(value, MAX_CONTEXT, s);
+        } else {
+            softmax_key = parse_u32(value, 1, s);
         }
         if (sm_failed()) return;
     }
@@ -126,6 +130,8 @@ static void config_parse_body(const unsigned char *text, size_t size, Config *ou
         !c.max_context || c.max_context > MAX_CONTEXT || c.bos != BOS_ID || c.eos != EOS_ID ||
         !(c.eps > 0 && c.eps < 1) || !(c.theta > 1) || !sm_finite(c.theta))
         sm_fail(SM_ERR_FORMAT, "invalid config dimensions or special token IDs");
+    /* The routing rule: the architecture's (sigmoids, or Qwen3's softmax) unless the key names it. */
+    if (seen & (1u << KEY_ROUTER_SOFTMAX)) c.router_softmax = softmax_key;
     rope_defaults(&c, seen);
     if (sm_failed()) return;
     *out = c;

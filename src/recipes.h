@@ -44,5 +44,8 @@ int recipe_find(const char *message, ShellKind shell, RecipeOS os, Recipe *out);
 /* The command for a topic in that shell on that system; NULL when the table
  * has none there. */
 const char *recipe_command(RecipeTopic topic, ShellKind shell, RecipeOS os);
+/* The table, for tests: how many recipes, and recipe i's command for that shell and system (NULL: none). */
+size_t recipe_count(void);
+const char *recipe_command_at(size_t i, ShellKind shell, RecipeOS os);
 
 #endif

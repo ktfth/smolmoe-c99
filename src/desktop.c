@@ -5,6 +5,7 @@
 #include "kernels.h"
 #include "modelfile.h"
 #include "platform.h"
+#include "recipes.h"
 #include "util.h"
 
 #include <stdio.h>
@@ -120,6 +121,9 @@ static const char *resolve_desktop_path(Desktop *d, const char *arg) {
     if (!strcmp(arg, "dolphin") || !strcmp(arg, "dolphin-1b") || !strcmp(arg, "llama"))
         return "models/dolphin3.0-llama3.2-1b/model.smoe";
     if (!strcmp(arg, "dolphin-q5") || !strcmp(arg, "llama-q5")) return "models/dolphin3.0-llama3.2-1b/model-q5.smoe";
+    if (!strcmp(arg, "deepseek") || !strcmp(arg, "deepseek-r1") || !strcmp(arg, "deepseek-1.5b"))
+        return "models/deepseek-r1-distill-qwen-1.5b/model.smoe";
+    if (!strcmp(arg, "granite") || !strcmp(arg, "granite-1b")) return "models/granite-3.1-1b-a400m-instruct/model.smoe";
     if (!strcmp(arg, "stories") || !strcmp(arg, "tinystories")) return "models/tinystories-15m/model.smoe";
     len = strlen(arg);
     if (len < 5 || strcmp(arg + len - 5, ".smoe") != 0) {
@@ -195,7 +199,7 @@ static int start_engine(Desktop *d, const DesktopOptions *o) {
     unsigned char *banned;
     const char *tools;
     d->message_cap = d->model.context * DESKTOP_BYTES_PER_TOKEN;
-    encode_cap = (uint32_t)strlen(CHAT_DEFAULT_SYSTEM) + TOOLS_PROMPT_BYTES;
+    encode_cap = (uint32_t)strlen(engine_default_system(d->tok)) + TOOLS_PROMPT_BYTES;
     ids = tokenizer_prepare(d->tok, encode_cap > d->message_cap ? encode_cap : d->message_cap, &d->mem);
     if (sm_failed() || !ids) return 0;
     d->message = (char *)mem_alloc(&d->mem, (size_t)d->message_cap + 1, 1);
@@ -204,14 +208,15 @@ static int start_engine(Desktop *d, const DesktopOptions *o) {
     banned = (unsigned char *)mem_alloc(&d->mem, d->c.vocab, 1);
     if (sm_failed()) return 0;
     for (i = 0; i < d->c.vocab; ++i) banned[i] = (unsigned char)tokenizer_is_control(d->tok, i);
-    tools = engine_tools_prompt(d->tok, CHAT_DEFAULT_SYSTEM, d->model.context, e->ids, &open_marker, &close_marker,
-                                &needed, &d->mem);
+    tools = o->no_tools ? NULL
+                        : engine_tools_prompt(d->tok, engine_default_system(d->tok), d->model.context, e->ids,
+                                              &open_marker, &close_marker, &needed, &d->mem);
     if (sm_failed()) return 0;
     if (sampler_init(&d->sampler, d->c.vocab, banned, 0.0f, 40, 0.95f, 1, &d->mem) != SM_OK) return 0;
     e->model = &d->model;
     e->tok = d->tok;
     e->sampler = &d->sampler;
-    e->system = tools ? tools : CHAT_DEFAULT_SYSTEM;
+    e->system = tools ? tools : engine_default_system(d->tok);
     e->max_reply = DESKTOP_REPLY_TOKENS;
     e->tools = tools != NULL;
     e->tool_open = open_marker;
@@ -220,6 +225,7 @@ static int start_engine(Desktop *d, const DesktopOptions *o) {
     e->fixed_clock = NULL;
     e->sink = o->sink;
     e->mem = &d->mem;
+    e->checkpoint_stamp = d->file.data ? d->file.stamp : NULL;
     return engine_start(e) == SM_OK;
 }
 
@@ -303,6 +309,22 @@ int desktop_send(Desktop *d, const char *text, size_t len) {
     }
     memcpy(d->message, text, n);
     d->message[n] = 0;
+    {
+        Recipe r;
+        RecipeOS os = recipe_host_os();
+        ShellKind sh = os == RECIPE_WINDOWS ? SHELL_POWERSHELL : SHELL_POSIX;
+        if (recipe_find(d->message, sh, os, &r)) {
+            char reply[1024];
+            const char *lang = sh == SHELL_POWERSHELL ? "powershell" : "bash";
+            int rn = snprintf(reply, sizeof(reply), "```%s\n%s\n```", lang, r.command);
+            if (rn > 0 && (size_t)rn < sizeof(reply)) {
+                e->stopped = 0;
+                e->sink.text(e->sink.ctx, (const unsigned char *)reply, (uint32_t)rn);
+                if (e->sink.reply_end) e->sink.reply_end(e->sink.ctx);
+                return 1;
+            }
+        }
+    }
     return engine_send(e, d->message, (uint32_t)n);
 }
 

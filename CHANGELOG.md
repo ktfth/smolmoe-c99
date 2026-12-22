@@ -3,6 +3,16 @@
 ## Não lançado
 
 ### Adicionado
+- **Granite 3.1 1B A400M Instruct (`make granite-weights`, `granite`, `granite-gui`, apelido `granite`):** a primeira
+  mistura de experts que cabe na RAM de qualquer máquina. É mais rápido que o Qwen2.5-1.5B, mas acerta menos nas
+  dúvidas de manutenção (21 contra 35 de 90), então o modelo padrão não muda. A config ganhou a chave opcional
+  `router_softmax`, e o `.qbp`, o pré-tokenizador do GPT-2 e o template do Granite. Medidas em `docs/DECISIONS.md`.
+- **Apelido `deepseek` na janela**, que só existia no terminal.
+- **Manuais de comandos (`--manuais`, `make manuais`, experimental):** exemplos do tldr-pages para mais de 7 mil
+  comandos. O manual vai junto da mensagem quando ela cita o comando pelo nome, ou, quando ela não casa com o livro
+  de comandos, pela tarefa (com um glossário português → inglês). O arquivo de dados fica separado do binário.
+  Ficam desligados até o eval cego (`scripts/manuais/eval.ts`) mostrar ganho. Veja `docs/MANUAIS.md`.
+- **`smolmoe-inventario` coleta no Windows:** chaves `Run`/`RunOnce`, pastas Inicializar, serviços e drivers, tarefas agendadas, assinaturas do WMI, portas, contas locais e administradores, com SHA-256 e assinatura Authenticode (embutida ou por catálogo) de cada binário apontado. Só leitura, sem executar outro programa e sem abrir caminho de rede. `--saida` grava com acesso só para o usuário atual e Administradores, e recusa FAT32 e exFAT. O formato e o `--comparar` não mudaram. Limites e categorias voláteis em `docs/INVENTARIO.md`.
 - **Modo Manual, sem modelo (`src/manual.c`):** responde a cinco consultas de leitura com um comando fixo, uma explicação curta e a fonte, para o sistema citado na pergunta (macOS, Linux, Windows) ou o da máquina. As consultas são versão do kernel, versão do sistema, espaço livre, tamanho das pastas e processos por CPU ou memória.
   - **Entradas:** `smolmoe --manual` (com `--prompt` para uma pergunta só), `/manual PERGUNTA` no chat comum, e o botão **Modo Manual (sem modelo)** ou `--manual` na janela.
   - **Sem adivinhar:** pergunta de volta quando há duas leituras, recusa pedidos de mudança e diz o escopo para o resto. Nunca executa nada.
@@ -82,6 +92,17 @@
   `SM_FUZZ_ITERS` aumenta as baterias.
 
 ### Corrigido
+- **Aviso de produção em bloco de outra linguagem:** numa máquina Linux ou macOS, um bloco `powershell` com um comando
+  destrutivo aparecia sem aviso. O bloco agora é lido também na linguagem que declara, e vale o risco maior.
+- **Qwen 0,5B no terminal respondia "Meu nome é Ana" com um comando.** Com o livro ligado, os modelos pequenos voltam ao
+  prompt de sistema curto.
+- **Mistura de experts que cabe na memória escrevia até 2 vezes mais devagar:** o motor pedia ao sistema a pré-carga
+  de cada expert, a cada token, mesmo com os pesos já na RAM. Agora só pede quando eles passam da metade da memória;
+  `SMOLMOE_PREFETCH` força um lado ou o outro.
+- **Qwen 0,5B no chat com o livro de comandos:** a pergunta de manutenção recebia o exemplo certo, mas a
+  resposta listava as descrições das ferramentas, repetidas. Modelos com largura abaixo de 1024 agora conversam sem
+  ferramentas quando o livro está ligado, com um aviso; `--tools LISTA` as religa e `--no-book` desliga o livro.
+  O 1,5B, o Gemma 1B e o Phi não mudam (`docs/DECISIONS.md`, iteração 14).
 - **Receitas do chat:**
   - "Quais pastas ocupam mais espaço no disco?" ia para `df -h`, porque só a palavra "pasta" no singular contava. Agora recebe o tamanho de cada pasta da pasta atual (`du ... | sort -h`, ou a linha da tarefa `pasta-grande` no PowerShell).
   - "Qual a versão do kernel do Linux?" recebia `cat /etc/os-release`. Agora recebe `uname -r`, ou a versão e o build no PowerShell. "Drivers do kernel" continua indo para o modelo.

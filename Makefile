@@ -9,7 +9,7 @@
 #   make wasi            build/wasi/*.wasm: WebAssembly (WASI) runtime and kernel tests, for bun (needs zig)
 #   make web             build/web: the browser page (needs zig and bun)
 #   make gui             build/smolmoe-gui[.exe]: the desktop window (C++17; GLFW on Linux/macOS)
-#   make inventario      build/smolmoe-inventario and its tests: the read-only defensive inventory (collects on Linux)
+#   make inventario      build/smolmoe-inventario and its tests: the read-only defensive inventory (collects on Linux and Windows)
 
 # PowerShell and cmd: the recipes need a POSIX shell, and native Windows make
 # (winget's, mingw32-make) falls back to cmd.exe when PATH has none. Use the
@@ -41,7 +41,7 @@ CFLAGS  ?=
 LDFLAGS ?=
 BUILD   ?= build
 
-SOURCES := util platform process threadpool kernels kernels_x86 kernels_neon vecmath config tokenizer tokenizer_qwen modelfile container bundle model sampler output textfold calendar calc tools shell cmdcheck cmdcheck_sh book recipes manual sha256 prefixcache papel regex engine chat main
+SOURCES := util platform process threadpool kernels kernels_x86 kernels_neon vecmath config tokenizer tokenizer_qwen modelfile container bundle model sampler output mdterm textfold calendar calc tools shell cmdcheck cmdcheck_sh book tldr recipes manual sha256 prefixcache papel regex risco engine chat main
 LIB     := $(filter-out main,$(SOURCES))
 
 ifeq ($(OS),Windows_NT)
@@ -73,13 +73,22 @@ TEST_MANUAL := $(BUILD)/test-manual$(EXE)
 TEST_GUI_SESSION := $(BUILD)/test-gui-session$(EXE)
 TEST_CMDCHECK := $(BUILD)/test-cmdcheck$(EXE)
 TEST_BOOK  := $(BUILD)/test-book$(EXE)
+TEST_TLDR := $(BUILD)/test-tldr$(EXE)
 TEST_DESKTOP := $(BUILD)/test-desktop$(EXE)
 TEST_ERR   := $(BUILD)/test-errors$(EXE)
 TEST_PAPEL := $(BUILD)/test-papel$(EXE)
 TEST_REGEX := $(BUILD)/test-regex$(EXE)
+TEST_RISCO := $(BUILD)/test-risco$(EXE)
 TEST_INV   := $(BUILD)/test-inventory$(EXE)
 INVENTARIO := $(BUILD)/smolmoe-inventario$(EXE)
 OBJ_INV    := $(BUILD)/obj/inventory.o $(BUILD)/obj/sha256.o
+# On Windows the collection uses native APIs, in its own files and libraries.
+ifeq ($(OS),Windows_NT)
+  OBJ_INV  += $(addprefix $(BUILD)/obj/inventory_win,.o _text.o _path.o _sign.o _svc.o _task.o _wmi.o _net.o _out.o)
+  LIBS_INV := -ltaskschd -lwbemuuid -lxmllite -lwintrust -lcrypt32 -lshlwapi -lshell32 -lole32 -loleaut32 -luuid \
+	-lnetapi32 -liphlpapi -lws2_32 -ladvapi32 -luser32
+  TEST_INV_WIN := $(BUILD)/test-inventory-win$(EXE)
+endif
 QUANTIZE   := $(BUILD)/smolmoe-quantize$(EXE)
 BUNDLE     := $(BUILD)/smolmoe-bundle$(EXE)
 Q8PACK     := tools/q8pack$(EXE)
@@ -89,8 +98,8 @@ OBJ_SCALAR := $(SOURCES:%=$(BUILD)/scalar/%.o)
 OBJ_LIB    := $(LIB:%=$(BUILD)/obj/%.o)
 
 .PHONY: all scalar tools test test-unit test-integration sanitize release release-gui clean bench models qwen-pt wasi web gui \
-	qwen qwen-gui qwen-q5 qwen-q5-gui qwen-1.5b qwen-1.5b-gui qwen-1.5b-weights gemma gemma-gui gemma-weights phi phi-gui dolphin dolphin-gui dolphin-q5 dolphin-weights stories all-models phi-weights \
-	chat run-gui run-web help inventario fuzz fuzz-run bench-kernels
+	qwen qwen-gui qwen-q5 qwen-q5-gui qwen-1.5b qwen-1.5b-gui qwen-1.5b-weights gemma gemma-gui gemma-weights phi phi-gui dolphin dolphin-gui dolphin-q5 dolphin-weights deepseek deepseek-gui deepseek-weights granite granite-gui granite-weights stories all-models phi-weights \
+	chat run-gui run-web help inventario fuzz fuzz-run bench-kernels bateria manuais
 
 all: $(BIN) $(QUANTIZE) $(BUNDLE)
 scalar: $(BIN_SCALAR)
@@ -122,14 +131,20 @@ $(BUNDLE): $(BUILD)/obj/bundle_main.o $(OBJ_LIB)
 
 # Read-only defensive inventory; depends on nothing else in the runtime, so it stays out
 # of `all` and `test-unit`: `make inventario` builds it and runs its tests (CI does).
-inventario: $(INVENTARIO) $(TEST_INV)
+inventario: $(INVENTARIO) $(TEST_INV) $(TEST_INV_WIN)
 	$(TEST_INV)
+	$(TEST_INV_WIN)
 
 $(INVENTARIO): $(BUILD)/obj/inventory_main.o $(OBJ_INV)
-	$(CC) $(OPT) $(PLATFORM) $(LDFLAGS) $^ -o $@
+	$(CC) $(OPT) $(PLATFORM) $(LDFLAGS) $^ -o $@ $(LIBS_INV)
 
 $(TEST_INV): $(BUILD)/tests/test_inventory.o $(OBJ_INV)
-	$(CC) $(OPT) $(PLATFORM) $(LDFLAGS) $^ -o $@
+	$(CC) $(OPT) $(PLATFORM) $(LDFLAGS) $^ -o $@ $(LIBS_INV)
+
+ifneq ($(TEST_INV_WIN),)
+$(TEST_INV_WIN): $(BUILD)/tests/test_inventory_win.o $(OBJ_INV)
+	$(CC) $(OPT) $(PLATFORM) $(LDFLAGS) $^ -o $@ $(LIBS_INV)
+endif
 
 $(TEST_TOOLS): $(BUILD)/tests/test_tools.o $(OBJ_LIB)
 	$(CC) $(OPT) $(PLATFORM) $(LDFLAGS) $^ -o $@ $(LDLIBS)
@@ -155,6 +170,9 @@ $(TEST_MANUAL): $(BUILD)/tests/test_manual.o $(OBJ_LIB)
 $(TEST_CMDCHECK): $(BUILD)/tests/test_cmdcheck.o $(OBJ_LIB)
 	$(CC) $(OPT) $(PLATFORM) $(LDFLAGS) $^ -o $@ $(LDLIBS)
 
+$(TEST_TLDR): $(BUILD)/tests/test_tldr.o $(OBJ_LIB)
+	$(CC) $(OPT) $(PLATFORM) $(LDFLAGS) $^ -o $@ $(LDLIBS)
+
 $(TEST_BOOK): $(BUILD)/tests/test_book.o $(OBJ_LIB)
 	$(CC) $(OPT) $(PLATFORM) $(LDFLAGS) $^ -o $@ $(LDLIBS)
 
@@ -172,6 +190,9 @@ $(TEST_PAPEL): $(BUILD)/tests/papel_main.o $(OBJ_LIB)
 $(TEST_REGEX): $(BUILD)/tests/regex_main.o $(OBJ_LIB)
 	$(CC) $(OPT) $(PLATFORM) $(LDFLAGS) $^ -o $@ $(LDLIBS)
 
+$(TEST_RISCO): $(BUILD)/tests/test_risco.o $(OBJ_LIB)
+	$(CC) $(OPT) $(PLATFORM) $(LDFLAGS) $^ -o $@ $(LDLIBS)
+
 $(BUILD)/console-input.exe: tests/support/console_input.c
 	@mkdir -p $(dir $@)
 	$(CC) $(OPT) $(STD) $(PLATFORM) $< -o $@
@@ -181,7 +202,7 @@ $(Q8PACK): tools/q8pack.c
 	@mkdir -p $(dir $@)
 	$(CC) $(OPT) -std=c99 -Wall -Wextra -Werror $(FPFLAGS) $< -o $@ -lm
 
-test-unit: $(TEST_KERN) $(TEST_TOOLS) $(TEST_TOK) $(TEST_CALC) $(TEST_SHELL) $(TEST_RECIPES) $(TEST_MANUAL) $(TEST_GUI_SESSION) $(TEST_CMDCHECK) $(TEST_BOOK) $(TEST_DESKTOP) $(TEST_ERR)
+test-unit: $(TEST_KERN) $(TEST_TOOLS) $(TEST_TOK) $(TEST_CALC) $(TEST_SHELL) $(TEST_RECIPES) $(TEST_MANUAL) $(TEST_GUI_SESSION) $(TEST_CMDCHECK) $(TEST_BOOK) $(TEST_TLDR) $(TEST_DESKTOP) $(TEST_ERR) $(TEST_RISCO)
 	$(TEST_KERN)
 	$(TEST_TOOLS)
 	$(TEST_TOK)
@@ -192,8 +213,10 @@ test-unit: $(TEST_KERN) $(TEST_TOOLS) $(TEST_TOK) $(TEST_CALC) $(TEST_SHELL) $(T
 	$(TEST_GUI_SESSION)
 	$(TEST_CMDCHECK)
 	$(TEST_BOOK)
+	$(TEST_TLDR) tests/fixtures/manuais/mini.smman
 	$(TEST_DESKTOP)
 	$(TEST_ERR)
+	$(TEST_RISCO)
 
 # Per-test limit; bun ignores a timeout set in bunfig.toml. SLOW_TEST_MS covers the real-model tests.
 TEST_TIMEOUT_MS ?= 30000
@@ -232,6 +255,8 @@ QWEN15      := models/qwen2.5-1.5b-instruct
 GEMMA       := models/gemma-3-1b-it
 PHI         := models/phi-4-mini-instruct
 DOLPHIN     := models/dolphin3.0-llama3.2-1b
+DEEPSEEK    := models/deepseek-r1-distill-qwen-1.5b
+GRANITE     := models/granite-3.1-1b-a400m-instruct
 STORIES     := models/tinystories-15m
 REL_CLI     := $(RELEASE_DIR)/smolmoe$(EXE)
 REL_GUI     := $(RELEASE_DIR)/smolmoe-gui$(EXE)
@@ -302,6 +327,14 @@ dolphin-gui: release-gui $(DOLPHIN)/model.smoe
 	$(call bundle,dolphin3-llama3.2-1b-gui,$(DOLPHIN)/model.smoe,$(DOLPHIN),tokenizer.qbp,$(REL_GUI))
 dolphin-q5: release $(DOLPHIN)/model-q5.smoe
 	$(call bundle,dolphin3-llama3.2-1b-q5,$(DOLPHIN)/model-q5.smoe,$(DOLPHIN),tokenizer.qbp,$(REL_CLI))
+deepseek: release $(DEEPSEEK)/model.smoe
+	$(call bundle,deepseek-r1-1.5b,$(DEEPSEEK)/model.smoe,$(DEEPSEEK),tokenizer.qbp,$(REL_CLI))
+deepseek-gui: release-gui $(DEEPSEEK)/model.smoe
+	$(call bundle,deepseek-r1-1.5b-gui,$(DEEPSEEK)/model.smoe,$(DEEPSEEK),tokenizer.qbp,$(REL_GUI))
+granite: release $(GRANITE)/model.smoe
+	$(call bundle,granite-3.1-1b,$(GRANITE)/model.smoe,$(GRANITE),tokenizer.qbp,$(REL_CLI))
+granite-gui: release-gui $(GRANITE)/model.smoe
+	$(call bundle,granite-3.1-1b-gui,$(GRANITE)/model.smoe,$(GRANITE),tokenizer.qbp,$(REL_GUI))
 stories: release $(STORIES)/model.smoe $(STORIES)/tokenizer.spb
 	$(call bundle,tinystories,$(STORIES)/model.smoe,$(STORIES),tokenizer.spb,$(REL_CLI))
 endif
@@ -355,6 +388,20 @@ $(DOLPHIN)/model.smoe:
 dolphin-weights:
 	bun scripts/convert.ts fetch-llama downloads/dolphin3.0-llama3.2-1b
 	bun scripts/convert.ts llama downloads/dolphin3.0-llama3.2-1b $(DOLPHIN)
+# DeepSeek-R1-Distill-Qwen-1.5B: 3,6 GB de download, 2,0 GB em Q8; pensa antes de responder.
+$(DEEPSEEK)/model.smoe:
+	$(info Os pesos do DeepSeek-R1-Distill-Qwen-1.5B não estão em $(DEEPSEEK); baixando e convertendo automaticamente...)
+	$(MAKE) deepseek-weights
+deepseek-weights:
+	bun scripts/convert.ts fetch-deepseek downloads/deepseek-r1-distill-qwen-1.5b
+	bun scripts/convert.ts deepseek downloads/deepseek-r1-distill-qwen-1.5b $(DEEPSEEK)
+# Granite 3.1 1B A400M Instruct (mistura de 32 experts, 8 por token): 2,7 GB de download, 1,5 GB em Q8.
+$(GRANITE)/model.smoe:
+	$(info Os pesos do Granite 3.1 1B A400M não estão em $(GRANITE); baixando e convertendo automaticamente...)
+	$(MAKE) granite-weights
+granite-weights:
+	bun scripts/convert.ts fetch-granite downloads/granite-3.1-1b-a400m-instruct
+	bun scripts/convert.ts granite downloads/granite-3.1-1b-a400m-instruct $(GRANITE)
 $(DOLPHIN)/model-q5.smoe: $(DOLPHIN)/model.smoe | release
 	$(RELEASE_DIR)/smolmoe-quantize$(EXE) --in $< --out $@
 
@@ -366,11 +413,13 @@ help:
 	$(info )
 	$(info $(EMPTY)  make                 programa de terminal: build/smolmoe, smolmoe-bundle, smolmoe-quantize)
 	$(info $(EMPTY)  make gui             janela: build/smolmoe-gui)
-	$(info $(EMPTY)  make chat            abre o chat no terminal (MODEL=qwen|qwen-q5|qwen-1.5b|gemma|phi|dolphin))
-	$(info $(EMPTY)  make run-gui         abre a janela desktop (MODEL=qwen|qwen-q5|qwen-1.5b|gemma|phi|dolphin))
+	$(info $(EMPTY)  make chat            abre o chat no terminal (MODEL=qwen|qwen-q5|qwen-1.5b|gemma|phi|dolphin|deepseek|granite))
+	$(info $(EMPTY)  make run-gui         abre a janela desktop (MODEL=qwen|qwen-q5|qwen-1.5b|gemma|phi|dolphin|deepseek|granite))
 	$(info $(EMPTY)  make run-web         abre a interface web em http://localhost:8080)
 	$(info $(EMPTY)  make test            testes (em C e com o bun))
-	$(info $(EMPTY)  make inventario      inventário defensivo só leitura (coleta no Linux) e os testes dele)
+	$(info $(EMPTY)  make bateria         todos os modelos de models/ nos mesmos casos: tabela modelo x caso)
+	$(info $(EMPTY)  make manuais         manuais de comandos (tldr-pages) em manuais/tldr.smman, para --manuais)
+	$(info $(EMPTY)  make inventario      inventário defensivo só leitura (coleta no Linux e no Windows) e os testes dele)
 	$(info )
 	$(info Um executável por modelo, com o programa e os pesos num arquivo só, em $(DIST)/:)
 	$(info $(EMPTY)  make qwen            $(DIST)/qwen-pt             chat no terminal, Qwen2.5-0.5B Q8 (560 MB))
@@ -385,6 +434,10 @@ help:
 	$(info $(EMPTY)  make phi-gui         $(DIST)/phi-4-mini-gui      janela, Phi-4-mini)
 	$(info $(EMPTY)  make dolphin         $(DIST)/dolphin3-llama3.2-1b terminal, Dolphin 3.0 Llama 3.2 1B (pesos: make dolphin-weights))
 	$(info $(EMPTY)  make dolphin-gui     $(DIST)/dolphin3-llama3.2-1b-gui janela, Dolphin 3.0 Llama 3.2 1B)
+	$(info $(EMPTY)  make deepseek        $(DIST)/deepseek-r1-1.5b    terminal, DeepSeek-R1-Distill-Qwen 1,5B Q8 (2,0 GB; pesos: make deepseek-weights))
+	$(info $(EMPTY)  make deepseek-gui    $(DIST)/deepseek-r1-1.5b-gui janela, DeepSeek-R1 1,5B)
+	$(info $(EMPTY)  make granite         $(DIST)/granite-3.1-1b      terminal, Granite 3.1 1B A400M Q8 (1,5 GB; pesos: make granite-weights))
+	$(info $(EMPTY)  make granite-gui     $(DIST)/granite-3.1-1b-gui  janela, Granite 3.1 1B A400M)
 	$(info $(EMPTY)  make dolphin-q5      $(DIST)/dolphin3-llama3.2-1b-q5 terminal, Dolphin em Q5 (850 MB))
 	$(info $(EMPTY)  make stories         $(DIST)/tinystories         historinhas em inglês, para testar)
 	$(info $(EMPTY)  make all-models      todos acima; Qwen 1.5B, Gemma, Phi e Dolphin só quando os pesos já estão em models/)
@@ -429,9 +482,10 @@ $(WASI)/test-kernels.wasm: $(WASI)/tests/test_kernels.o $(WASI_LIB)
 
 # The same with threads: shared memory imported from the host, which starts
 # worker instances on it (src/threadpool.c). zig 0.13 reads --max-memory as
-# hexadecimal: 7FFF0000 is 2 GiB - 64 KiB.
+# hexadecimal (7FFF0000 = 2 GiB - 64 KiB); zig 0.14+ reads decimal (2147418112).
+WASI_MAX_MEMORY ?= 7FFF0000
 WASI_MT_FLAGS = $(WASI_FLAGS) -mcpu=generic+atomics+bulk_memory+simd128
-WASI_MT_LINK := $(WASI_LINK) -Wl,--shared-memory -Wl,--import-memory -Wl,--max-memory=7FFF0000 \
+WASI_MT_LINK := $(WASI_LINK) -Wl,--shared-memory -Wl,--import-memory -Wl,--max-memory=$(WASI_MAX_MEMORY) \
 	-Wl,--export=__stack_pointer
 WASI_MT_OBJ  := $(SOURCES:%=$(WASI)/mt/%.o)
 
@@ -450,10 +504,16 @@ wasi: $(WASI)/smolmoe.wasm $(WASI)/smolmoe-mt.wasm $(WASI)/test-kernels.wasm
 WEB        := build/web
 WEB_OBJ    := $(LIB:%=$(WASI)/mt/%.o) $(WASI)/mt/web.o
 WEB_TS     := $(wildcard web/*.ts)
+# The page's memory goes up to WebAssembly's 4 GiB minus one page, so a 1.5B
+# model in Q8 (1.9 GB) fits with its KV cache. Hexadecimal for zig 0.13, as
+# above; zig 0.14+ takes 4294901760.
+WEB_MAX_MEMORY ?= FFFF0000
+WEB_LINK   := $(WASI_LINK) -Wl,--shared-memory -Wl,--import-memory -Wl,--max-memory=$(WEB_MAX_MEMORY) \
+	-Wl,--export=__stack_pointer
 
 $(WEB)/smolmoe.wasm: $(WEB_OBJ)
 	@mkdir -p $(dir $@)
-	$(WASI_CC) -mcpu=generic+atomics+bulk_memory+simd128 -mexec-model=reactor $^ $(WASI_MT_LINK) -o $@
+	$(WASI_CC) -mcpu=generic+atomics+bulk_memory+simd128 -mexec-model=reactor $^ $(WEB_LINK) -o $@
 
 $(WEB)/app.js: $(WEB_TS)
 	bun build web/app.ts web/engine-worker.ts web/pool-worker.ts --outdir $(WEB) --target browser --minify
@@ -490,7 +550,7 @@ else
   GUI_CFLAGS      = $(shell pkg-config --cflags glfw3)
   GUI_LIBS        = $(shell pkg-config --libs glfw3) -lGL -ldl
 endif
-GUI_OBJ    := $(addprefix $(BUILD)/gui/,$(GUI_MAIN).o session.o view.o args.o) \
+GUI_OBJ    := $(addprefix $(BUILD)/gui/,$(GUI_MAIN).o session.o view.o markdown.o args.o) \
 	$(addprefix $(BUILD)/imgui/,$(addsuffix .o,$(IMGUI_CORE) $(IMGUI_BACKENDS)))
 
 $(BUILD)/gui/%.o: gui/%.cpp
@@ -515,6 +575,17 @@ $(TEST_GUI_SESSION): $(BUILD)/tests/test_gui_session.o $(BUILD)/gui/session.o $(
 
 bench: $(BIN)
 	bun scripts/bench.ts
+
+# Every chat model in models/ through the same cases: a model x case table (scripts/bateria.ts).
+bateria: $(BIN)
+	bun scripts/bateria.ts
+
+# Command manuals from tldr-pages (CC BY 4.0) at a pinned commit: manuais/tldr.smman for --manuais.
+TLDR_COMMIT ?= 71af1ff7c6c17a5772814ad16de9275c2111805d
+TLDR_DIR ?= downloads/tldr
+manuais:
+	bun scripts/manuais/baixar.ts $(TLDR_DIR) $(TLDR_COMMIT)
+	bun scripts/manuais/gen.ts $(TLDR_DIR) manuais/tldr.smman
 
 # Kernel microbenchmark (no model weights). Prints before/after tok/s-equivalent.
 BENCH_MATMUL := $(BUILD)/bench-matmul$(EXE)
@@ -565,4 +636,4 @@ clean:
 
 -include $(OBJ:.o=.d) $(OBJ_SCALAR:.o=.d) $(BUILD)/tests/test_kernels.d $(BUILD)/tests/test_tokenizer.d $(BUILD)/tests/test_calc.d \
 	$(BUILD)/tests/test_desktop.d $(BUILD)/tests/test_gui_session.d $(BUILD)/obj/desktop.d $(GUI_OBJ:.o=.d) \
-	$(BUILD)/obj/quantize_main.d $(BUILD)/obj/bundle_main.d $(BUILD)/obj/inventory_main.d $(OBJ_INV:.o=.d) $(BUILD)/tests/test_inventory.d $(WASI_OBJ:.o=.d) $(WASI_MT_OBJ:.o=.d) $(WASI)/mt/web.d $(WASI)/tests/test_kernels.d
+	$(BUILD)/obj/quantize_main.d $(BUILD)/obj/bundle_main.d $(BUILD)/obj/inventory_main.d $(OBJ_INV:.o=.d) $(BUILD)/tests/test_inventory.d $(BUILD)/tests/test_inventory_win.d $(WASI_OBJ:.o=.d) $(WASI_MT_OBJ:.o=.d) $(WASI)/mt/web.d $(WASI)/tests/test_kernels.d

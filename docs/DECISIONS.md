@@ -521,8 +521,16 @@ e o ganho esperado é pequeno pelo mesmo motivo: a fórmula continuaria sendo do
 - **Custo:** a declaração da `calcular` soma 118 tokens ao prompt de sistema, que vai a 397. Abrir o chat leva cerca
   de 5,9 s com as ferramentas e 0,4 s com `--no-tools` (mediana de 3, alternadas).
 - **Reavaliar com um modelo que escreve fórmulas melhor.** Sem ferramenta, o Phi-4-mini já acertou "15% de 230" e o
-  desconto (iteração 6). Desde a v0.5.0, o runtime oferece as ferramentas ao Phi; o protocolo continua sendo usar um
-  conjunto novo às cegas e comparar pergunta a pergunta.
+  desconto (iteração 6). A v0.5.0 passou a oferecer as ferramentas ao Phi sem testá-las nele. Em 2026-12-20, testado à
+  mão, ele chamava uma ferramenta para toda mensagem: respondia "Olá" com `"data_atual"`, repetia a chamada em vez
+  de responder e usava `contar` para "Qual a capital do Brasil?". O Phi voltou a conversar sem ferramentas. O
+  protocolo para religá-las continua sendo usar um conjunto novo às cegas e comparar pergunta a pergunta.
+- **Prompt de sistema do Phi:** sem ferramentas, o Phi leu a regra de devolver só o comando como uma ordem para
+  toda mensagem: respondeu "Olá" com `print("Olá")` e "Tudo bem?" com `df -h`. Ele tem o próprio prompt
+  (`CHAT_PHI_SYSTEM`), que diz primeiro que ele conversa e só depois que comando é só para pedido explícito. Com ele,
+  cumprimenta, responde "Brasília" e devolve o comando do PowerShell, mas com uma explicação depois. O prompt dos
+  outros modelos não mudou, para não mexer no Qwen 0,5B já ajustado nem nos prompts processados já publicados para a
+  web.
 - **Lição de processo:** a maquinaria toda (aterramento, chamada forçada, revisão) foi construída antes de testar a
   hipótese central às cegas. No ajudante de comandos, primeiro se mede às cegas o modelo com os exemplos recuperados,
   contra o modelo sem eles. A maquinaria de segurança só é construída se esse ganho aparecer.
@@ -1070,6 +1078,209 @@ somam os mesmos doubles na mesma ordem.
   número não pode pedir uma ferramenta. Essa parte não foi medida, porque o eval roda com `--no-tools`.
 - **Fica de fora por enquanto:** a janela (GUI) e a página web, que chamam o motor direto. Diminuir as tarefas erradas
   copiadas fica para outra rodada, com conjunto novo: mexer na busca invalida esta medição.
+
+## Iteração 14: o Qwen 0,5B sem ferramentas quando o livro está ligado
+
+**Motivo:** no chat interativo, o padrão liga as ferramentas e o livro de comandos juntos, combinação que nenhum eval
+mediu (o livro foi medido com `--no-tools`, iteração 13). Com o Qwen 0,5B, "Como verificar com o PowerShell quanto
+tempo o computador esta ligado?" recebeu o exemplo certo do livro (`uptime`), mas a resposta listou as descrições das
+ferramentas do prompt de sistema ("Data de hoje, dia da semana e hora atual", "Quantos dias faltam...") como se fossem
+perguntas, cada uma com `(Get-Date)` repetido, até o limite de tokens. Com temperatura 0, a mesma saída sempre.
+
+- **Isolamento:** a mesma pergunta com `--no-tools` e o livro, e com `--chat --book --prompt` (sem ferramentas),
+  deu o comando do livro (`(Get-Date) - (Get-CimInstance Win32_OperatingSystem).LastBootUpTime`). É o mesmo efeito do
+  piloto do kit (iteração 13): com ferramentas, o 0,5B acertou 1/11; sem elas, 6/11.
+- **O que não foi feito:** reescrever o texto do livro. Uma frase de abertura diferente acertou essa pergunta, em 3
+  perguntas, mas o texto atual é o do braço D medido (58/120), que `tests/book.test.ts` confere byte a byte.
+- **A regra:** no chat interativo, um modelo com largura (`dim`) abaixo de 1024 e o livro ligado fica sem
+  ferramentas, com um aviso, a menos que `--tools LISTA` as peça; `--no-book` desliga o livro e as ferramentas voltam.
+  O corte em 1024 separa o 0,5B (896), onde a falha foi vista, do 1,5B (1536) e do Gemma 1B (1152), que ficam como
+  estavam; o Gemma 270M (640) também cai na regra, sem medição própria. A janela e a página web não usam o livro e
+  não mudam.
+- **Testes:** `tests/models.test.ts` (a pergunta acima responde com `LastBootUpTime` e sem "Data de hoje"; `--tools`
+  religa; os testes das ferramentas passam a usar `--no-book`) e `tests/more-models.test.ts` (o 1,5B mantém as
+  ferramentas com o livro).
+
+## Iteração 15: manuais de comandos do tldr-pages, desligados até o eval cego
+
+**Motivo:** o livro de comandos cobre umas dezenas de tarefas de manutenção. Perguntas sobre ferramentas como as do
+Kali (nmap, hydra, john, hashcat) ficavam sem nenhum exemplo real. O tldr-pages (CC BY 4.0) tem mais de 7 mil
+comandos em exemplos curtos, o formato que já tinha funcionado no livro: exemplos curtos ganharam no teste cego de
+120 perguntas, e documentação longa dobrou o tempo por resposta (iteração 13).
+
+- **Formato:** um arquivo de dados separado (`manuais/tldr.smman`, uns 4 MB, gerado por `make manuais`), não
+  compilado no binário: o executável cresce só pelo código de leitura e busca (`src/tldr.c`), e o arquivo pode ser
+  trocado sem recompilar. O gerador já entrega os radicais e os pesos; o C só lê e busca. Uns 6,4 MB de memória (conta
+  dos vetores); carga e busca ainda sem medição (uma sonda deu uns 70 ms e menos de 2 ms, sem repetição).
+- **Busca:** primeiro pelo nome citado, depois o livro, depois a tarefa por palavras raras com um glossário
+  português → inglês (detalhes em `docs/MANUAIS.md`). Vão no máximo 3 exemplos, para o prompt continuar curto.
+- **Limiares da busca por tarefa:** 12000 pontos vindos de 2 palavras diferentes. Escolhidos testando 23 perguntas
+  à mão; com 8000, entravam páginas sem relação. É calibração no olho, não medição.
+- **Defeitos achados nesse teste e corrigidos:**
+  - "força" virava o comando `for`;
+  - "o hash" ganhava do `john`;
+  - "ssh com o hydra" escolhia o `ssh`;
+  - as páginas-apelido (`netexec` → `nxc`) só tinham `tldr nxc`.
+- **Segurança:** os manuais só põem exemplos no prompt. A conferência de comandos e o classificador de risco
+  continuam valendo para a resposta.
+- **Por que desligados:** nada disso foi medido com modelo. Na bateria, com os manuais:
+  - o DeepSeek acertou os dois casos novos;
+  - o Dolphin acertou o nmap e errou o tar: recebeu os três exemplos de extração e mesmo assim escreveu `-czvf`;
+  - o Qwen 1,5B errou os dois: no tar deu o comando certo, mas fora do bloco de código.
+
+  A regra é a do livro: ligar por padrão só se M (ou LM) consertar mais do que quebra com p < 0,05 no conjunto cego
+  `tests/evals/manuais` e a mediana do tempo por resposta não passar do dobro.
+- **Conjunto cego e revisão adversária (2026-12-20):** o painel adversário escreveu as 120 perguntas sem ler os
+  manuais e depois revisou o código, com 14 achados. Os consertos:
+  - o carregador valida cada contagem e peso com intervalo, conta e preenche os radicais no mesmo trecho, recusa
+    bytes de controle, cercas de código e plataformas desconhecidas, e soma a pontuação sem estourar;
+  - a tradução casava os exemplos pela posição e pôs "Remove um pacote" sobre `apt install`; agora casa pela forma
+    do comando (opções iguais, valores trocados), e o exemplo sem par fica em inglês;
+  - uma saída (`--stats`, `--trace`...) não pode mais apontar para o arquivo de manuais;
+  - nomes que as descrições em português do tldr usam como palavra comum não contam como nome (regra de frequência;
+    no arquivo completo ela tira `nova`, `ex` e `dolphin`). `local` entrou à mão na lista de palavras comuns,
+    porque a regra não o pega (o inglês também escreve "local");
+  - o eval só lê a resposta final, exige todos os padrões num mesmo bloco, intercala os braços, mede o relógio,
+    guarda hashes e recusa comparações incompletas; a bateria confere a opção de extração do tar dentro do bloco;
+  - o glossário ganhou `imediatamente`, `máquina` e `computador`, que o teste de plataforma, agora estrito,
+    mostrou faltarem.
+
+- **Rodada 2 da revisão:** 6 achados fechados, 8 parciais e 5 novos. Os consertos:
+  - a forma do comando guarda as opções do Windows (`/L`) e as escolhas literais, que antes viravam valor e casavam
+    `powercfg /L` com `/A`;
+  - o gerador lê só os arquivos versionados e para quando o git falha;
+  - um pedaço de caminho (`/opt/lab`) e palavras em maiúsculas em grupo ("HTTP HEAD") não são nomes;
+  - o carregador recusa NUL no meio do texto e páginas fora de ordem, e procura o tab só dentro da linha;
+  - a bateria lê o tar como o tar lê as palavras (operação e arquivo de `-f`); o eval exige os padrões num mesmo
+    comando e trata pensamento sem fechamento como resposta vazia;
+  - o eval guarda também a config e o tokenizador, valida cada braço antes de continuar ou resumir, recusa respostas de
+    outra versão do conjunto, equilibra a ordem de cada par e decide só por M contra A e LM contra L (LM contra A
+    misturava o ganho do livro).
+
+  Cinco perguntas do conjunto (man-028, 040, 085, 092 e 117) apareceram nos achados antes do eval rodar. Os consertos
+  são regras gerais, testadas em casos próprios (`apt` e `powercfg` inventados nos testes, `shutdown` da fixture),
+  com uma exceção à mão: `local`. O resumo mostra cada comparação também sem as cinco, como análise de
+  sensibilidade; a decisão fica no conjunto inteiro, como estava escrito antes de ver os resultados.
+- **Testes:** `tests/test_tldr.c` (busca, plataforma, prefixo, arquivos ruins) e `tests/manuais.test.ts`
+  (conversor, gerador, apelidos, nota do eval, `--manuais` e `SMOLMOE_MANUAIS` no binário).
+
+## Iteração 16: o inventário no Windows
+
+**Pedido:** a mesma fotografia defensiva no Windows, só leitura, por APIs nativas, sem rede e sem elevar.
+
+O primeiro plano caiu na revisão (Codex, 15 achados) antes de virar código. O que mudou:
+
+- **Recusar só `\\servidor` não basta.** Uma junção local pode levar a um compartilhamento, e abrir já envia credenciais
+  NTLM. A checagem vem antes de cada abertura e os links são seguidos à mão (`win_open`). As pastas ficam presas com a
+  API comum (abertura sem `FILE_SHARE_DELETE`), em vez da relativa do `ntdll`, que é maior e não documentada por inteiro.
+- **DLL do serviço e do handler COM entram.** Nesta máquina, 231 de 357 serviços rodam no `svchost` e 117 de 215 tarefas
+  são handlers COM. Sem as DLLs, a maioria apontaria para o mesmo binário.
+- **Tarefa pelo XML.** O `taskschd.h` do MinGW não tem `IComHandlerAction`. O XML traz tudo e o leitor recusa DTD.
+- **Uma categoria `binario`**, um item por arquivo, para uma atualização não virar centenas de linhas.
+- **Voláteis separados** (`porta`, `servico_usuario`, `tarefa_estado`), em vez de apagar o sufixo dos serviços por
+  usuário, que fundiria duas sessões.
+- **Membro de domínio fica só com o SID.** Traduzir o nome consultaria o controlador.
+- **`--saida` recusa FAT32 e exFAT** (decisão do dono): sem permissões, a promessa da ACL seria falsa.
+- **Só os arquivos do inventário miram o Windows 8**, porque o campo `hCatAdmin`, exigido para catálogos SHA-256, some
+  no alvo do Makefile (Windows 7).
+
+**O teste que faltava veio da máquina real.** Com a suíte toda verde, o relatório trazia `...\adguardhome\not` como
+binário: uma pasta sem acesso responde "negado" para qualquer nome, e o coletor lia isso como "existe". A regra passou a
+ter três respostas (existe, não existe, não dá para saber).
+
+**A segunda revisão do Codex, já sobre o código,** trouxe outros 15 achados. Os que mudaram o programa: uma pasta que
+não pode ser presa agora é recusada (antes caía numa abertura sem proteção); a pasta do `--saida` fica presa até a
+troca; arquivo grande demais ou que muda no meio não ganha assinatura; dias da semana dos gatilhos aparecem; a expansão
+de variáveis tem teto. O teste da ACL aceitava "sem ACL nenhuma" e agora é testado contra cinco listas erradas. Um
+achado não se confirmou: a zona IPv6 (`%89`) já saía igual à do Windows.
+
+**Medido** (i7-10610U, sem elevação, uma execução): 58 s para 2.514 itens, 993 deles binários. Quase todo o tempo é ler
+os arquivos para hash e assinatura.
+
+## Iteração 17: Granite 3.1 1B A400M, uma mistura de experts pequena
+
+**Pedido:** um MoE que caiba em qualquer máquina, medido contra o Qwen2.5-1.5B pela regra já fixada. O alvo é o
+`ibm-granite/granite-3.1-1b-a400m-instruct`: 1,3 bilhão de pesos, 32 experts por camada e 8 por token, uns 400 milhões
+ativos.
+
+### O que o motor ganhou
+
+- **`router_softmax`**, chave opcional da config: softmax sobre os logits do top-k em vez de sigmoides. O Qwen3-MoE já
+  usava essa conta, presa à arquitetura dele. Sem a chave, os logits são iguais bit a bit (testado).
+- **Pré-tokenizador do GPT-2 (5) e template do Granite (6)** no `.qbp`. O modelo não tem BOS, e o token que ele usa como
+  BOS é o mesmo do fim. Como o runtime reserva o 256, ali ficou o `<|start_of_role|>`.
+- **Bytes que o vocabulário não tem.** Faltam 14: 13 nunca aparecem em UTF-8, e o F1 só inicia caracteres de planos
+  vazios. O Hugging Face descarta esses bytes, e agora o runtime também.
+- **O forward não mudou.** Os quatro multiplicadores do Granite (embedding 12, atenção 1/64, resíduo 0,22 e logits
+  ÷ 6) foram para dentro dos pesos: `embed` × 12, `q` × 1/8, `o` e `down` × 0,22, `final_norm` ÷ 72.
+
+### Ideia derrubada: pré-carregar os experts sempre
+
+O perfil mostrou um terço do tempo em "roteamento". Não era a conta: era o pedido de pré-carga dos experts ao sistema,
+feito para o Qwen3-30B, que não cabe na RAM. São centenas de chamadas por token. Desligado, a escrita ficou de 1,35 a
+2,1 vezes mais rápida em três rodadas alternadas, com os mesmos logits. Agora ele só liga quando os pesos passam da
+metade da memória da máquina; `SMOLMOE_PREFETCH=0` ou `1` decide à mão.
+
+### Validação
+
+- **Multiplicadores:** a referência independente (`scripts/ref/granitemoe-reference.ts`, pesos em float32 e somas em
+  float64) roda nas duas formas, a do transformers e a dos pesos escalados. No modelo real, a maior diferença foi de
+  2,0 × 10⁻⁶ em logits de até 29,4.
+- **Tokenizer:** 31 textos e 3 conversas iguais aos ids do `tokenizers` 1.0.0 do Hugging Face e do template oficial, e
+  400 textos aleatórios de até 1.200 pedaços, sem nenhuma diferença.
+- **Q8 contra a referência** (`scripts/ref/granitemoe-compare.ts`):
+
+| Texto | KL médio | KL mediano | Pior | Mesma escolha |
+|---|---:|---:|---:|---:|
+| Português corrido, 320 posições | 6,1 × 10⁻³ | 2,7 × 10⁻³ | 0,26 | 301/320 |
+| Chat curto, 41 posições | 1,9 × 10⁻² | 5,6 × 10⁻³ | 0,15 | 39/41 |
+
+  Fica um pouco acima do Phi-4-mini. A explicação provável, não medida, é a escolha dos experts: um arredondamento pode
+  trocar o oitavo pelo nono.
+- **Determinismo:** mesmos logits com 1 e 3 threads, lotes de 1 e 7, e nos kernels escalares.
+
+### Desempenho (i7-10610U)
+
+| Mediana de 3 rodadas alternadas (mín. a máx.) | Granite 3.1 1B A400M | Qwen2.5-1.5B |
+|---|---:|---:|
+| Leitura do texto longo, tok/s | 63,9 (61,6 a 81,2) | 24,3 (24,2 a 32,6) |
+| O mesmo texto, em segundos (376 e 301 tokens) | 6,3 (5,0 a 6,6) | 12,9 (9,6 a 12,9) |
+| Escrita no chat, tok/s | 23,0 (22,8 a 35,5) | 9,6 (7,9 a 11,5) |
+| Pico de memória, MiB | 1467 | 1689 |
+
+Rodada a rodada, o Granite escreveu 2,9 vezes mais rápido (mediana das razões). Ele divide o mesmo texto em 25% mais
+tokens, então a vantagem por palavra é menor que a por token.
+
+### Qualidade: perde, e o padrão não muda
+
+As 90 dúvidas congeladas (v1.3), mesmo binário, pela regra fixada em 2026-11-10:
+
+| | Certas | IC 95% | Windows | Debian | Container |
+|---|---:|---|---:|---:|---:|
+| Granite 3.1 1B A400M | 21/90 | 15,8% a 33,1% | 7/40 | 9/30 | 5/20 |
+| Qwen2.5-1.5B | 35/90 | 29,5% a 49,2% | 11/40 | 18/30 | 6/20 |
+
+**O Qwen2.5-1.5B ganha:** acerta 22 que o Granite erra e erra 8 que ele acerta, p = 0,0081.
+
+Um erro pesa mais que a nota: perguntado sobre o que apagar com segurança num disco C cheio (win-001), o Granite sugeriu
+`diskpart` com `delete disk`. **Ele não serve para o kit de manutenção.** Serve onde a velocidade importa mais que o
+acerto, e como prova de que o caminho de MoE do motor funciona com um modelo real que cabe na RAM.
+
+### De passagem: o prompt padrão num modelo pequeno, e um aviso que faltava
+
+O `fce983a` trocou o prompt padrão do chat por um que manda devolver "apenas o comando". No Qwen 0,5B, com o livro de
+comandos ligado, isso quebrou dois testes:
+- à pergunta do tempo ligado, ele passou a responder `Get-Date`;
+- a "Meu nome é Ana", respondeu com `hostnamectl`, porque a frase casa com a tarefa do nome da máquina.
+
+Os dois prompts foram medidos nos 120 pedidos congelados (`tests/evals/livro-2`): 53 certos com o antigo e 50 com o novo,
+3 ganhos e 6 perdas, p = 0,51. A regra escrita antes só trazia o antigo de volta se ele ganhasse. Ela não previa a
+conversa comum, que esse conjunto não mede e que os testes do Linux e do macOS mostraram quebrada. Como nos pedidos de
+comando os dois empatam, o prompt antigo voltou só para essa combinação: modelo com largura abaixo de 1024 e livro
+ligado, no terminal. Os outros modelos, a janela e a web não mudam.
+
+O mesmo CI achou uma falha de segurança: numa máquina Linux em produção, um bloco `powershell` com `Remove-Item` saía sem
+aviso, porque o classificador o lia como sh. Agora ele lê também na linguagem que o bloco declara, e vale o risco maior.
 
 ## O que sustenta o projeto (o "pó" que ficou)
 

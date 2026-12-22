@@ -1,13 +1,17 @@
 /* Library errors must come back as a status and a message. The process keeps
  * running, so a second call after a failure still works. */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "config.h"
 #include "desktop.h"
+#include "engine.h"
 #include "modelfile.h"
+#include "platform.h"
 #include "model.h"
 #include "sampler.h"
+#include "sha256.h"
 #include "threadpool.h"
 #include "tokenizer.h"
 
@@ -125,6 +129,48 @@ static void test_sampler_and_forward(void) {
     mem_release(&mem);
 }
 
+/* The model file's identity is the same with or without the pool's threads,
+ * and the same as hashing the blocks by hand (as the web page does). The
+ * by-hand side feeds SHA-256 in odd pieces, so the whole-block shortcut in
+ * sha256_update has to agree with the buffered path too. */
+static void test_checkpoint_id(void) {
+    const uint64_t n = 3 * (uint64_t)ENGINE_ID_BLOCK + 12345;
+    unsigned char *bytes = (unsigned char *)malloc((size_t)n);
+    unsigned char serial[32], parallel[32], manual[32], digest[32];
+    Memory mem;
+    Pool *pool;
+    Sha256 all, one;
+    uint64_t at, i;
+    CHECK(bytes != NULL, "no memory for the identity test");
+    if (!bytes) return;
+    sm_set(SM_OK, "%s", ""); /* the tests above leave an error on purpose */
+    for (i = 0; i < n; ++i) bytes[i] = (unsigned char)(i * 2654435761u >> 13);
+    memset(&mem, 0, sizeof(mem));
+    mem.limit = (size_t)1 << 30;
+    pool = pool_create(4, &mem);
+    CHECK(pool != NULL, "pool: %s", sm_last_error());
+    engine_checkpoint_id(bytes, n, NULL, serial);
+    if (pool) engine_checkpoint_id(bytes, n, pool, parallel);
+    sha256_init(&all);
+    for (at = 0; at < n; at += ENGINE_ID_BLOCK) {
+        uint64_t end = at + ENGINE_ID_BLOCK < n ? at + ENGINE_ID_BLOCK : n, p = at;
+        sha256_init(&one);
+        while (p < end) {
+            size_t take = (size_t)(end - p < 1000003 ? end - p : 1000003);
+            sha256_update(&one, bytes + p, take);
+            p += take;
+        }
+        sha256_final(&one, digest);
+        sha256_update(&all, digest, 32);
+    }
+    sha256_final(&all, manual);
+    CHECK(!memcmp(serial, manual, 32), "the identity differs from hashing the blocks by hand");
+    CHECK(!pool || !memcmp(serial, parallel, 32), "the pool's identity differs from the serial one");
+    if (pool) pool_destroy(pool);
+    mem_release(&mem);
+    free(bytes);
+}
+
 static void noop_text(void *ctx, const unsigned char *bytes, uint32_t n) {
     (void)ctx;
     (void)bytes;
@@ -170,11 +216,23 @@ static void test_desktop_malformed(void) {
     remove(path);
 }
 
+/* Asking the system for each expert costs more than running it when the weights are already in memory. */
+static int test_prefetch_rule(void) {
+    const uint64_t gib = (uint64_t)1 << 30;
+    return !model_wants_prefetch(3 * gib / 2, 32 * gib) && model_wants_prefetch(3 * gib / 2, 2 * gib) &&
+           model_wants_prefetch(34 * gib, 32 * gib) && model_wants_prefetch(gib, 0) && physical_memory_bytes() > gib / 4;
+}
+
 int main(void) {
     test_modelfile();
     test_config_and_tokenizer();
     test_sampler_and_forward();
     test_desktop_malformed();
+    test_checkpoint_id();
+    if (!test_prefetch_rule()) {
+        fprintf(stderr, "FAIL when to prefetch experts\n");
+        ++failures;
+    }
     if (failures) {
         fprintf(stderr, "%d failure(s)\n", failures);
         return 1;

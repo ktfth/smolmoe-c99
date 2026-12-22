@@ -73,6 +73,27 @@ backends are copied, unmodified. It is compiled only into `smolmoe-gui`; the
 runtime and the terminal chat do not use it. On Linux and macOS the window links
 the system's GLFW (zlib/libpng license), which is not bundled.
 
+## tldr-pages (command manuals)
+
+`manuais/tldr.smman`, made by `make manuais` and not committed, is generated
+from the tldr-pages project (https://github.com/tldr-pages/tldr, commit pinned
+as `TLDR_COMMIT` in the Makefile) by `scripts/manuais/gen.ts`, under the
+Creative Commons Attribution 4.0 International license
+(https://creativecommons.org/licenses/by/4.0/). The original notice:
+"Copyright © 2014—present the tldr-pages team
+(https://github.com/orgs/tldr-pages/people) and contributors
+(https://github.com/tldr-pages/tldr/graphs/contributors)."
+Changes: pages are reduced to their description and examples, placeholders are
+rewritten, Portuguese descriptions (`pages.pt_BR`) replace the English ones of
+the examples with the same command shape, and stems are added for search. The
+prompt names "tldr-pages" with every set of examples. Whoever distributes
+`manuais/tldr.smman` on its own must carry this notice with it.
+
+Derived artifacts in this repository, under the same license and notice:
+- `tests/fixtures/manuais/tldr-mini/`: 15 English pages and 9 Portuguese
+  translations, unmodified;
+- `tests/fixtures/manuais/mini.smman`: those pages transformed as above.
+
 ## Unicode data
 
 `src/unicode_class.h` (UnicodeData.txt 16.0.0) and `src/unicode_nfc.h`

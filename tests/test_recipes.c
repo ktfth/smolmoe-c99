@@ -113,10 +113,39 @@ static void test_model(void) {
     expect_model("", ps, win);
 }
 
+/* A recipe only answers a plain request to look (plan, phase 1, item 4): not a named folder or a path (the recipe
+ * measures the current folder), not a request to act on what it would show (delete, reduce, free), not a size the
+ * user already knows, not another machine. Those go to the model. */
+static void test_wrong_question(void) {
+    const ShellKind ps = SHELL_POWERSHELL;
+    const RecipeOS win = RECIPE_WINDOWS;
+    expect_model("A pasta WinSxS tem 12 GB, como reduzo?", ps, win);
+    expect_model("qual o tamanho da pasta WinSxS?", ps, win);
+    expect_model("qual o tamanho da pasta Downloads?", ps, win);
+    expect_model("qual o tamanho da pasta C:\\Windows\\Temp?", ps, win);
+    expect_model("qual o tamanho de /var/log?", SHELL_POSIX, RECIPE_LINUX);
+    expect_model("quais os maiores arquivos, posso apagar algum?", ps, win);
+    expect_model("como libero espaço no disco?", ps, win);
+    expect_model("como limpar o disco C:?", ps, win);
+    expect_model("o disco tem 2 GB livres, o que eu apago?", ps, win);
+    expect_model("quanta memória ram tem o servidor?", ps, win);
+    expect_model("verifique o disco da outra máquina", ps, win);
+    expect_model("qual o ip do servidor de arquivos?", ps, win);
+    expect_model("quais processos usam mais memória? quero matar o maior", ps, win);
+    expect_model("o disco encheu, estou limpando os arquivos, quais os maiores?", ps, win);
+    expect_model("como paro o processo que mais usa cpu?", ps, win);
+    /* the plain requests still get the recipe */
+    expect("qual o tamanho desta pasta?", ps, win, "Get-ChildItem -Recurse -File");
+    expect("Qual o tamanho desta pasta no PowerShell?", ps, win, "Get-ChildItem -Recurse -File");
+    expect("mostre os 10 maiores arquivos", ps, win, "Get-ChildItem -Recurse -File");
+    expect("Quanto espaço livre tem no disco do Windows?", ps, win, "Get-PSDrive");
+}
+
 int main(void) {
     test_disk();
     test_topics();
     test_model();
+    test_wrong_question();
     if (failures) {
         fprintf(stderr, "%d failure(s)\n", failures);
         return 1;

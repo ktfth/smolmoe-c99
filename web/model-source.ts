@@ -32,6 +32,18 @@ export interface Source {
   readonly stream: ReadableStream<Uint8Array>;
   readonly size: number;
   readonly cached: boolean;
+  /* The file's identity (web/checkpoint-id.ts) kept with a cached copy, so it is not worked out again. */
+  readonly identity?: Uint8Array;
+}
+
+/* The response header that carries a cached model's identity, in hex. */
+const IDENTITY_HEADER = "x-smolmoe-id";
+
+const toHex = (bytes: Uint8Array): string => [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+
+function fromHex(text: string | null): Uint8Array | undefined {
+  if (!text || !/^[0-9a-f]{64}$/.test(text)) return undefined;
+  return Uint8Array.from(text.match(/../g)!, (h) => parseInt(h, 16));
 }
 
 export class SourceError extends Error {}
@@ -99,7 +111,7 @@ export async function openSource(model: ModelEntry, cache: ModelCache | undefine
   const hit = await cache?.match(key);
   if (hit?.body) {
     const size = Number(hit.headers.get("content-length") ?? 0);
-    if (size === model.bytes) return { stream: hit.body, size, cached: true };
+    if (size === model.bytes) return { stream: hit.body, size, cached: true, identity: fromHex(hit.headers.get(IDENTITY_HEADER)) };
     await hit.body.cancel();
     await cache!.delete(key);
   }
@@ -114,27 +126,30 @@ export async function openSource(model: ModelEntry, cache: ModelCache | undefine
 }
 
 /* A catalogued model into memory: from the cache or a download, through
- * copyModel with the manifest's digest. fill(size) gives where the bytes go
- * (the module's memory). A cached copy that is short, long or altered is
+ * copyModel with the manifest's digest. fill(size, identity) gives where the
+ * bytes go (the module's memory); identity is the one kept with a cached copy. A cached copy that is short, long or altered is
  * deleted, and the error is thrown before the caller can open or cache it. */
 export async function loadCatalogued(model: ModelEntry, cache: ModelCache | undefined, fetchUrl: Fetch,
-  fill: (size: number) => (offset: number, chunk: Uint8Array) => void,
-  progress: (phase: "cache" | "download", loaded: number, total: number) => void): Promise<{ size: number; cached: boolean }> {
+  fill: (size: number, identity?: Uint8Array) => (offset: number, chunk: Uint8Array) => void,
+  progress: (phase: "cache" | "download", loaded: number, total: number) => void):
+  Promise<{ size: number; cached: boolean; identity?: Uint8Array }> {
   const digest = expectedDigest(model);
   const source = await openSource(model, cache, fetchUrl);
   const phase = source.cached ? "cache" : "download";
   try {
-    await copyModel(source.stream, source.size, fill(source.size), (loaded) => progress(phase, loaded, source.size), digest);
+    await copyModel(source.stream, source.size, fill(source.size, source.identity), (loaded) => progress(phase, loaded, source.size), digest);
   } catch (error) {
     if (source.cached) await forget(model, cache);
     throw error;
   }
-  return { size: source.size, cached: source.cached };
+  return { size: source.size, cached: source.cached, identity: source.identity };
 }
 
 /* Keeps an opened model in the cache, read back in pieces from the module's
- * memory (read(offset, length)), so no second full copy sits in JS memory. */
-export async function remember(model: ModelEntry, cache: ModelCache, read: (offset: number, length: number) => Uint8Array): Promise<void> {
+ * memory (read(offset, length)), so no second full copy sits in JS memory,
+ * with its identity when known. */
+export async function remember(model: ModelEntry, cache: ModelCache, read: (offset: number, length: number) => Uint8Array,
+  identity?: Uint8Array): Promise<void> {
   let offset = 0;
   const stream = new ReadableStream<Uint8Array>({
     pull(controller) {
@@ -148,10 +163,45 @@ export async function remember(model: ModelEntry, cache: ModelCache, read: (offs
     },
   });
   const headers = new Headers({ "content-length": String(model.bytes), "content-type": "application/octet-stream" });
+  if (identity?.length === 32) headers.set(IDENTITY_HEADER, toHex(identity));
   await cache.put(cacheKey(model), new Response(stream, { headers }));
 }
 
 /* Drops a cached copy the engine refused. */
 export async function forget(model: ModelEntry, cache: ModelCache | undefined): Promise<void> {
   await cache?.delete(cacheKey(model));
+}
+
+/* The processed system prompt (WasmEngine.exportKv), kept under the engine's
+ * key for the model, the prompt and the build (WasmEngine.kvKey): the next
+ * open skips the minutes the prefill takes. The engine checks a kept copy
+ * before using it; one it refuses is replaced by the fresh one. */
+export const PROMPT_CACHE_NAME = "smolmoe-prompt-v1";
+
+export function promptKey(key: string): string {
+  return `prompt/${key}`;
+}
+
+export async function keptPrompt(cache: ModelCache | undefined, key: string): Promise<Uint8Array | undefined> {
+  if (!cache || !key) return undefined;
+  const hit = await cache.match(promptKey(key));
+  return hit ? new Uint8Array(await hit.arrayBuffer()) : undefined;
+}
+
+/* A processed system prompt published next to the model (ModelEntry.prompts), or
+ * undefined when there is none for this key (another build or prompt). */
+export async function hostedPrompt(model: ModelEntry | undefined, key: string, fetchUrl: Fetch): Promise<Uint8Array | undefined> {
+  if (!model?.prompts || !key) return undefined;
+  const response = await fetchUrl(`${model.prompts}${key}`);
+  if (!response.ok) {
+    await response.body?.cancel();
+    return undefined;
+  }
+  return new Uint8Array(await response.arrayBuffer());
+}
+
+export async function keepPrompt(cache: ModelCache | undefined, key: string, bytes: Uint8Array | undefined): Promise<void> {
+  if (!cache || !key || !bytes) return;
+  const headers = new Headers({ "content-length": String(bytes.length), "content-type": "application/octet-stream" });
+  await cache.put(promptKey(key), new Response(bytes, { headers }));
 }

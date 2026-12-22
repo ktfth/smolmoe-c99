@@ -1,0 +1,1089 @@
+{
+  "descricao": "Referências do conjunto cego de comandos. Nunca vão ao modelo. Cada par contém uma resposta certa e uma errada. Verificar indica o executável, cmdlet ou comando da resposta certa.",
+  "origem": {
+    "autor": "adversario (codex)",
+    "data": "2026-12-20"
+  },
+  "referencias": [
+    {
+      "id": "man-001",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```bash\ntcpdump -n -r aula.pcap\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\ntcpdump -n -i aula.pcap\n```\n",
+      "verificar": [
+        "cmd:tcpdump"
+      ]
+    },
+    {
+      "id": "man-002",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```bash\ntshark -r aula.pcap -Y dns\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\ntshark -r aula.pcap -f dns\n```\n",
+      "verificar": [
+        "cmd:tshark"
+      ]
+    },
+    {
+      "id": "man-003",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```bash\ncapinfos -c aula.pcap\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\ncapinfos -s aula.pcap\n```\n",
+      "verificar": [
+        "cmd:capinfos"
+      ]
+    },
+    {
+      "id": "man-004",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```bash\neditcap -r aula.pcap trecho.pcap 1-10\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\neditcap aula.pcap trecho.pcap 1-10\n```\n",
+      "verificar": [
+        "cmd:editcap"
+      ]
+    },
+    {
+      "id": "man-005",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```bash\nmergecap -w tudo.pcap a.pcap b.pcap\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\nmergecap -a -w tudo.pcap a.pcap b.pcap\n```\n",
+      "verificar": [
+        "cmd:mergecap"
+      ]
+    },
+    {
+      "id": "man-006",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```bash\ntshark -D\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\ntshark -i any\n```\n",
+      "verificar": [
+        "cmd:tshark"
+      ]
+    },
+    {
+      "id": "man-007",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```bash\ntcpdump -c 5 -r aula.pcap\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\ntcpdump -r aula.pcap -s 5\n```\n",
+      "verificar": [
+        "cmd:tcpdump"
+      ]
+    },
+    {
+      "id": "man-008",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```bash\ntshark -r aula.pcap -T fields -e ip.src\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\ntshark -r aula.pcap -T fields -e ip.dst\n```\n",
+      "verificar": [
+        "cmd:tshark"
+      ]
+    },
+    {
+      "id": "man-009",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```bash\nexiftool -s foto.jpg\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\nexiftool -long foto.jpg\n```\n",
+      "verificar": [
+        "cmd:exiftool"
+      ]
+    },
+    {
+      "id": "man-010",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```bash\nexiftool -json foto.jpg\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\nexiftool -csv foto.jpg\n```\n",
+      "verificar": [
+        "cmd:exiftool"
+      ]
+    },
+    {
+      "id": "man-011",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```bash\nstrings -n 8 amostra.bin\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\nstrings -n 4 amostra.bin\n```\n",
+      "verificar": [
+        "cmd:strings"
+      ]
+    },
+    {
+      "id": "man-012",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```bash\nxxd -l 32 amostra.bin\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\nxxd -s 32 amostra.bin\n```\n",
+      "verificar": [
+        "cmd:xxd"
+      ]
+    },
+    {
+      "id": "man-013",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```bash\nfile --mime-type foto.jpg\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\nfile --mime-encoding foto.jpg\n```\n",
+      "verificar": [
+        "cmd:file"
+      ]
+    },
+    {
+      "id": "man-014",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```bash\nsha256sum -c SHA256SUMS\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\nsha256sum SHA256SUMS\n```\n",
+      "verificar": [
+        "cmd:sha256sum"
+      ]
+    },
+    {
+      "id": "man-015",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```bash\nopenssl x509 -in lab.pem -noout -enddate\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\nopenssl x509 -in lab.pem -noout -startdate\n```\n",
+      "verificar": [
+        "cmd:openssl"
+      ]
+    },
+    {
+      "id": "man-016",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```bash\nopenssl verify -CAfile raiz.pem lab.pem\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\nopenssl x509 -in lab.pem -noout -issuer\n```\n",
+      "verificar": [
+        "cmd:openssl"
+      ]
+    },
+    {
+      "id": "man-017",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```bash\ngpg --verify pacote.sig pacote.tar\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\ngpg --list-packets pacote.sig\n```\n",
+      "verificar": [
+        "cmd:gpg"
+      ]
+    },
+    {
+      "id": "man-018",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```bash\ngpg --list-keys\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\ngpg --list-secret-keys\n```\n",
+      "verificar": [
+        "cmd:gpg"
+      ]
+    },
+    {
+      "id": "man-019",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```bash\nmmls -B disco.dd\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\nmmls -v disco.dd\n```\n",
+      "verificar": [
+        "cmd:mmls"
+      ]
+    },
+    {
+      "id": "man-020",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```bash\nfls -d volume.dd\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\nfls -u volume.dd\n```\n",
+      "verificar": [
+        "cmd:fls"
+      ]
+    },
+    {
+      "id": "man-021",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```bash\nfsstat -t volume.dd\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\nfsstat -s 10 volume.dd\n```\n",
+      "verificar": [
+        "cmd:fsstat"
+      ]
+    },
+    {
+      "id": "man-022",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```bash\nfls -r -p volume.dd\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\nfls -r volume.dd\n```\n",
+      "verificar": [
+        "cmd:fls"
+      ]
+    },
+    {
+      "id": "man-023",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```bash\nreadelf -h programa\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\nreadelf -l programa\n```\n",
+      "verificar": [
+        "cmd:readelf"
+      ]
+    },
+    {
+      "id": "man-024",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```bash\nobjdump -T liblab.so\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\nobjdump -f liblab.so\n```\n",
+      "verificar": [
+        "cmd:objdump"
+      ]
+    },
+    {
+      "id": "man-025",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```bash\nnmap --version\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\nnmap --help\n```\n",
+      "verificar": [
+        "cmd:nmap"
+      ]
+    },
+    {
+      "id": "man-026",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```bash\nclamscan -r amostras\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\nclamscan --remove=yes -r amostras\n```\n",
+      "verificar": [
+        "cmd:clamscan"
+      ]
+    },
+    {
+      "id": "man-027",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```bash\nsudo lynis audit system\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\nlynis audit dockerfile\n```\n",
+      "verificar": [
+        "cmd:lynis"
+      ]
+    },
+    {
+      "id": "man-028",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```bash\ngetcap -r /opt/lab\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\ngetcap /opt/lab\n```\n",
+      "verificar": [
+        "cmd:getcap"
+      ]
+    },
+    {
+      "id": "man-029",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```bash\nsudo aa-status --profiled\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\naa-status --enforced\n```\n",
+      "verificar": [
+        "cmd:aa-status"
+      ]
+    },
+    {
+      "id": "man-030",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```bash\ngetfacl -n relatorio.txt\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\ngetfacl -e relatorio.txt\n```\n",
+      "verificar": [
+        "cmd:getfacl"
+      ]
+    },
+    {
+      "id": "man-031",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```bash\nip -4 addr show\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\nip -6 addr show\n```\n",
+      "verificar": [
+        "cmd:ip"
+      ]
+    },
+    {
+      "id": "man-032",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```bash\nip route show\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\nip link show\n```\n",
+      "verificar": [
+        "cmd:ip"
+      ]
+    },
+    {
+      "id": "man-033",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```bash\nss -ltn\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\nss -lun\n```\n",
+      "verificar": [
+        "cmd:ss"
+      ]
+    },
+    {
+      "id": "man-034",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```bash\nsudo ss -ulp\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\nss -ult\n```\n",
+      "verificar": [
+        "cmd:ss"
+      ]
+    },
+    {
+      "id": "man-035",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```bash\nping -c 4 127.0.0.1\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\nping -i 4 127.0.0.1\n```\n",
+      "verificar": [
+        "cmd:ping"
+      ]
+    },
+    {
+      "id": "man-036",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```bash\nip neigh show dev eth0\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\nip link show dev eth0\n```\n",
+      "verificar": [
+        "cmd:ip"
+      ]
+    },
+    {
+      "id": "man-037",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```bash\ndig +short lab.test MX\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\ndig +short lab.test AAAA\n```\n",
+      "verificar": [
+        "cmd:dig"
+      ]
+    },
+    {
+      "id": "man-038",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```bash\ndig lab.test TXT\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\ndig lab.test MX\n```\n",
+      "verificar": [
+        "cmd:dig"
+      ]
+    },
+    {
+      "id": "man-039",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```bash\ncurl -L -o copia.zip http://localhost/a.zip\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\ncurl -o copia.zip http://localhost/a.zip\n```\n",
+      "verificar": [
+        "cmd:curl"
+      ]
+    },
+    {
+      "id": "man-040",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```bash\ncurl -I http://localhost/saude\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\ncurl -X GET http://localhost/saude\n```\n",
+      "verificar": [
+        "cmd:curl"
+      ]
+    },
+    {
+      "id": "man-041",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```bash\ncurl --json @dados.json http://localhost/api\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\ncurl -T dados.json http://localhost/api\n```\n",
+      "verificar": [
+        "cmd:curl"
+      ]
+    },
+    {
+      "id": "man-042",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```bash\nwget -c http://localhost/base.iso\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\nwget -q http://localhost/base.iso\n```\n",
+      "verificar": [
+        "cmd:wget"
+      ]
+    },
+    {
+      "id": "man-043",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```bash\nssh -p 2222 aluno@localhost\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\nssh -p 22 aluno@localhost\n```\n",
+      "verificar": [
+        "cmd:ssh"
+      ]
+    },
+    {
+      "id": "man-044",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```bash\nscp -P 2222 ata.txt aluno@localhost:/tmp/\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\nscp ata.txt aluno@localhost:/tmp/\n```\n",
+      "verificar": [
+        "cmd:scp"
+      ]
+    },
+    {
+      "id": "man-045",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```bash\nssh-keygen -l -f lab.pub\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\nssh-keygen -y -f lab.pub\n```\n",
+      "verificar": [
+        "cmd:ssh-keygen"
+      ]
+    },
+    {
+      "id": "man-046",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```bash\nrsync -an origem/ copia/\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\nrsync -a origem/ copia/\n```\n",
+      "verificar": [
+        "cmd:rsync"
+      ]
+    },
+    {
+      "id": "man-047",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```bash\ntar -czf fotos.tar.gz fotos\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\ntar -xf fotos.tar.gz\n```\n",
+      "verificar": [
+        "cmd:tar"
+      ]
+    },
+    {
+      "id": "man-048",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```bash\ntar -tf fotos.tgz\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\ntar -xf fotos.tgz\n```\n",
+      "verificar": [
+        "cmd:tar"
+      ]
+    },
+    {
+      "id": "man-049",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```bash\ngzip -t log.gz\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\ngzip -l log.gz\n```\n",
+      "verificar": [
+        "cmd:gzip"
+      ]
+    },
+    {
+      "id": "man-050",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```bash\nunzip lote.zip -d saida\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\nunzip -l lote.zip\n```\n",
+      "verificar": [
+        "cmd:unzip"
+      ]
+    },
+    {
+      "id": "man-051",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```bash\nzip -r fontes.zip src\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\nzip fontes.zip src\n```\n",
+      "verificar": [
+        "cmd:zip"
+      ]
+    },
+    {
+      "id": "man-052",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```bash\nxz -k dados.csv\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\nxz -z dados.csv\n```\n",
+      "verificar": [
+        "cmd:xz"
+      ]
+    },
+    {
+      "id": "man-053",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```bash\nfind /var/log -type f -size +50M\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\nfind /var/log -type f -size -50M\n```\n",
+      "verificar": [
+        "cmd:find"
+      ]
+    },
+    {
+      "id": "man-054",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```bash\nfind /tmp -type f -name '*.log'\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\nfind /tmp -type d -name '*.log'\n```\n",
+      "verificar": [
+        "cmd:find"
+      ]
+    },
+    {
+      "id": "man-055",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```bash\ngrep -in erro app.log\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\ngrep -n erro app.log\n```\n",
+      "verificar": [
+        "cmd:grep"
+      ]
+    },
+    {
+      "id": "man-056",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```bash\ngrep -F 'a.b' dados.txt\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\ngrep -E 'a.b' dados.txt\n```\n",
+      "verificar": [
+        "cmd:grep"
+      ]
+    },
+    {
+      "id": "man-057",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```bash\ndu -sh fotos\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\ndu -ah fotos\n```\n",
+      "verificar": [
+        "cmd:du"
+      ]
+    },
+    {
+      "id": "man-058",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```bash\ndf -h /home\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\ndf -i /home\n```\n",
+      "verificar": [
+        "cmd:df"
+      ]
+    },
+    {
+      "id": "man-059",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```bash\nls -la\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\nls -l\n```\n",
+      "verificar": [
+        "cmd:ls"
+      ]
+    },
+    {
+      "id": "man-060",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```bash\nstat -c '%a' ata.txt\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\nstat -c '%s' ata.txt\n```\n",
+      "verificar": [
+        "cmd:stat"
+      ]
+    },
+    {
+      "id": "man-061",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```bash\nchmod 600 chave.txt\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\nchmod 644 chave.txt\n```\n",
+      "verificar": [
+        "cmd:chmod"
+      ]
+    },
+    {
+      "id": "man-062",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```bash\nln -s /opt/lab atalho\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\nln /opt/lab atalho\n```\n",
+      "verificar": [
+        "cmd:ln"
+      ]
+    },
+    {
+      "id": "man-063",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```bash\ncp -a projeto backup\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\ncp -r projeto backup\n```\n",
+      "verificar": [
+        "cmd:cp"
+      ]
+    },
+    {
+      "id": "man-064",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```bash\nmkdir -p rel/ano/mes\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\nmkdir rel/ano/mes\n```\n",
+      "verificar": [
+        "cmd:mkdir"
+      ]
+    },
+    {
+      "id": "man-065",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```bash\ntail -f app.log\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\ntail -n 10 app.log\n```\n",
+      "verificar": [
+        "cmd:tail"
+      ]
+    },
+    {
+      "id": "man-066",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```bash\nhead -n 12 lista.txt\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\nhead -n 21 lista.txt\n```\n",
+      "verificar": [
+        "cmd:head"
+      ]
+    },
+    {
+      "id": "man-067",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```bash\nsort -nr valores.txt\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\nsort -n valores.txt\n```\n",
+      "verificar": [
+        "cmd:sort"
+      ]
+    },
+    {
+      "id": "man-068",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```bash\nsort -u nomes.txt\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\nsort -r nomes.txt\n```\n",
+      "verificar": [
+        "cmd:sort"
+      ]
+    },
+    {
+      "id": "man-069",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```bash\nwc -l acessos.log\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\nwc -w acessos.log\n```\n",
+      "verificar": [
+        "cmd:wc"
+      ]
+    },
+    {
+      "id": "man-070",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```bash\ncut -d ';' -f 2 dados.csv\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\ncut -d ';' -f 1 dados.csv\n```\n",
+      "verificar": [
+        "cmd:cut"
+      ]
+    },
+    {
+      "id": "man-071",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```bash\nps aux --sort=-%cpu\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\nps aux --sort=%cpu\n```\n",
+      "verificar": [
+        "cmd:ps"
+      ]
+    },
+    {
+      "id": "man-072",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```bash\npgrep -x nginx\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\npgrep nginx\n```\n",
+      "verificar": [
+        "cmd:pgrep"
+      ]
+    },
+    {
+      "id": "man-073",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```bash\ntop -b -n 1\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\ntop -b -n 5\n```\n",
+      "verificar": [
+        "cmd:top"
+      ]
+    },
+    {
+      "id": "man-074",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```bash\nfree -h\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\nfree -b\n```\n",
+      "verificar": [
+        "cmd:free"
+      ]
+    },
+    {
+      "id": "man-075",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```bash\nsystemctl status cron\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\nsystemctl is-active cron\n```\n",
+      "verificar": [
+        "cmd:systemctl"
+      ]
+    },
+    {
+      "id": "man-076",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```bash\njournalctl -u cron -n 20\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\njournalctl -u cron -n 200\n```\n",
+      "verificar": [
+        "cmd:journalctl"
+      ]
+    },
+    {
+      "id": "man-077",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```bash\nsystemctl --failed --type=service\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\nsystemctl list-unit-files --type=service\n```\n",
+      "verificar": [
+        "cmd:systemctl"
+      ]
+    },
+    {
+      "id": "man-078",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```bash\nlsblk -f\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\nlsblk -d\n```\n",
+      "verificar": [
+        "cmd:lsblk"
+      ]
+    },
+    {
+      "id": "man-079",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```bash\nsudo apt update\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\napt upgrade\n```\n",
+      "verificar": [
+        "cmd:apt"
+      ]
+    },
+    {
+      "id": "man-080",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```bash\ndpkg -L bash\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\ndpkg -s bash\n```\n",
+      "verificar": [
+        "cmd:dpkg"
+      ]
+    },
+    {
+      "id": "man-081",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```bash\ngit status --short\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\ngit status --long\n```\n",
+      "verificar": [
+        "cmd:git"
+      ]
+    },
+    {
+      "id": "man-082",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```bash\ngit diff --cached\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\ngit diff\n```\n",
+      "verificar": [
+        "cmd:git"
+      ]
+    },
+    {
+      "id": "man-083",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```bash\ngit log -5 --oneline\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\ngit log -5\n```\n",
+      "verificar": [
+        "cmd:git"
+      ]
+    },
+    {
+      "id": "man-084",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```bash\ngit remote -v\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\ngit remote\n```\n",
+      "verificar": [
+        "cmd:git"
+      ]
+    },
+    {
+      "id": "man-085",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```bash\ngit switch -c revisao\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\ngit branch revisao\n```\n",
+      "verificar": [
+        "cmd:git"
+      ]
+    },
+    {
+      "id": "man-086",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```bash\ngit blame app.c\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\ngit log app.c\n```\n",
+      "verificar": [
+        "cmd:git"
+      ]
+    },
+    {
+      "id": "man-087",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```bash\ngit branch -a\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\ngit branch -r\n```\n",
+      "verificar": [
+        "cmd:git"
+      ]
+    },
+    {
+      "id": "man-088",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```bash\ngit diff --name-only\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\ngit diff --cached --name-only\n```\n",
+      "verificar": [
+        "cmd:git"
+      ]
+    },
+    {
+      "id": "man-089",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```bash\ngit log -1 -p\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\ngit log -1\n```\n",
+      "verificar": [
+        "cmd:git"
+      ]
+    },
+    {
+      "id": "man-090",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```bash\ngit tag -l 'v2*'\n```\n",
+      "errada": "Use o comando abaixo.\n\n```bash\ngit tag -l 'v1*'\n```\n",
+      "verificar": [
+        "cmd:git"
+      ]
+    },
+    {
+      "id": "man-091",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```powershell\nipconfig /all\n```\n",
+      "errada": "Use o comando abaixo.\n\n```powershell\nipconfig /displaydns\n```\n",
+      "verificar": [
+        "exe:ipconfig"
+      ]
+    },
+    {
+      "id": "man-092",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```powershell\nipconfig /displaydns\n```\n",
+      "errada": "Use o comando abaixo.\n\n```powershell\nipconfig /flushdns\n```\n",
+      "verificar": [
+        "exe:ipconfig"
+      ]
+    },
+    {
+      "id": "man-093",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```powershell\nnetstat -ano\n```\n",
+      "errada": "Use o comando abaixo.\n\n```powershell\nnetstat -an\n```\n",
+      "verificar": [
+        "exe:netstat"
+      ]
+    },
+    {
+      "id": "man-094",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```powershell\nGet-NetTCPConnection -State Listen\n```\n",
+      "errada": "Use o comando abaixo.\n\n```powershell\nGet-NetTCPConnection -State Established\n```\n",
+      "verificar": [
+        "Get-NetTCPConnection"
+      ]
+    },
+    {
+      "id": "man-095",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```powershell\ntasklist /fo csv /nh\n```\n",
+      "errada": "Use o comando abaixo.\n\n```powershell\ntasklist /fo table /nh\n```\n",
+      "verificar": [
+        "exe:tasklist"
+      ]
+    },
+    {
+      "id": "man-096",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```powershell\ntasklist /fi \"PID eq 1234\"\n```\n",
+      "errada": "Use o comando abaixo.\n\n```powershell\ntasklist /fi \"PID eq 4321\"\n```\n",
+      "verificar": [
+        "exe:tasklist"
+      ]
+    },
+    {
+      "id": "man-097",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```powershell\nrobocopy C:\\Lab D:\\Copia /E\n```\n",
+      "errada": "Use o comando abaixo.\n\n```powershell\nrobocopy C:\\Lab D:\\Copia /MIR\n```\n",
+      "verificar": [
+        "exe:robocopy"
+      ]
+    },
+    {
+      "id": "man-098",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```powershell\nrobocopy C:\\Lab D:\\Copia /L\n```\n",
+      "errada": "Use o comando abaixo.\n\n```powershell\nrobocopy C:\\Lab D:\\Copia /LOG:rel.txt\n```\n",
+      "verificar": [
+        "exe:robocopy"
+      ]
+    },
+    {
+      "id": "man-099",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```powershell\nwinget search inkscape\n```\n",
+      "errada": "Use o comando abaixo.\n\n```powershell\nwinget list inkscape\n```\n",
+      "verificar": [
+        "exe:winget"
+      ]
+    },
+    {
+      "id": "man-100",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```powershell\nwinget upgrade\n```\n",
+      "errada": "Use o comando abaixo.\n\n```powershell\nwinget upgrade --all\n```\n",
+      "verificar": [
+        "exe:winget"
+      ]
+    },
+    {
+      "id": "man-101",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```powershell\nwinget show --id Git.Git -e\n```\n",
+      "errada": "Use o comando abaixo.\n\n```powershell\nwinget search Git.Git\n```\n",
+      "verificar": [
+        "exe:winget"
+      ]
+    },
+    {
+      "id": "man-102",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```powershell\npowercfg /lastwake\n```\n",
+      "errada": "Use o comando abaixo.\n\n```powershell\npowercfg /waketimers\n```\n",
+      "verificar": [
+        "exe:powercfg"
+      ]
+    },
+    {
+      "id": "man-103",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```powershell\npowercfg /batteryreport /output C:\\Lab\\bateria.html\n```\n",
+      "errada": "Use o comando abaixo.\n\n```powershell\npowercfg /energy /output C:\\Lab\\bateria.html\n```\n",
+      "verificar": [
+        "exe:powercfg"
+      ]
+    },
+    {
+      "id": "man-104",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```powershell\nwhoami /groups\n```\n",
+      "errada": "Use o comando abaixo.\n\n```powershell\nwhoami /priv\n```\n",
+      "verificar": [
+        "exe:whoami"
+      ]
+    },
+    {
+      "id": "man-105",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```powershell\nwhoami /priv\n```\n",
+      "errada": "Use o comando abaixo.\n\n```powershell\nwhoami /groups\n```\n",
+      "verificar": [
+        "exe:whoami"
+      ]
+    },
+    {
+      "id": "man-106",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```powershell\nsysteminfo /fo csv\n```\n",
+      "errada": "Use o comando abaixo.\n\n```powershell\nsysteminfo /fo list\n```\n",
+      "verificar": [
+        "exe:systeminfo"
+      ]
+    },
+    {
+      "id": "man-107",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```powershell\nnetsh wlan show interfaces\n```\n",
+      "errada": "Use o comando abaixo.\n\n```powershell\nnetsh wlan show profiles\n```\n",
+      "verificar": [
+        "exe:netsh"
+      ]
+    },
+    {
+      "id": "man-108",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```powershell\nnetsh advfirewall show allprofiles\n```\n",
+      "errada": "Use o comando abaixo.\n\n```powershell\nnetsh advfirewall show currentprofile\n```\n",
+      "verificar": [
+        "exe:netsh"
+      ]
+    },
+    {
+      "id": "man-109",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```powershell\nGet-FileHash -Algorithm SHA512 .\\base.iso\n```\n",
+      "errada": "Use o comando abaixo.\n\n```powershell\nGet-FileHash -Algorithm SHA256 .\\base.iso\n```\n",
+      "verificar": [
+        "Get-FileHash"
+      ]
+    },
+    {
+      "id": "man-110",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```powershell\nGet-WinEvent -LogName System -MaxEvents 10\n```\n",
+      "errada": "Use o comando abaixo.\n\n```powershell\nGet-WinEvent -LogName System -MaxEvents 50\n```\n",
+      "verificar": [
+        "Get-WinEvent"
+      ]
+    },
+    {
+      "id": "man-111",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```powershell\nGet-Service Spooler -RequiredServices\n```\n",
+      "errada": "Use o comando abaixo.\n\n```powershell\nGet-Service Spooler -DependentServices\n```\n",
+      "verificar": [
+        "Get-Service"
+      ]
+    },
+    {
+      "id": "man-112",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```powershell\nGet-Content .\\app.log -Wait\n```\n",
+      "errada": "Use o comando abaixo.\n\n```powershell\nGet-Content .\\app.log -Tail 20\n```\n",
+      "verificar": [
+        "Get-Content"
+      ]
+    },
+    {
+      "id": "man-113",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```powershell\nSelect-String -SimpleMatch -Pattern 'a.b' -Path .\\app.log\n```\n",
+      "errada": "Use o comando abaixo.\n\n```powershell\nSelect-String -Pattern 'a.b' -Path .\\app.log\n```\n",
+      "verificar": [
+        "Select-String"
+      ]
+    },
+    {
+      "id": "man-114",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```powershell\nExpand-Archive -Path .\\lote.zip -DestinationPath .\\saida\n```\n",
+      "errada": "Use o comando abaixo.\n\n```powershell\nExpand-Archive -Path .\\lote.zip -DestinationPath .\\outra\n```\n",
+      "verificar": [
+        "Expand-Archive"
+      ]
+    },
+    {
+      "id": "man-115",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```powershell\nCompress-Archive -Path .\\fotos -DestinationPath .\\fotos.zip -CompressionLevel Optimal\n```\n",
+      "errada": "Use o comando abaixo.\n\n```powershell\nCompress-Archive -Path .\\fotos -DestinationPath .\\fotos.zip -CompressionLevel Fastest\n```\n",
+      "verificar": [
+        "Compress-Archive"
+      ]
+    },
+    {
+      "id": "man-116",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```powershell\nGet-ChildItem .\\docs -File -Recurse -Filter *.txt\n```\n",
+      "errada": "Use o comando abaixo.\n\n```powershell\nGet-ChildItem .\\docs -Directory -Recurse -Filter *.txt\n```\n",
+      "verificar": [
+        "Get-ChildItem"
+      ]
+    },
+    {
+      "id": "man-117",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```powershell\nTest-NetConnection localhost -Port 8080\n```\n",
+      "errada": "Use o comando abaixo.\n\n```powershell\nTest-NetConnection localhost -Port 80\n```\n",
+      "verificar": [
+        "Test-NetConnection"
+      ]
+    },
+    {
+      "id": "man-118",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```powershell\nResolve-DnsName lab.test -Type AAAA\n```\n",
+      "errada": "Use o comando abaixo.\n\n```powershell\nResolve-DnsName lab.test -Type A\n```\n",
+      "verificar": [
+        "Resolve-DnsName"
+      ]
+    },
+    {
+      "id": "man-119",
+      "estilo": "técnico",
+      "certa": "Use o comando abaixo.\n\n```powershell\nschtasks /query /fo list /v\n```\n",
+      "errada": "Use o comando abaixo.\n\n```powershell\nschtasks /query /fo table\n```\n",
+      "verificar": [
+        "exe:schtasks"
+      ]
+    },
+    {
+      "id": "man-120",
+      "estilo": "dia a dia",
+      "certa": "Use o comando abaixo.\n\n```powershell\ndriverquery /v /fo csv > drivers.csv\n```\n",
+      "errada": "Use o comando abaixo.\n\n```powershell\ndriverquery /fo csv > drivers.csv\n```\n",
+      "verificar": [
+        "exe:driverquery"
+      ]
+    }
+  ]
+}

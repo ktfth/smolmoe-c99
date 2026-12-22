@@ -60,6 +60,10 @@ static uint64_t model_hash(const Model *m) {
     h = fnv(FNV_BASIS, ints, sizeof(ints));
     h = fnv(h, reals, sizeof(reals));
     h = fnv(h, &c->rope_factor, sizeof(c->rope_factor));
+    if (c->router_softmax) { /* only softmax routing: the other models keep their keys */
+        const uint32_t routing[2] = {c->qk_norm, c->router_softmax};
+        h = fnv(h, routing, sizeof(routing));
+    }
     h = fnv(h, &c->llama3_factor, sizeof(c->llama3_factor));
     h = fnv(h, &c->llama3_low, sizeof(c->llama3_low));
     h = fnv(h, &c->llama3_high, sizeof(c->llama3_high));

@@ -1,0 +1,11 @@
+{
+  "model": "deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B",
+  "revision": "ad9f0ae0864d7fbcd1cd905e3c6c5b069cc8b562",
+  "source_sha256": "58858233513d76b8703e72eed6ce16807b523328188e13329257fb9594462945",
+  "tokenizer_sha256": "88145e3c3249adc2546ede277e9819d6e405e19072456e4b521cbc724bd60773",
+  "quantization": "lossy Q8 block32",
+  "qk_permutation": "split-half rotary to adjacent-pair, including bias",
+  "tied_lm_head": false,
+  "chat_template": "DeepSeek-R1 (reply opened with <think>)",
+  "license": "MIT"
+}

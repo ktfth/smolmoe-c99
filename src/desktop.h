@@ -38,6 +38,8 @@ typedef struct DesktopOptions {
     uint32_t threads;  /* 0: the physical cores */
     EngineSink sink;   /* the replies; text, reply_end and notice are required */
     void (*stage)(void *ctx, DesktopStage stage); /* called with sink.ctx; may be NULL */
+    int no_tools;      /* 1: no date and calculation tools (with the manuals on, a small model calls the
+                          command of an example as if it were a tool) */
 } DesktopOptions;
 
 typedef struct DesktopInfo {

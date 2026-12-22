@@ -2,6 +2,7 @@
 #include "textfold.h"
 
 #include <stddef.h>
+#include <string.h>
 
 /* Where a command runs: the shell and, for the commands that differ, the system.
  * PowerShell 7 on Linux or macOS has no CIM; Git Bash and MSYS2 are POSIX shells
@@ -27,6 +28,7 @@ typedef struct Entry {
 #define PS_MEMORY                                                                                                 \
     "Get-CimInstance Win32_OperatingSystem | Select-Object "                                                      \
     "@{n='Total(GB)';e={[math]::Round($_.TotalVisibleMemorySize / 1MB, 1)}}, "                                    \
+    "@{n='Usada(GB)';e={[math]::Round(($_.TotalVisibleMemorySize - $_.FreePhysicalMemory) / 1MB, 1)}}, "          \
     "@{n='Livre(GB)';e={[math]::Round($_.FreePhysicalMemory / 1MB, 1)}}"
 #define PS_PROCESSES(key)                                                                                         \
     "Get-Process | Sort-Object " key " -Descending | Select-Object -First 10 Name, Id, "                         \
@@ -102,6 +104,89 @@ static const char *const CONCEPT[] = {"o que e", "o que sao", "diferenca", "expl
                                       "significa", "por que", "porque", "funciona", "serve", "comprar", "melhor",
                                       "recomenda", NULL};
 
+/* Asking to act on what the recipe would show, or for advice about it: the model answers. */
+static const char *const ACTION[] = {
+    "apagar", "apago", "apague", "apaga", "deletar", "deleto", "excluir", "excluo", "exclua", "remover", "removo",
+    "remova", "limpar", "limpo", "limpe", "limpa", "liberar", "libero", "libere", "reduzir", "reduzo", "reduza",
+    "diminuir", "diminuo", "diminua", "mover", "movo", "mova", "posso", "devo", "consertar", "conserto", "resolver",
+    "resolvo", "corrigir", "corrijo", "otimizar", "otimizo", "compactar", "compacto", "desinstalar", "encolher",
+    "aumentar", "aumento", "apagando", "limpando", "liberando", "removendo", "excluindo", "instalar", "instalo",
+    "instale", "desativar", "desativo", "desative", "desligar", "desligo", "reiniciar", "reinicio", "reinicie",
+    "parar", "paro", "pare", "matar", "mato", "mate", "encerrar", "encerro", "zerar", "zero", "formatar", "formato",
+    "formate", "esvaziar", "esvazio", "esvazie", NULL};
+/* Another machine: the recipe looks at this one. */
+static const char *const ELSEWHERE[] = {"servidor", "servidores", "remoto", "remota", "remotamente", "ssh", "vm",
+                                        "outra maquina", "outro computador", "outro pc", "outra vm", NULL};
+/* Names that do not pick a target (the shell or the system the user is on). */
+static const char *const PLAIN_NAMES[] = {"powershell", "windows", "linux", "macos", "mac", "bash", "zsh", "cmd",
+                                          "ubuntu", "debian", "fedora", NULL};
+static const char *const UNITS[] = {"b", "kb", "mb", "gb", "tb", "kib", "mib", "gib", "tib", "k", "m", "g", "t",
+                                    "giga", "gigas", "mega", "megas", "bytes", NULL};
+
+static int is_upper(char c) { return c >= 'A' && c <= 'Z'; }
+static int is_lower(char c) { return c >= 'a' && c <= 'z'; }
+/* A letter of a word; a byte of a UTF-8 letter (ç, Ç) counts as neither case. */
+static int in_word(char c) { return is_upper(c) || is_lower(c) || (unsigned char)c >= 0x80; }
+
+static int in_list(const char *word, const char *const *list) {
+    for (; *list; ++list)
+        if (!strcmp(word, *list)) return 1;
+    return 0;
+}
+
+/* A path (C:\Windows, /var/log, ~/x) or a name that picks something other than "here": a capitalized word after
+ * the first (Downloads, WinSxS, Chrome), apart from the shell or the system. All-caps words are not names
+ * (QUANTO ESPAÇO TEM NO HD?). */
+static int names_a_target(const char *message) {
+    const char *p = message;
+    int first = 1;
+    if (strchr(message, '\\') || strstr(message, "~/")) return 1;
+    for (; *p; ++p)
+        if (*p == '/' && (p == message || p[-1] == ' ') && (is_lower(p[1]) || is_upper(p[1]))) return 1;
+    for (p = message; *p;) {
+        const char *start;
+        int upper = 0, lower = 0, cap_first;
+        while (*p && !in_word(*p)) ++p;
+        if (!*p) break;
+        start = p;
+        cap_first = is_upper(*p);
+        while (*p && in_word(*p)) {
+            upper |= is_upper(*p) && p > start;
+            lower |= is_lower(*p);
+            ++p;
+        }
+        if (lower && (upper || (cap_first && !first))) {
+            char word[64], folded[64];
+            size_t n = (size_t)(p - start);
+            if (n >= sizeof(word)) return 1;
+            memcpy(word, start, n);
+            word[n] = 0;
+            if (!text_fold(word, folded, sizeof(folded)) || !in_list(folded, PLAIN_NAMES)) return 1;
+        }
+        first = 0;
+    }
+    return 0;
+}
+
+/* A size the user already has ("tem 12 GB"): the question is about what to do with it. */
+static int states_a_size(const char *folded) {
+    const char *p;
+    for (p = folded; *p; ++p) {
+        char unit[8];
+        size_t n = 0;
+        const char *q;
+        if (!(*p >= '0' && *p <= '9') || (p > folded && ((p[-1] >= '0' && p[-1] <= '9') || p[-1] == ',' || p[-1] == '.')))
+            continue;
+        for (q = p; (*q >= '0' && *q <= '9') || *q == ',' || *q == '.'; ++q) {
+        }
+        while (*q == ' ') ++q;
+        while (text_is_letter(*q) && n + 1 < sizeof(unit)) unit[n++] = *q++;
+        unit[n] = 0;
+        if (n && !text_is_letter(*q) && in_list(unit, UNITS)) return 1;
+    }
+    return 0;
+}
+
 static int has_any(const char *folded, const char *const *words) {
     for (; *words; ++words)
         if (text_find_word(folded, folded, *words)) return 1;
@@ -139,6 +224,9 @@ int recipe_find(const char *message, ShellKind shell, RecipeOS os, Recipe *out) 
     int t = target(shell, os);
     if (!text_fold(message, folded, sizeof(folded))) return 0; /* a long text is not a quick request */
     if (!has_any(folded, REQUEST) || has_any(folded, CONCEPT)) return 0;
+    /* Only a plain request to look at this machine, here (plan, phase 1, item 4). */
+    if (has_any(folded, ACTION) || has_any(folded, ELSEWHERE) || states_a_size(folded) || names_a_target(message))
+        return 0;
     for (i = 0; i < sizeof(ENTRIES) / sizeof(ENTRIES[0]); ++i) {
         const Entry *e = &ENTRIES[i];
         if (!has_any(folded, e->need[0]) || (e->need[1] && !has_any(folded, e->need[1]))) continue;
@@ -149,3 +237,9 @@ int recipe_find(const char *message, ShellKind shell, RecipeOS os, Recipe *out) 
     }
     return 0;
 }
+
+const char *recipe_command_at(size_t i, ShellKind shell, RecipeOS os) {
+    return i < sizeof(ENTRIES) / sizeof(ENTRIES[0]) ? ENTRIES[i].command[target(shell, os)] : NULL;
+}
+
+size_t recipe_count(void) { return sizeof(ENTRIES) / sizeof(ENTRIES[0]); }

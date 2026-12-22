@@ -89,3 +89,28 @@ describe("compare", () => {
     expect(() => compare(report({}), report({}), -1)).toThrow(/threshold/);
   });
 });
+
+describe("the parts of the time the owner feels", () => {
+  test("summarize takes the median of each part the runs report", () => {
+    const s = summarize([
+      run({ open_seconds: 0.1, verify_seconds: 1, key_seconds: 0.5, first_visible_seconds: 2 }),
+      run({ open_seconds: 0.3, verify_seconds: 3, key_seconds: 0.7, first_visible_seconds: 4 }),
+      run({ open_seconds: 0.2, verify_seconds: 2, key_seconds: 0.6, first_visible_seconds: 3 }),
+    ]);
+    expect(s.parts).toEqual({ open: 0.2, verify: 2, key: 0.6, first_visible: 3 });
+  });
+
+  test("runs without the parts (an older build) report none", () => {
+    expect(summarize([run(), run()]).parts).toEqual({});
+  });
+
+  test("a slower first visible byte or open is worse; a part the base lacks is skipped", () => {
+    const base = report({ parts: { first_visible: 2, verify: 1 } });
+    const now = report({ parts: { first_visible: 3, verify: 1, key: 0.4 } });
+    const by = Object.fromEntries(compare(base, now, 5).map((d) => [d.metric, d]));
+    expect(by.first_visible.verdict).toBe("pior");
+    expect(by.first_visible.percent).toBeCloseTo(-50);
+    expect(by.verify.verdict).toBe("igual");
+    expect(by.key).toBeUndefined();
+  });
+});

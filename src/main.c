@@ -13,6 +13,7 @@
 #include "config.h"
 #include "kernels.h"
 #include "manual.h"
+#include "tldr.h"
 #include "model.h"
 #include "modelfile.h"
 #include "output.h"
@@ -40,6 +41,7 @@ typedef struct Options {
     const char *shell; /* --shell */
     const char *tools; /* --tools: the names on offer, or NULL for all */
     const char *check_commands; /* --check-commands: check a reply file and exit */
+    const char *manuais; /* --manuais: the command manuals file (tldr.h), or NULL: SMOLMOE_MANUAIS, else none */
     uint32_t tokens, context, memory_mib, seed, threads, batch, top_k;
     float temperature, top_p;
     int scalar, fast, chat, hash_logits, tokenize_only, perplexity, interactive, tokens_given, no_tools, fixed_clock,
@@ -55,6 +57,8 @@ typedef struct Options {
 
 typedef struct Stats {
     double start, loaded, prefill_end, ended, first;
+    double verify_start, verified, inited; /* the open, the payload check and the model's setup end here */
+    double key, system, replay, first_visible; /* chat: ChatStats' parts of the time */
     uint32_t prompt_tokens, generated, processed, tool_calls;
     const char *prefix_cache; /* chat: PrefixCacheState name, or NULL */
     uint64_t logits_hash;
@@ -74,7 +78,7 @@ typedef struct Source {
 
 static void usage(FILE *out) {
     fputs("smolmoe " SMOLMOE_VERSION " - CPU inference for SMOEQ8 checkpoints\n\n"
-          "usage: smolmoe [--model] <FILE|DIR|qwen|qwen-q5|qwen-1.5b|gemma|phi|dolphin|stories> [--prompt TEXT] [options]\n"
+          "usage: smolmoe [--model] <FILE|DIR|qwen|qwen-q5|qwen-1.5b|gemma|phi|dolphin|deepseek|granite|stories> [--prompt TEXT] [options]\n"
           "       qwen-pt.exe [--prompt TEXT] [options]     (self-contained bundle: no files needed)\n"
           "  Without a prompt, a chat model starts an interactive conversation.\n"
           "  --config/--tokenizer default to config.ini and tokenizer.qbp/.spb beside the model,\n"
@@ -97,13 +101,15 @@ static void usage(FILE *out) {
           "  --command-check      also look them up when input is piped (off there by default)\n"
           "  --no-book            no command book examples before maintenance questions (PowerShell or bash)\n"
           "  --book               also put them before a --chat prompt (off there by default)\n"
+          "  --manuais FILE       command manuals (make manuais): a command named in a message brings its examples\n"
+          "                       (default: SMOLMOE_MANUAIS, else none)\n"
           "generation\n"
           "  --tokens N           max new tokens (default 64; 512 per reply in chat)\n"
           "  --temperature X      0 = greedy (default), positive = sample\n"
           "  --top-k N            sample among the N most likely tokens (default 40, 0 = all)\n"
           "  --top-p X            nucleus sampling mass in (0,1] (default 0.95)\n"
-          "  --seed N             nonzero sampling seed (default 1)\n"
-          "resources\n"
+          "  --seed N             nonzero sampling seed (default 1)\n", out);
+    fputs("resources\n"
           "  --context N          KV cache positions (default min(config, 2048))\n"
           "  --threads N          worker threads (default: physical cores)\n"
           "  --batch N            prompt tokens per forward pass (default 32)\n"
@@ -137,6 +143,7 @@ static void parse_value(Options *o, const char *opt, const char *value) {
     else if (!strcmp(opt, "--tokenizer")) o->tokenizer = value;
     else if (!strcmp(opt, "--prompt")) o->prompt = value;
     else if (!strcmp(opt, "--prompt-file")) o->prompt_file = value;
+    else if (!strcmp(opt, "--manuais")) o->manuais = value;
     else if (!strcmp(opt, "--system")) o->system = value;
     else if (!strcmp(opt, "--stats")) o->stats = value;
     else if (!strcmp(opt, "--trace")) o->trace = value;
@@ -183,7 +190,7 @@ static void parse_value(Options *o, const char *opt, const char *value) {
 static void parse_args(int argc, char **argv, Options *o) {
     int a;
     memset(o, 0, sizeof(*o));
-    o->system = CHAT_DEFAULT_SYSTEM;
+    o->system = NULL; /* engine_default_system() once the tokenizer is loaded */
     o->tokens = DEFAULT_TOKENS;
     o->memory_mib = 512;
     o->seed = 1;
@@ -235,13 +242,14 @@ static void parse_args(int argc, char **argv, Options *o) {
 }
 
 static void check_output_paths(const Options *o) {
-    const char *inputs[4], *outputs[4];
+    const char *inputs[5], *outputs[4];
     size_t i, j;
     inputs[0] = o->model; inputs[1] = o->config; inputs[2] = o->tokenizer; inputs[3] = o->prompt_file;
+    inputs[4] = o->manuais;
     outputs[0] = o->stats; outputs[1] = o->trace; outputs[2] = o->token_ids; outputs[3] = o->prefix_cache;
     for (i = 0; i < 4; ++i) {
         if (!outputs[i]) continue;
-        for (j = 0; j < 4; ++j)
+        for (j = 0; j < 5; ++j)
             if (same_file(outputs[i], inputs[j])) die("output path aliases an input: %s", outputs[i]);
         for (j = 0; j < i; ++j)
             if (same_file(outputs[i], outputs[j])) die("output paths alias each other: %s", outputs[i]);
@@ -279,23 +287,41 @@ static BookShell book_shell(const Options *o, const Shell *chosen) {
     return recipe_host_os() == RECIPE_MACOS ? BOOK_MACOS : BOOK_LINUX;
 }
 
-/* --chat --book: the prompt (n bytes of buf, which holds cap + 1) after the
- * command book's examples when it matches a task, as the chat does. */
-static uint32_t book_before_prompt(const Options *o, unsigned char *buf, uint32_t n, uint32_t cap) {
-    char prefix[BOOK_PREFIX_MAX];
-    int found[BOOK_FOUND_MAX], count, i;
-    BookShell shell = book_shell(o, NULL);
+/* --chat: the prompt (n bytes of buf, which holds cap + 1) after the examples of a manual (--manuais) or, with
+ * --book, of the command book, as the chat does (context_prefix). */
+static uint32_t book_before_prompt(const Options *o, const Tldr *m, unsigned char *buf, uint32_t n, uint32_t cap) {
+    char prefix[CONTEXT_PREFIX_MAX], note[160];
     size_t len;
     buf[n] = 0;
-    if ((count = book_find((const char *)buf, shell, found)) == 0) return n;
-    if ((len = book_prefix(found, count, shell, prefix, sizeof(prefix))) == 0 || len > cap - n)
-        die("prompt too long for the command book: at most %u bytes for this --context", cap);
+    len = context_prefix(m, o->book > 0, book_shell(o, NULL), (const char *)buf, prefix, sizeof(prefix), note,
+                         sizeof(note));
+    if (!len) return n;
+    if (len > cap - n) die("prompt too long for the examples before it: at most %u bytes for this --context", cap);
     memmove(buf + len, buf, n);
     memcpy(buf, prefix, len);
-    fputs("(livro de comandos:", stderr);
-    for (i = 0; i < count; ++i) fprintf(stderr, "%s %s", i ? "," : "", book_task_id(found[i]));
-    fputs(")\n", stderr);
+    fprintf(stderr, "%s\n", note);
     return n + (uint32_t)len;
+}
+
+/* --manuais, else SMOLMOE_MANUAIS: set before check_output_paths, so no output can overwrite the file read. */
+static void resolve_manuals(Options *o) {
+    static char path[1024];
+    int got;
+    if (o->manuais) return;
+    got = env_utf8("SMOLMOE_MANUAIS", path, sizeof(path));
+    if (got == 2) die("SMOLMOE_MANUAIS is longer than %u bytes", (unsigned)sizeof(path) - 1);
+    if (got == 1 && path[0]) o->manuais = path;
+}
+
+/* The manuals of o->manuais, in their own budget (they are not the model's). NULL: none. */
+static const Tldr *load_manuals(const Options *o) {
+    static Memory tldr_mem;
+    Tldr *m;
+    if (!o->manuais) return NULL;
+    tldr_mem.limit = (size_t)256 << 20;
+    m = tldr_load(o->manuais, &tldr_mem);
+    if (!m) die("%s", sm_last_error());
+    return m;
 }
 
 static FILE *open_output(const char *path) {
@@ -367,12 +393,13 @@ static void print_stats(FILE *f, const char *backend, const Options *o, const Mo
             "\"prompt_tokens\":%u,\"generated_tokens\":%u,\"processed_tokens\":%u,"
             "\"load_seconds\":%.6f,\"prefill_seconds\":%.6f,\"decode_seconds\":%.6f,\"ttft_seconds\":%.6f,"
             "\"prefill_tokens_per_second\":%.3f,\"decode_tokens_per_second\":%.3f,"
+            "\"open_seconds\":%.6f,\"verify_seconds\":%.6f,\"init_seconds\":%.6f,"
             "\"expert_calls\":%" PRIu64 ",\"logits_hash\":\"%016" PRIx64 "\"",
             SMOLMOE_VERSION, backend, pool_threads(m->pool), m->batch, mem->limit, mem->peak, rss_peak_bytes(),
             mapped, model_kv_bytes(m), st->prompt_tokens, st->generated, st->processed,
             st->loaded - st->start, prefill, decode, st->first > 0 ? st->first - st->start : 0,
             prefill > 0 ? st->prompt_tokens / prefill : 0, decode > 0 ? decode_forwards / decode : 0,
-            m->expert_calls, o->hash_logits ? st->logits_hash : 0);
+            st->verify_start - st->start, st->verified - st->verify_start, st->inited - st->verified, m->expert_calls, o->hash_logits ? st->logits_hash : 0);
     if (o->perplexity) {
         double mean = st->nll_tokens ? st->nll / st->nll_tokens : 0;
         fprintf(f, ",\"perplexity_tokens\":%u,\"nll\":%.6f,\"perplexity\":%.6f", st->nll_tokens, mean, exp(mean));
@@ -380,6 +407,8 @@ static void print_stats(FILE *f, const char *backend, const Options *o, const Mo
     if (o->interactive) {
         const char *kv = st->system_kv == 2 ? "hit" : (st->system_kv == 1 ? "miss" : "off");
         fprintf(f, ",\"tool_calls\":%u,\"system_kv\":\"%s\"", st->tool_calls, kv);
+        fprintf(f, ",\"key_seconds\":%.6f,\"system_seconds\":%.6f,\"replay_seconds\":%.6f,\"first_visible_seconds\":%.6f",
+                st->key, st->system, st->replay, st->first_visible);
     }
     if (st->prefix_cache) fprintf(f, ",\"prefix_cache\":\"%s\"", st->prefix_cache);
     if (o->profile) {
@@ -407,6 +436,7 @@ static char *beside_path(const char *path, const char *name, Memory *mem) {
     char *joined;
     while (dir && path[dir - 1] != '/' && path[dir - 1] != '\\') --dir;
     joined = (char *)mem_alloc(mem, add_size(dir, strlen(name) + 1), 1);
+    if (!joined) die("%s", sm_last_error());
     memcpy(joined, path, dir);
     strcpy(joined + dir, name);
     return file_exists(joined) ? joined : NULL;
@@ -428,12 +458,16 @@ static const char *resolve_model_target(const char *arg, Memory *mem) {
     if (!strcmp(arg, "dolphin") || !strcmp(arg, "dolphin-1b") || !strcmp(arg, "llama"))
         return "models/dolphin3.0-llama3.2-1b/model.smoe";
     if (!strcmp(arg, "dolphin-q5") || !strcmp(arg, "llama-q5")) return "models/dolphin3.0-llama3.2-1b/model-q5.smoe";
+    if (!strcmp(arg, "deepseek") || !strcmp(arg, "deepseek-r1") || !strcmp(arg, "deepseek-1.5b"))
+        return "models/deepseek-r1-distill-qwen-1.5b/model.smoe";
+    if (!strcmp(arg, "granite") || !strcmp(arg, "granite-1b")) return "models/granite-3.1-1b-a400m-instruct/model.smoe";
     if (!strcmp(arg, "stories") || !strcmp(arg, "tinystories")) return "models/tinystories-15m/model.smoe";
     len = strlen(arg);
     if (len < 5 || strcmp(arg + len - 5, ".smoe") != 0) {
         int sep = len && (arg[len - 1] == '/' || arg[len - 1] == '\\');
         const char *suffix = sep ? "model.smoe" : "/model.smoe";
         joined = (char *)mem_alloc(mem, add_size(len, strlen(suffix) + 1), 1);
+        if (!joined) die("%s", sm_last_error());
         memcpy(joined, arg, len);
         strcpy(joined + len, suffix);
         if (file_exists(joined)) return joined;
@@ -448,7 +482,6 @@ static void open_source(Options *o, Source *s, Memory *mem) {
     char err[512];
     uint64_t offset, length;
     memset(s, 0, sizeof(*s));
-    o->model = resolve_model_target(o->model, mem);
     if (o->model) {
         map_file(o->model, &s->file);
         sm_check(modelfile_parse(&s->mf, s->file.data, s->file.size, mem));
@@ -473,12 +506,12 @@ static void open_source(Options *o, Source *s, Memory *mem) {
         if (bundle_sibling_path(self, sibling, sizeof(sibling)) && file_exists(sibling)) {
             size_t n = strlen(sibling);
             char *stored = (char *)mem_alloc(mem, n + 1, 1);
+            if (!stored) die("%s", sm_last_error());
             memcpy(stored, sibling, n + 1);
-            if (same_file(o->stats, stored) || same_file(o->trace, stored) || same_file(o->token_ids, stored))
-                die("output path aliases an input: %s", stored);
             o->model = stored;
+            check_output_paths(o);
             map_file(o->model, &s->file);
-            modelfile_parse(&s->mf, s->file.data, s->file.size, mem);
+            sm_check(modelfile_parse(&s->mf, s->file.data, s->file.size, mem));
             s->present = 1;
             return;
         }
@@ -547,6 +580,7 @@ typedef struct Run {
     unsigned char *prompt, *piece;
     uint32_t prompt_cap, np;
     FILE *trace, *ids_out;
+    int default_system; /* no --system */
     Output *out;
     Stats *st;
     const char *system; /* chat: --system, plus the tool declarations when tools are on */
@@ -554,6 +588,8 @@ typedef struct Run {
     uint32_t tool_open, tool_close;
     unsigned char *banned; /* the sampler's; the chat allows the tool markers per message */
     Memory *mem;
+    const uint64_t *stamp; /* the weights' file (MappedFile.stamp), or NULL */
+    const Tldr *tldr; /* --manuais, or NULL */
 } Run;
 
 static uint32_t default_threads(void) {
@@ -719,6 +755,7 @@ static void run_chat(const Run *r) {
     engine.mem = r->mem;
     engine.max_reply = r->o->tokens;
     engine.prefix_cache = r->o->prefix_cache;
+    engine.checkpoint_stamp = r->stamp;
     cc.engine = &engine;
     cc.out = r->out;
     cc.line = (char *)r->prompt;
@@ -729,6 +766,7 @@ static void run_chat(const Run *r) {
     cc.check_shell = chat_check_shell(r->o, cc.terminal, cc.shell, &check_shell);
     cc.book = r->o->book >= 0;
     cc.book_shell = book_shell(r->o, cc.check_shell ? cc.check_shell : cc.shell);
+    cc.tldr = r->tldr;
     st->loaded = now_seconds();
     chat_run(&cc);
     /* Stats count time spent computing, not time spent waiting for the user. */
@@ -741,18 +779,34 @@ static void run_chat(const Run *r) {
     st->tool_calls = cs->tool_calls;
     st->system_kv = cs->system_kv;
     st->prefix_cache = prefix_cache_state_name((PrefixCacheState)cs->prefix_cache);
+    st->key = cs->key_seconds;
+    st->system = cs->system_seconds;
+    st->replay = cs->replay_seconds;
+    st->first_visible = cs->first_visible_seconds;
 }
 
+/* Narrower models (Qwen2.5-0.5B: 896) read the tool declarations as part of the
+ * question: with the command book's examples too, the 0.5B answered a maintenance
+ * question with the tool descriptions, repeated (docs/DECISIONS.md, iteration 14). */
+#define SMALL_MODEL_DIM 1024
+
 /* Chat tools are on when the vocabulary has the call markers, --no-tools is
- * absent and the declarations fit in half the context. Otherwise the chat runs
- * with the plain system prompt and the markers stay banned. */
-static void enable_tools(Run *r, uint32_t context, Memory *mem) {
-    uint32_t needed = 0;
-    const char *text = r->o->no_tools ? NULL
-                                      : engine_tools_prompt(r->tok, r->o->system, context, r->ids, &r->tool_open,
-                                                            &r->tool_close, &needed, mem);
+ * absent and the declarations fit in half the context. A small model with the
+ * command book on chats without them unless --tools asks. Otherwise the chat
+ * runs with the plain system prompt and the markers stay banned. */
+static void enable_tools(Run *r, uint32_t context, uint32_t dim, Memory *mem) {
+    uint32_t needed = 0, open, close;
+    int small_book = dim < SMALL_MODEL_DIM && r->o->book >= 0;
+    int small = small_book && !r->o->tools && !r->o->no_tools;
+    const char *text = r->o->no_tools || small ? NULL
+                                               : engine_tools_prompt(r->tok, r->o->system, context, r->ids,
+                                                                     &r->tool_open, &r->tool_close, &needed, mem);
     if (needed) fprintf(stderr, "(ferramentas desativadas: o contexto é pequeno; use --context %u ou mais)\n", needed);
-    r->system = text ? text : r->o->system;
+    if (small && tokenizer_tool_markers(r->tok, &open, &close))
+        fputs("(ferramentas desligadas neste modelo pequeno: com o livro de comandos ele confunde as duas coisas; "
+              "--tools as religa e --no-book desliga o livro)\n",
+              stderr);
+    r->system = text ? text : small_book && r->default_system ? CHAT_SMALL_SYSTEM : r->o->system;
     r->tools = text != NULL;
 }
 
@@ -785,6 +839,11 @@ int main(int argc, char **argv) {
 
     memset(&mem, 0, sizeof(mem));
     mem.limit = mul_size(o.memory_mib, 1048576);
+    /* Resolve "qwen" or a directory first: the output check must see the
+     * file that will be read, or --stats DIR/model.smoe overwrites it. */
+    o.model = resolve_model_target(o.model, &mem);
+    resolve_manuals(&o);
+    check_output_paths(&o);
     open_source(&o, &src, &mem);
     if (!src.present && !o.tokenize_only) {
         usage(stderr);
@@ -801,9 +860,15 @@ int main(int argc, char **argv) {
                                                       o.kv_f16));
 
     run.o = &o;
+    run.stamp = src.present ? src.file.stamp : NULL;
     run.st = &st;
     run.out = &out;
     run.tok = load_tokenizer(&o, &src, c.vocab, &mem);
+    if (!o.system) {
+        o.system = engine_default_system(run.tok);
+        run.default_system = 1;
+    }
+    if (o.chat || o.interactive) run.tldr = load_manuals(&o);
     if ((o.chat || o.interactive) && !tokenizer_supports_chat(run.tok))
         die("chat needs a chat model (a tokenizer with a chat template); pass --prompt for plain text continuation");
     run.prompt_cap = (uint32_t)(context < MAX_CONTEXT / PROMPT_BYTES_PER_TOKEN ? context * PROMPT_BYTES_PER_TOKEN
@@ -823,7 +888,7 @@ int main(int argc, char **argv) {
     out = output_to(stdout);
     if (!o.interactive) {
         uint32_t n = read_prompt(&o, run.prompt, run.prompt_cap);
-        if (o.chat && o.book > 0) n = book_before_prompt(&o, run.prompt, n, run.prompt_cap);
+        if (o.chat && (o.book > 0 || run.tldr)) n = book_before_prompt(&o, run.tldr, run.prompt, n, run.prompt_cap);
         run.np = tokenizer_encode(run.tok, run.prompt, n, run.ids, o.chat, o.system);
         if (sm_failed()) die("%s", sm_last_error());
         if (run.np > context) die("encoded prompt (%u tokens) exceeds --context (%u)", run.np, context);
@@ -847,18 +912,21 @@ int main(int argc, char **argv) {
     backend = kernels_select(o.scalar);
     pool = pool_create(o.threads ? o.threads : default_threads(), &mem);
     if (!pool) die("%s", sm_last_error());
+    st.verify_start = now_seconds();
     sm_check(modelfile_verify_payload(&src.mf, pool));
+    st.verified = now_seconds();
     {
         uint32_t batch = o.batch < context ? o.batch : context;
         int every_logit = o.trace || o.hash_logits || o.perplexity;
         sm_check(model_init(&model, &c, &src.mf, context, batch, every_logit ? batch : 1, pool, &mem, o.kv_f16));
         model.profiling = o.profile;
     }
+    st.inited = now_seconds();
     banned = (unsigned char *)mem_alloc(&mem, c.vocab, 1);
     if (!banned) die("%s", sm_last_error());
     for (i = 0; i < c.vocab; ++i) banned[i] = (unsigned char)tokenizer_is_control(run.tok, i);
     run.banned = banned;
-    if (o.interactive) enable_tools(&run, context, &mem);
+    if (o.interactive) enable_tools(&run, context, c.dim, &mem);
     sm_check(sampler_init(&sampler, c.vocab, banned, o.temperature, o.top_k, o.top_p, o.seed, &mem));
     run.model = &model;
     run.mem = &mem;

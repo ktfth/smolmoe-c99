@@ -86,12 +86,13 @@ function pinOf(configPath: string): Qwen2Pin {
 
 const QWEN2_REGEX = "(?i:'s|'t|'re|'ve|'m|'ll|'d)|[^\\r\\n\\p{L}\\p{N}]?\\p{L}+|\\p{N}| ?[^\\s\\p{L}\\p{N}]+[\\r\\n]*|\\s*[\\r\\n]+|\\s+(?!\\S)|\\s+";
 
-/** The import_qwen2.py gate (plus head_dim), mapped to a dense one-expert config. */
-export function qwen2Config(json: unknown): ModelConfig {
+/** The import_qwen2.py gate (plus head_dim), mapped to a dense one-expert config. tied: the output head is the
+ * embedding (Qwen2.5), or its own lm_head.weight (the DeepSeek-R1 distills). */
+export function qwen2Config(json: unknown, tied = true): ModelConfig {
   const raw = asObject(json, "config.json");
   if (raw.model_type !== "qwen2" || raw.use_sliding_window || raw.rope_scaling || raw.hidden_act !== "silu" ||
-    !raw.tie_word_embeddings)
-    throw new Error("config.json: only full-attention, tied-head Qwen2 SiLU supported");
+    Boolean(raw.tie_word_embeddings) !== tied)
+    throw new Error(`config.json: only full-attention, ${tied ? "tied" : "untied"}-head Qwen2 SiLU supported`);
   const dim = intField(raw, "hidden_size", "config.json"), heads = intField(raw, "num_attention_heads", "config.json");
   if (raw.head_dim !== undefined && raw.head_dim !== dim / heads) throw new Error("config.json: head_dim must be hidden_size / heads");
   const config: ModelConfig = {
@@ -105,7 +106,7 @@ export function qwen2Config(json: unknown): ModelConfig {
   return parseConfig(formatConfig(config)); /* written, then re-read through the validator */
 }
 
-function gateTokenizer(t: Json): void {
+export function gateTokenizer(t: Json): void {
   if (canonicalJson(t.normalizer) !== canonicalJson({ type: "NFC" })) throw new Error("tokenizer.json: normalizer must be NFC");
   const pre = asObject(t.pre_tokenizer, "tokenizer.json pre_tokenizer");
   const steps = Array.isArray(pre.pretokenizers) ? pre.pretokenizers as unknown[] : [];
@@ -138,7 +139,7 @@ export function qwen2Tokenizer(json: unknown, vocab: number, pinned: boolean): Q
   return { bytes, oldIds: built.oldIds };
 }
 
-export function qwen2Plan(c: ModelConfig, ckpt: Checkpoint, oldIds: Uint32Array): ModelPlan {
+export function qwen2Plan(c: ModelConfig, ckpt: Checkpoint, oldIds: Uint32Array, tied = true): ModelPlan {
   const get = (name: string): HfTensor => {
     const t = ckpt.tensors.get(name);
     if (!t) throw new Error(`missing source tensor ${name}`);
@@ -154,7 +155,7 @@ export function qwen2Plan(c: ModelConfig, ckpt: Checkpoint, oldIds: Uint32Array)
     ({ kind: "vector", tensor: get(name), ...(count ? { heads: { count, headDim: hd, rotaryDim: hd } } : {}) });
   const s = new Map<string, TensorSource>([
     ["embed", rows("model.embed_tokens.weight", oldIds)], ["final_norm", vector("model.norm.weight")],
-    ["lm_head", { kind: "alias" }],
+    ["lm_head", tied ? { kind: "alias" } : rows("lm_head.weight", oldIds)],
   ]);
   for (let l = 0; l < c.layers; l++) {
     const p = `model.layers.${l}.`, n = `l.${l}.`;

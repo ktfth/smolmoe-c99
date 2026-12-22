@@ -4,7 +4,7 @@
  * configs) and the difference between two snapshots.
  *
  * Nothing here writes to the system or runs another program: everything is
- * read from files (/etc, /proc, homes). A report is plain text, one item per
+ * read from files (/etc, /proc, homes) or, on Windows, from native read-only APIs. A report is plain text, one item per
  * line: "categoria\tchave\tdetalhe", sorted, so two runs on an unchanged
  * system give the same lines and `--comparar` shows only what changed.
  * Lines starting with '#' (host, date, unreadable paths) are not compared. */
@@ -33,12 +33,16 @@ void inv_add(InvList *l, const char *category, const char *key, const char *deta
 /* Sorts and merges items with the same category and key (details joined by ", "). */
 void inv_finish(InvList *l);
 
+/* Adds a note, cleaned and cut like a key. */
+void inv_note(InvList *notes, const char *text);
+
 /* Reads the system under root ("" or "/" for this machine; a mounted disk
  * otherwise). Items go to out (finished); notes (unreadable paths, missing
  * sources) go to notes as plain text lines. Linux layout; elsewhere the parts
  * that exist are read. With a root, nothing outside it is read: symlinks that
  * lead out are noted, not followed. Returns 0 (nothing usable) when the root
- * does not exist or has no readable /etc/passwd. */
+ * does not exist or has no readable /etc/passwd.
+ * On Windows (src/inventory_win.c) it reads this machine only; a root is an error. */
 int inventory_collect(const char *root, InvList *out, InvList *notes);
 
 /* Writes a report: header comments, notes as comments, then the items. */

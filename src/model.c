@@ -79,6 +79,8 @@ static void load_layer(Layer *l, const ModelFile *f, const Config *c, uint32_t i
     if (c->gemma3) {
         l->post_attn_norm = fvec(f, layer_name(name, i, "post_attn_norm"), c->dim, mem);
         l->post_ffn_norm = fvec(f, layer_name(name, i, "post_ffn_norm"), c->dim, mem);
+    }
+    if (c->qk_norm) {
         l->q_norm = fvec(f, layer_name(name, i, "q_norm"), c->head_dim, mem);
         l->k_norm = fvec(f, layer_name(name, i, "k_norm"), c->head_dim, mem);
     }
@@ -106,6 +108,8 @@ static void *buffer(Memory *mem, size_t rows, size_t cols, size_t size) {
     return mem_alloc(mem, mul_size(rows, cols), size);
 }
 
+int model_wants_prefetch(uint64_t weights, uint64_t memory) { return !memory || weights > memory / 2; }
+
 static void model_init_body(Model *m, const Config *c, const ModelFile *f, uint32_t context, uint32_t batch,
                             uint32_t logit_rows, Pool *pool, Memory *mem, int kv_f16) {
     uint64_t expected;
@@ -116,6 +120,13 @@ static void model_init_body(Model *m, const Config *c, const ModelFile *f, uint3
     m->batch = batch;
     m->logit_rows = logit_rows;
     m->pool = pool;
+    {
+        char flag[8];
+        int set = env_utf8("SMOLMOE_PREFETCH", flag, sizeof(flag)) == 1;
+        m->prefetch_experts = c->experts > 1 && (set && !strcmp(flag, "0")   ? 0
+                                                 : set && !strcmp(flag, "1") ? 1
+                                                                             : model_wants_prefetch(f->size, physical_memory_bytes()));
+    }
     m->head_dim = c->head_dim;
     m->q_dim = c->heads * m->head_dim;
     m->kv_dim = c->kv_heads * m->head_dim;
@@ -124,7 +135,8 @@ static void model_init_body(Model *m, const Config *c, const ModelFile *f, uint3
     m->nb_hidden = (c->hidden + QK - 1) / QK;
     nb_max = m->nb_dim > m->nb_q ? m->nb_dim : m->nb_q;
     half = c->rotary_dim / 2;
-    expected = 3 + (uint64_t)c->layers * (7 + 3 * c->qkv_bias + 4 * c->gemma3 + 3 * (uint64_t)(c->experts + c->shared));
+    expected = 3 + (uint64_t)c->layers * (7 + 3 * c->qkv_bias + 2 * c->gemma3 + 2 * c->qk_norm +
+                                          3 * (uint64_t)(c->experts + c->shared));
     if (expected != f->count - f->blobs) sm_fail(SM_ERR_FORMAT, "tensor count does not match config");
 
     m->embed = qmat(f, "embed", c->vocab, c->dim);
@@ -560,8 +572,10 @@ static void expert_mlp(Model *m, const Expert *e, const float *xd, const int8_t 
     m->expert_calls += ntok;
 }
 
-/* Exact top-k, lower expert index wins ties; sigmoid weights renormalized
- * over the selected experts only. */
+/* Exact top-k, lower expert index wins ties. The weights are renormalized
+ * over the selected experts only: sigmoids, or (router_softmax) a softmax of
+ * the selected logits, which equals a softmax over all experts renormalized
+ * over the top_k (Qwen3-MoE). The first selected logit is the largest. */
 static void route_tokens(Model *m, uint32_t n) {
     if (sm_failed()) return;
     const Config *c = &m->c;
@@ -578,11 +592,28 @@ static void route_tokens(Model *m, uint32_t n) {
                 if (!taken && (best == UINT32_MAX || r[e] > r[best])) best = e;
             }
             sel[k] = best;
-            w[k] = 1.0f / (1.0f + exp_det(-r[best]));
+            w[k] = c->router_softmax ? exp_det(r[best] - r[sel[0]]) : 1.0f / (1.0f + exp_det(-r[best]));
             total += w[k];
         }
         if (!(total > 0) || !sm_finite(total)) sm_fail(SM_ERR_NUMERIC, "router underflow/overflow");
         for (k = 0; k < c->top_k; ++k) w[k] /= total;
+    }
+}
+
+/* One read request per chosen expert, all issued before the first one runs:
+ * the system then reads them in large blocks, in parallel, while the
+ * resident ones compute. An expert's three matrices are adjacent in the file
+ * (names sort as e.N.down, e.N.gate, e.N.up). */
+static void prefetch_routed(const Model *m, const Layer *L, uint32_t n) {
+    const Config *c = &m->c;
+    uint32_t t, e;
+    for (e = 0; e < c->experts; ++e) {
+        const Expert *x = &L->experts[e];
+        for (t = 0; t < n * c->top_k && m->selected[t] != e; ++t) {}
+        if (t == n * c->top_k) continue;
+        prefetch_range(x->gate.data, (size_t)x->gate.rows * x->gate.row_bytes);
+        prefetch_range(x->up.data, (size_t)x->up.rows * x->up.row_bytes);
+        prefetch_range(x->down.data, (size_t)x->down.rows * x->down.row_bytes);
     }
 }
 
@@ -594,11 +625,17 @@ static void routed_experts(Model *m, const Layer *L, uint32_t n) {
     double clock = clock_start(m);
     matmul(m, &router, 1, m->xd, m->xq, n);
     route_tokens(m, n);
+    /* A failed router or routing leaves the selection unfilled: stop here. */
+    if (sm_failed()) return;
+    if (m->prefetch_experts) prefetch_routed(m, L, n);
     for (e = 0; e < c->experts; ++e) {
         uint32_t g = 0;
         for (t = 0; t < n * c->top_k; ++t)
             if (m->selected[t] == e) m->members[g++] = t;
         if (!g) continue;
+        /* Each token picks an expert at most once, so a group never exceeds the
+         * batch the gather buffers hold (m->batch rows). */
+        if (g > n) sm_fail(SM_ERR_STATE, "internal error: expert %u has %u rows for a batch of %u", e, g, n);
         for (j = 0; j < g; ++j) {
             uint32_t tok = m->members[j] / c->top_k;
             memcpy(m->gxd + (size_t)j * nbd, m->xd + (size_t)tok * nbd, nbd * sizeof(float));

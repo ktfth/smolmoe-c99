@@ -14,6 +14,10 @@ typedef struct MappedFile {
     const unsigned char *data;
     uint64_t size;
     void *handle[3];
+    /* The file as it was opened: its volume (device), its number on it, its
+     * size and its last write. A rewrite, a copy or another file gives other
+     * values. All zero when the system gave none. */
+    uint64_t stamp[4];
 } MappedFile;
 
 /* Read-only shared mapping of a whole file. Dies on failure. On Windows the
@@ -22,6 +26,17 @@ void map_file(const char *path, MappedFile *out);
 /* Same, but reports failure (message in err) instead of exiting. */
 int try_map_file(const char *path, MappedFile *out, char *err, size_t errlen);
 void unmap_file(MappedFile *m);
+/* Asks the system to start reading [p, p + n) of a mapping now, in the
+ * background, so a later access does not stop on page faults one page at a
+ * time (PrefetchVirtualMemory on Windows 8+, madvise(MADV_WILLNEED) on POSIX).
+ * Only a hint: does nothing where unsupported. */
+void prefetch_range(const void *p, size_t n);
+/* Tells the system this process is done with [p, p + n) of a read-only file
+ * mapping for now: the pages leave its working set but stay in the file cache
+ * while memory allows, and a later access reads them again. Keeps a pass over
+ * a file larger than the free RAM from crowding out everything else
+ * (VirtualUnlock on Windows, madvise(MADV_DONTNEED) on POSIX). Only a hint. */
+void release_range(const void *p, size_t n);
 
 /* Atomically replaces `to` with `from` (rename; MoveFileEx on Windows). Returns 1 on success. */
 int replace_file(const char *from, const char *to);
@@ -31,6 +46,8 @@ FILE *open_file(const char *path, const char *mode);
 /* An environment variable in UTF-8 (on Windows, read wide). Returns 0 when it is not set, 1 when out holds the
  * whole value, 2 when the value was longer than cap and out holds only its start (never a split UTF-8 sequence). */
 int env_utf8(const char *name, char *out, size_t cap);
+/* This computer's name in UTF-8 (the DNS host name), or "esta máquina" when the system does not say. */
+void machine_name(char *out, size_t cap);
 int same_file(const char *a, const char *b);
 const char *self_executable_path(void);
 /* Marks a file executable (chmod 0755); no-op on Windows. */
@@ -47,6 +64,8 @@ double now_seconds(void);
 uint64_t rss_peak_bytes(void);
 uint32_t cpu_logical_count(void);
 uint32_t cpu_physical_cores(void);
+/* The machine's memory in bytes, or 0 when the system does not say. */
+uint64_t physical_memory_bytes(void);
 
 /* Reads one line of user input as UTF-8 (the Windows console is read as UTF-16
  * and converted). Strips the line ending. Returns its length, or -1 at EOF.

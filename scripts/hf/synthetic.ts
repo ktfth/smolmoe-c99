@@ -209,3 +209,137 @@ export function writeLlamaSynthetic(dir: string, seed = 3, tied = false,
   }
   writeSafetensors(join(dir, "model.safetensors"), tensors);
 }
+
+export const QWEN3MOE_SHAPE = { dim: 64, heads: 4, kvHeads: 2, headDim: 32, layers: 2, hidden: 48, experts: 8, topK: 2,
+  vocab: 300 } as const;
+
+/** Weights that make a synthetic checkpoint fail on purpose, for the runtime's error paths. */
+export interface SyntheticFaults {
+  /** Scale of the router weights (default 2); 1e38 overflows every router logit. */
+  readonly routerScale?: number;
+  /**
+   * A one-byte character whose token alone overflows layer 0's value
+   * projection: embedding column 0 is zero for every other token and 1 for
+   * this one, and v_proj column 0 is 3e38. RMS norm keeps the rest finite.
+   */
+  readonly poisonChar?: string;
+}
+
+/**
+ * A Qwen3-MoE-shaped directory: decoupled head_dim, per-head Q/K norms, a
+ * router and 8 experts (2 per token) per layer, an untied head, two shards.
+ */
+export function writeQwen3MoeSynthetic(dir: string, seed = 4, patch: (config: Record<string, unknown>) => void = () => {},
+  faults: SyntheticFaults = {}): void {
+  const s = QWEN3MOE_SHAPE, rnd = seeded(seed), qd = s.heads * s.headDim, kd = s.kvHeads * s.headDim;
+  mkdirSync(dir, { recursive: true });
+  const config: Record<string, unknown> = {
+    model_type: "qwen3_moe", hidden_act: "silu", hidden_size: s.dim, moe_intermediate_size: s.hidden,
+    intermediate_size: 4 * s.hidden, num_hidden_layers: s.layers, num_attention_heads: s.heads,
+    num_key_value_heads: s.kvHeads, head_dim: s.headDim, num_experts: s.experts, num_experts_per_tok: s.topK,
+    norm_topk_prob: true, decoder_sparse_step: 1, mlp_only_layers: [], vocab_size: s.vocab, max_position_embeddings: 128,
+    rms_norm_eps: 1e-6, rope_theta: 1000000.0, tie_word_embeddings: false, attention_bias: false,
+    use_sliding_window: false, rope_scaling: null,
+  };
+  patch(config);
+  writeFileSync(join(dir, "config.json"), JSON.stringify(config));
+  const model = bpeModel([]);
+  const base = Object.keys(model.vocab).length;
+  writeFileSync(join(dir, "tokenizer.json"), JSON.stringify({
+    normalizer: { type: "NFC" },
+    pre_tokenizer: { type: "Sequence", pretokenizers: [
+      { type: "Split", pattern: { Regex: QWEN_REGEX }, behavior: "Isolated", invert: false },
+      { type: "ByteLevel", add_prefix_space: false, trim_offsets: false, use_regex: false }] },
+    model: { type: "BPE", vocab: model.vocab, merges: model.merges.map((m) => m.join(" ")) },
+    added_tokens: ["<|endoftext|>", "<|im_start|>", "<|im_end|>"].map((content, i) => ({ id: base + i, content, special: true })),
+  }));
+  const t = (name: string, shape: number[], scale = 0.2): SyntheticTensor =>
+    ({ name, dtype: "BF16", shape, values: Float32Array.from({ length: shape.reduce((a, b) => a * b, 1) }, () => rnd(scale)) });
+  const norm = (name: string, n: number): SyntheticTensor =>
+    ({ name, dtype: "BF16", shape: [n], values: Float32Array.from({ length: n }, () => 1 + rnd(0.2)) });
+  const shards: SyntheticTensor[][] = [[t("model.embed_tokens.weight", [s.vocab, s.dim], 2), norm("model.norm.weight", s.dim),
+    t("lm_head.weight", [s.vocab, s.dim])], []];
+  for (let l = 0; l < s.layers; l++) {
+    const p = `model.layers.${l}.`, out = shards[l % 2]!;
+    out.push(norm(`${p}input_layernorm.weight`, s.dim), norm(`${p}post_attention_layernorm.weight`, s.dim),
+      t(`${p}self_attn.q_proj.weight`, [qd, s.dim]), t(`${p}self_attn.k_proj.weight`, [kd, s.dim]),
+      t(`${p}self_attn.v_proj.weight`, [kd, s.dim]), t(`${p}self_attn.o_proj.weight`, [s.dim, qd]),
+      norm(`${p}self_attn.q_norm.weight`, s.headDim), norm(`${p}self_attn.k_norm.weight`, s.headDim),
+      /* A spread router and strong experts: the routing weights then move the output, so a wrong rule shows. */
+      t(`${p}mlp.gate.weight`, [s.experts, s.dim], faults.routerScale ?? 2));
+    for (let e = 0; e < s.experts; e++)
+      out.push(t(`${p}mlp.experts.${e}.gate_proj.weight`, [s.hidden, s.dim], 0.6),
+        t(`${p}mlp.experts.${e}.up_proj.weight`, [s.hidden, s.dim], 0.6),
+        t(`${p}mlp.experts.${e}.down_proj.weight`, [s.dim, s.hidden], 0.6));
+  }
+  if (faults.poisonChar !== undefined) poison(shards.flat(), model.vocab, faults.poisonChar, s.dim);
+  const names = ["model-00001-of-00002.safetensors", "model-00002-of-00002.safetensors"];
+  const weightMap: Record<string, string> = {};
+  shards.forEach((tensors, i) => {
+    writeSafetensors(join(dir, names[i]!), tensors);
+    for (const x of tensors) weightMap[x.name] = names[i]!;
+  });
+  writeFileSync(join(dir, "model.safetensors.index.json"), JSON.stringify({ metadata: {}, weight_map: weightMap }));
+}
+
+export const GRANITE_SHAPE = { dim: 64, heads: 4, kvHeads: 2, layers: 2, hidden: 32, experts: 8, topK: 3, vocab: 300 } as const;
+
+/**
+ * A GraniteMoe-shaped directory: packed experts (input_linear [E, 2H, D], output_linear [E, D, H]), the four
+ * multipliers, a tied head, GPT-2's ByteLevel pre-tokenizer and one file. attention_multiplier is not a power of
+ * two here (0.05; the real one is 1/64), so a rounding mistake in folding it would show.
+ */
+export function writeGraniteSynthetic(dir: string, seed = 5, patch: (config: Record<string, unknown>) => void = () => {}): void {
+  const s = GRANITE_SHAPE, rnd = seeded(seed), kd = s.kvHeads * (s.dim / s.heads);
+  mkdirSync(dir, { recursive: true });
+  const config: Record<string, unknown> = {
+    model_type: "granitemoe", hidden_act: "silu", hidden_size: s.dim, intermediate_size: s.hidden, num_hidden_layers: s.layers,
+    num_attention_heads: s.heads, num_key_value_heads: s.kvHeads, num_local_experts: s.experts, num_experts_per_tok: s.topK,
+    vocab_size: s.vocab, max_position_embeddings: 128, rms_norm_eps: 1e-6, rope_theta: 1500000.0, rope_scaling: null,
+    attention_bias: false, tie_word_embeddings: true, embedding_multiplier: 12.0, attention_multiplier: 0.05,
+    residual_multiplier: 0.22, logits_scaling: 6.0,
+  };
+  patch(config);
+  writeFileSync(join(dir, "config.json"), JSON.stringify(config));
+  const model = bpeModel([]);
+  const base = Object.keys(model.vocab).length;
+  writeFileSync(join(dir, "tokenizer.json"), JSON.stringify({
+    normalizer: null, pre_tokenizer: { type: "ByteLevel", add_prefix_space: false, trim_offsets: true, use_regex: true },
+    decoder: { type: "ByteLevel", add_prefix_space: true, trim_offsets: true, use_regex: true },
+    model: { type: "BPE", dropout: null, unk_token: null, continuing_subword_prefix: "", end_of_word_suffix: "",
+      fuse_unk: false, byte_fallback: false, ignore_merges: false, vocab: model.vocab, merges: model.merges.map((m) => m.join(" ")) },
+    added_tokens: ["<|end_of_text|>", "<|start_of_role|>", "<|end_of_role|>", "<|tool_call|>"]
+      .map((content, i) => ({ id: base + i, content, special: true })),
+  }));
+  const t = (name: string, shape: number[], scale = 0.2): SyntheticTensor =>
+    ({ name, dtype: "BF16", shape, values: Float32Array.from({ length: shape.reduce((a, b) => a * b, 1) }, () => rnd(scale)) });
+  const norm = (name: string, n: number): SyntheticTensor =>
+    ({ name, dtype: "BF16", shape: [n], values: Float32Array.from({ length: n }, () => 1 + rnd(0.2)) });
+  const tensors = [t("model.embed_tokens.weight", [s.vocab, s.dim], 0.5), norm("model.norm.weight", s.dim)];
+  for (let l = 0; l < s.layers; l++) {
+    const p = `model.layers.${l}.`;
+    tensors.push(norm(`${p}input_layernorm.weight`, s.dim), norm(`${p}post_attention_layernorm.weight`, s.dim),
+      t(`${p}self_attn.q_proj.weight`, [s.dim, s.dim], 0.6), t(`${p}self_attn.k_proj.weight`, [kd, s.dim], 0.6),
+      t(`${p}self_attn.v_proj.weight`, [kd, s.dim], 1.5), t(`${p}self_attn.o_proj.weight`, [s.dim, s.dim], 1.5),
+      /* A spread router and strong experts: the routing weights then move the output, so a wrong rule shows. */
+      t(`${p}block_sparse_moe.router.layer.weight`, [s.experts, s.dim], 2),
+      t(`${p}block_sparse_moe.input_linear.weight`, [s.experts, 2 * s.hidden, s.dim], 1.5),
+      t(`${p}block_sparse_moe.output_linear.weight`, [s.experts, s.dim, s.hidden], 1.5));
+  }
+  writeSafetensors(join(dir, "model.safetensors"), tensors);
+}
+
+function poison(tensors: readonly SyntheticTensor[], vocab: Record<string, number>, char: string, dim: number): void {
+  const id = vocab[char];
+  if (id === undefined || char.length !== 1) throw new Error(`poisonChar must be a one-byte token: ${char}`);
+  const find = (name: string): SyntheticTensor => {
+    const x = tensors.find((t) => t.name === name);
+    if (!x) throw new Error(`no tensor ${name}`);
+    return x;
+  };
+  const embed = find("model.embed_tokens.weight").values, v = find("model.layers.0.self_attn.v_proj.weight").values;
+  for (let row = 0; row < embed.length / dim; row++) embed[row * dim] = 0;
+  embed.fill(0, id * dim, (id + 1) * dim);
+  embed[id * dim] = 1;
+  for (let row = 0; row < v.length / dim; row++) v[row * dim] = 3e38;
+}

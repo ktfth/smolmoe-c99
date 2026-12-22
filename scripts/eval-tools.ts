@@ -9,6 +9,7 @@
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { turnSegments } from "./chat-transcript";
 
 const ROOT = resolve(import.meta.dir, "..");
 const EXE = process.platform === "win32" ? ".exe" : "";
@@ -174,7 +175,7 @@ function chat(questions: readonly string[]): { stdout: string; stderr: string } 
   return { stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
 }
 
-/* Not anchored: with piped input the notice follows the "> " prompt on the same line. */
+/* Not anchored: with piped input the notice follows the "<role> > " prompt on the same line. */
 const toolsIn = (stderr: string) => [...stderr.matchAll(/\[ferramenta\] ([\w?]+)/g)].map((m) => m[1]!);
 
 function ask(c: Case): { tools: string[]; answer: string } {
@@ -192,7 +193,7 @@ function sessionTurns(): { tools: string[]; answer: string }[] {
   for (let i = 0; i < SET.length; ++i) {
     const { stdout, stderr } = chat(SET.slice(0, i + 1).map((c) => c.question));
     if (!stdout.startsWith(before)) throw new Error(`turn ${i}: the transcript is not deterministic`);
-    turns.push({ tools: toolsIn(stderr.split("\n> ")[i + 1] ?? ""), answer: stdout.slice(before.length).trim() });
+    turns.push({ tools: toolsIn(turnSegments(stderr)[i + 1] ?? ""), answer: stdout.slice(before.length).trim() });
     before = stdout;
   }
   return turns;

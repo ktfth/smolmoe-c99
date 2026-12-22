@@ -8,6 +8,8 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { copyFileSync, existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 
+import { convertQwen3Moe } from "../scripts/hf/qwen3moe";
+import { writeQwen3MoeSynthetic } from "../scripts/hf/synthetic";
 import { bundledModel, DESKTOP_TEST_BINARY, GUI_BINARY, ROOT, run, tempDir } from "./support/run";
 
 const SLOW = Number(process.env.SMOLMOE_SLOW_MS ?? 180_000);
@@ -31,6 +33,17 @@ test.skipIf(!qwen || !haveStories)("model layer: stopping replies and refusing f
   const result = run([qwen!.model, work.path], DESKTOP_TEST_BINARY);
   expect(result.stderr).toBe("");
   expect(result.stdout.toString()).toContain("desktop tests passed (with a model)");
+  expect(result.code).toBe(0);
+}, SLOW);
+
+/* No real model needed: a synthetic checkpoint whose "~" token overflows. */
+test("model layer: a turn that fails rolls back, and the next message is answered", async () => {
+  const src = join(work.path, "poison-src"), out = join(work.path, "poison");
+  writeQwen3MoeSynthetic(src, 4, (c) => { c.max_position_embeddings = 4096; }, { poisonChar: "~" });
+  await convertQwen3Moe({ source: src, output: out, container: "v3", threads: 2, pinned: false, log: () => {} });
+  const result = run(["--failed-turn", join(out, "model.smoe")], DESKTOP_TEST_BINARY);
+  expect(result.stderr).toBe("");
+  expect(result.stdout.toString()).toContain("desktop failed-turn test passed");
   expect(result.code).toBe(0);
 }, SLOW);
 

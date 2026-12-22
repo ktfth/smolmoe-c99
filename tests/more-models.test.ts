@@ -7,13 +7,14 @@
  */
 import { describe, expect, test } from "bun:test";
 
-import { BINARY, bundledModel, modelArgs, ROOT, runOk, runWithInput, type BundledModel } from "./support/run";
+import { BINARY, bundledModel, modelArgs, ROOT, run, runOk, runWithInput, type BundledModel } from "./support/run";
 
 const SLOW = Number(process.env.SMOLMOE_SLOW_MS ?? 180_000);
 
 const qwen15 = bundledModel("qwen2.5-1.5b-instruct", "tokenizer.qbp");
 const gemma = bundledModel("gemma-3-1b-it", "tokenizer.qbp");
 const phi = bundledModel("phi-4-mini-instruct", "tokenizer.qbp");
+const deepseek = bundledModel("deepseek-r1-distill-qwen-1.5b", "tokenizer.qbp");
 
 /* The same logits with one thread and one token per batch, with odd thread and
  * batch counts, and (unless skipped: Phi takes minutes) with the scalar kernels. */
@@ -44,6 +45,13 @@ describe.skipIf(!qwen15)("Qwen2.5-1.5B-Instruct", () => {
     expect(r.stdout.toString()).toContain("Brasília");
   }, SLOW);
 
+  test("keeps the tools with the command book on (only the 0.5B drops them)", () => {
+    const r = runWithInput([...modelArgs(qwen15!), "--tokens", 8], "/sair\n");
+    expect(r.code).toBe(0);
+    expect(r.stderr).toContain("Ferramentas: data_atual");
+    expect(r.stderr).not.toContain("ferramentas desligadas");
+  }, SLOW);
+
   test("does the arithmetic in calcular", () => {
     const r = runWithInput([...modelArgs(qwen15!), "--now", "2026-11-06T10:30", "--tokens", 48, "--no-book"],
       "Quanto é 15% de 230?\n");
@@ -61,4 +69,39 @@ describe.skipIf(!gemma)("Gemma 3 1B", () => {
 describe.skipIf(!phi)("Phi-4-mini", () => {
   test("logits are identical across threads and batch sizes", () => sameLogits(phi!, false), SLOW);
   test("answers in Portuguese", () => answersCapital(phi!), SLOW);
+
+  /* With the tool declarations, Phi-4-mini answered "Olá" with "data_atual", and with the default system prompt's
+   * rule about commands, with print("Olá"): it chats without tools, under its own system prompt. */
+  test("chats without tools and greets in text, not code", () => {
+    const r = runWithInput([...modelArgs(phi!), "--tokens", 24, "--context", 1024], "Olá\n/sair\n");
+    expect(r.code).toBe(0);
+    expect(r.stderr).not.toContain("Ferramentas:");
+    const out = r.stdout.toString();
+    expect(out).not.toContain("data_atual");
+    expect(out).not.toContain("```");
+    expect(out).toMatch(/Olá|Oi/);
+  }, SLOW);
+});
+
+describe.skipIf(!deepseek)("DeepSeek-R1-Distill-Qwen-1.5B", () => {
+  test("logits are identical across threads, batch sizes and the scalar kernels", () => sameLogits(deepseek!, true), SLOW);
+
+  test("the prompt follows DeepSeek's template and opens the reply with <think>", () => {
+    const r = run([...modelArgs(deepseek!), "--chat", "--prompt", "Qual é a capital do Brasil?", "--tokenize-only"]);
+    expect(r.code).toBe(0);
+    /* BOS, <｜User｜> and <｜Assistant｜> are control tokens and print as nothing; <think> is the model's own. */
+    expect(r.stdout.toString()).toEndWith("peçam.Qual é a capital do Brasil?<think>\n");
+  }, SLOW);
+
+  /* The 1.5B distill is weak at facts in Portuguese (greedy, it calls Braga the capital of Brazil), so the check
+   * is arithmetic it gets right. */
+  test("reasons, closes </think> and answers, without tools", () => {
+    const chat = runWithInput([...modelArgs(deepseek!), "--tokens", 400, "--context", 1024, "--no-book"],
+      "Quanto é 2+2? Responda em português.\n");
+    expect(chat.code).toBe(0);
+    expect(chat.stderr).not.toContain("Ferramentas: data_atual");
+    const out = chat.stdout.toString();
+    expect(out).toContain("</think>");
+    expect(out.slice(out.indexOf("</think>"))).toMatch(/\b4\b/);
+  }, SLOW);
 });

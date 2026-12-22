@@ -122,6 +122,18 @@ describe("routing", () => {
     expect(stats.expert_calls).toBe(stats.processed_tokens * (c.top_k + c.shared_experts) * c.layers);
   });
 
+  test("router_softmax: absent and 0 are the sigmoid rule, bit for bit; 1 is another rule; anything else is refused", () => {
+    const config = join(work.path, "router.ini");
+    const withKey = (value: string | null) => {
+      writeFileSync(config, configText(medium.settings) + (value === null ? "" : `router_softmax=${value}\n`));
+      return args({ ...medium, config }, ["--hash-logits"]);
+    };
+    const hash = (value: string | null) => runOk(withKey(value)).stats.logits_hash;
+    expect(hash("0")).toBe(hash(null));
+    expect(hash("1")).not.toBe(hash(null));
+    expect(runFails(withKey("2"))).toContain("router_softmax");
+  });
+
   test("dense configuration (one expert, no shared) runs", () => {
     const dir = join(work.path, "dense");
     const dense = writeFixture(dir, { config: { experts: 1, top_k: 1, shared_experts: 0 } });
@@ -255,7 +267,7 @@ describe("context window and KV cache", () => {
     expect(first.stats.system_kv).toBe("miss");
     expect(second.stats.system_kv).toBe("hit");
     expect(second.stdout).toBe(first.stdout);
-    const files = readdirSync(cache).filter((name) => !name.endsWith(".tmp"));
+    const files = readdirSync(cache).filter((name) => !name.endsWith(".tmp") && !name.startsWith("id-"));
     expect(files.length).toBe(1);
     const path = join(cache, files[0]!);
     const bytes = readFileSync(path);
@@ -264,6 +276,53 @@ describe("context window and KV cache", () => {
     const third = chatRun(args, "aa\n/sair\n", env);
     expect(third.stats.system_kv).toBe("miss");
     expect(third.stdout).toBe(first.stdout);
+  });
+
+  /* The model file's identity is hashed once and kept beside the records,
+   * under the file's stamp: the next start reads it instead of the whole
+   * file. A kept identity that is not this file's only costs the hit. */
+  test("keeps the model file's identity, and a wrong one only misses", () => {
+    const cache = join(work.path, "kv-id");
+    mkdirSync(cache, { recursive: true });
+    const args = chatArgs(["--tokens", "4", "--context", "128"]);
+    const env = { SMOLMOE_KV_CACHE: cache };
+    const first = chatRun(args, "aa\n/sair\n", env);
+    const ids = readdirSync(cache).filter((name) => name.startsWith("id-") && !name.endsWith(".tmp"));
+    expect(ids.length).toBe(1);
+    const memo = join(cache, ids[0]!);
+    const kept = readFileSync(memo);
+    expect(kept.length).toBe(72);
+    const second = chatRun(args, "aa\n/sair\n", env);
+    expect(second.stats.system_kv).toBe("hit");
+    expect(readFileSync(memo).equals(kept)).toBe(true);
+    const wrong = Buffer.from(kept);
+    wrong[wrong.length - 1] ^= 0xff;
+    writeFileSync(memo, wrong);
+    const third = chatRun(args, "aa\n/sair\n", env);
+    expect(third.stats.system_kv).toBe("miss");
+    expect(third.stdout).toBe(first.stdout);
+  });
+
+  /* A record carries the key it was made for: another prompt's record, filed
+   * under this prompt's key (a copy, a rename), is not this prompt's KV. Before
+   * the key went into the record, same-sized records were accepted. */
+  test("refuses another prompt's system-prompt record filed under this prompt's key", () => {
+    const cache = join(work.path, "kv-swap");
+    mkdirSync(cache, { recursive: true });
+    const env = { SMOLMOE_KV_CACHE: cache };
+    const ok = chatArgs(["--tokens", "4", "--context", "128"]);
+    const ko = [...ok, "--system", "ko"];
+    const listed = () => readdirSync(cache).filter((name) => !name.endsWith(".tmp") && !name.startsWith("id-"));
+    chatRun(ok, "aa\n/sair\n", env);
+    const okFile = listed()[0]!;
+    const fresh = chatRun(ko, "aa\n/sair\n", env);
+    const koFile = listed().find((name) => name !== okFile)!;
+    const okBytes = readFileSync(join(cache, okFile)), koBytes = readFileSync(join(cache, koFile));
+    expect(okBytes.length).toBe(koBytes.length); /* same token count: the dimensions alone cannot tell them apart */
+    writeFileSync(join(cache, koFile), okBytes);
+    const swapped = chatRun(ko, "aa\n/sair\n", env);
+    expect(swapped.stats.system_kv).toBe("miss");
+    expect(swapped.stdout).toBe(fresh.stdout);
   });
 });
 

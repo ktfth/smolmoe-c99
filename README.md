@@ -71,17 +71,18 @@ bun scripts/serve-web.ts 3000  # ou escolha a porta diretamente (ex.: http://loc
 - **Ponta a ponta (referência): Qwen2.5-0.5B-Instruct Q8.** Pesos já convertidos no Release `models-v1`, com tamanho e SHA-256 em `models/manifest.json` (conferidos por `bun scripts/fetch-models.ts`); empacotado em executável único por `make qwen`; coberto pela suíte (`make test`) com os pesos presentes; no navegador, é o único item de `web/models.json` com SHA-256, então é o único que a página pode baixar e guardar no cache.
 - **Ponta a ponta, só para testes: TinyStories-15M.** Também no Release, com SHA-256; continuação de texto em inglês, sem chat.
 - **Derivado localmente: Qwen2.5-0.5B Q5.** Gerado do Q8 por `smolmoe-quantize` (`make qwen-q5`); não tem arquivo nem SHA-256 publicados.
-- **Conversão experimental: Qwen2.5-1.5B, Gemma 3 1B, Gemma 3 270M, Phi-4-mini e Dolphin 3.0 (Llama 3.2 1B).** O conversor (`bun scripts/convert.ts`, ou `make <modelo>-weights`) baixa o checkpoint do Hugging Face e gera o `.smoe` na sua máquina. Os pesos convertidos não são publicados nem têm SHA-256 de saída fixado; a suíte só roda os testes desses modelos quando eles foram convertidos localmente. O Gemma 3 270M ainda não foi validado de ponta a ponta. As velocidades da tabela abaixo para esses modelos vêm de medições anteriores e não seguem o protocolo de [critérios de entrega](#próximos-critérios-de-entrega).
+- **Conversão experimental: Qwen2.5-1.5B, Gemma 3 1B, Gemma 3 270M, Phi-4-mini, Dolphin 3.0 (Llama 3.2 1B) e Granite 3.1 1B A400M.** O conversor (`bun scripts/convert.ts`, ou `make <modelo>-weights`) baixa o checkpoint do Hugging Face e gera o `.smoe` na sua máquina. Os pesos convertidos não são publicados nem têm SHA-256 de saída fixado; a suíte só roda os testes desses modelos quando eles foram convertidos localmente. O Gemma 3 270M ainda não foi validado de ponta a ponta. As velocidades da tabela abaixo para esses modelos vêm de medições anteriores e não seguem o protocolo de [critérios de entrega](#próximos-critérios-de-entrega).
 
 | Modelo | Parâmetros | Quantização | Tamanho | RAM aprox. | Velocidade (CPU)* | Atalho `make` / CLI | Status das Ferramentas |
 |---|---:|---|---:|---:|---:|---|---|
-| **Qwen2.5-0.5B-Instruct** | 0,5B | Q8_0 | 556 MB | ~0,6 GB | 22–27 tok/s | `qwen` / `make qwen` | Completas (`data_atual`, `dias_ate`, `calcular`, `converter`, `contar`) |
-| **Qwen2.5-0.5B-Instruct** | 0,5B | Q5_0 | 340 MB | ~0,4 GB | 15–18 tok/s | `qwen-q5` / `make qwen-q5` | Completas (`data_atual`, `dias_ate`, `calcular`, `converter`, `contar`) |
+| **Qwen2.5-0.5B-Instruct** | 0,5B | Q8_0 | 556 MB | ~0,6 GB | 22–27 tok/s | `qwen` / `make qwen` | Completas (`data_atual`, `dias_ate`, `calcular`, `converter`, `contar`); no chat com o livro de comandos, só com `--tools` ou `--no-book` |
+| **Qwen2.5-0.5B-Instruct** | 0,5B | Q5_0 | 340 MB | ~0,4 GB | 15–18 tok/s | `qwen-q5` / `make qwen-q5` | Completas (`data_atual`, `dias_ate`, `calcular`, `converter`, `contar`); no chat com o livro de comandos, só com `--tools` ou `--no-book` |
 | **Qwen2.5-1.5B-Instruct** | 1,5B | Q8_0 | 1,7 GB | ~1,8 GB | ~10 tok/s | `qwen-1.5b` / `make qwen-1.5b` | Completas (o mesmo template do 0,5B) |
 | **Gemma-3-1B-Instruct** | 1,0B | Q8_0 | ~1,0 GB | ~1,2 GB | ~12 tok/s | `gemma` / `make gemma` | Completas (`data_atual`, `dias_ate`, `calcular`, `converter`, `contar`) |
 | **Gemma-3-270M-Instruct** | 0,27B | Q8_0 | ~290 MB | não medido | não medido | CLI: `gemma-270m` | Conversão e uso com esses pesos ainda não validados ponta a ponta |
 | **Phi-4-mini-instruct** | 3,8B | Q8_0 | 4,3 GB | ~4,4 GB | ~4 tok/s | `phi` / `make phi` | Completas (`data_atual`, `dias_ate`, `calcular`, `converter`, `contar`) |
 | **Dolphin 3.0 Llama 3.2 1B** | 1,2B | Q8_0 / Q5_0 | 1,4 GB / 850 MB | ~1,5 GB | não medido no i7 (14–16 tok/s com AVX-512 VNNI, 4 threads) | `dolphin` / `make dolphin` | Sem ferramentas (o vocabulário do Llama 3 não tem `<tool_call>`); chat ChatML |
+| **Granite 3.1 1B A400M** | 1,3B (mistura de 32 experts; ~0,4B por token) | Q8_0 | 1,5 GB | ~1,5 GB | ~23 tok/s | `granite` / `make granite` | Sem ferramentas. Erra mais que o Qwen 1,5B em manutenção (21 contra 35 de 90) |
 | **TinyStories-15M** | 15M | Q8_0 | 27 MB | < 0,1 GB | > 200 tok/s | `stories` / `make stories` | Apenas continuação de texto em inglês (sem template de chat) |
 
 *\*Medido em um Intel Core i7-10610U (4 núcleos físicos, AVX2). Em Apple Silicon M2 Pro (NEON, 5 threads), o Qwen2.5-0.5B Q8 atinge **64 tok/s** no decode e **148 tok/s** no prefill.*
@@ -206,8 +207,43 @@ Comando para ver o espaço em disco (total, usado e livre) no PowerShell 7:
 Digite /rodar para executá-lo.
 ```
 
-Perguntas sobre conceitos ("o que é", "diferença", "explique") e pedidos sem receita seguem para o modelo. A tabela
-fica em `src/recipes.c`; todas as receitas só leem.
+Perguntas sobre conceitos ("o que é", "diferença", "explique") e pedidos sem receita seguem para o modelo. Também vão
+para o modelo os pedidos que não são só para olhar esta máquina, aqui: uma pasta ou um caminho citado ("a pasta
+WinSxS", `C:\Windows\Temp`), um pedido de agir ("posso apagar?", "como reduzo?", "como libero espaço?"), um tamanho
+que você já sabe ("tem 12 GB") e outra máquina ("o servidor"). O `/rodar` vale só para a resposta da última pergunta.
+A tabela fica em `src/recipes.c`; todas as receitas só leem.
+
+#### Produção: confirmação antes do comando
+
+Em produção (`SMOLMOE_ENV=prod`), e no modo conservador (variável ausente ou inválida), um `!comando` ou um `/rodar`
+que não seja só leitura pede confirmação. Aparecem o comando, a máquina e o motivo, e ele só roda com **sim** digitado.
+Uma resposta colada, uma que chega menos de 0,8 s depois da pergunta (uma colagem em pedaços), o fim da entrada
+e a entrada por pipe não contam. Numa máquina de desenvolvimento
+(`SMOLMOE_ENV=dev`), nada muda.
+
+```text
+[PRODUÇÃO] > !Remove-Item C:\temp\velho -Recurse
+[PRODUÇÃO] Este comando pode destruir dados: está na lista de comandos destrutivos.
+  máquina: SRV-ARQUIVOS
+  comando: Remove-Item C:\temp\velho -Recurse
+Digite sim para executar (qualquer outra resposta cancela):
+```
+
+O classificador (`src/risco.c`) é um só para o PowerShell, o cmd e o sh, e tem quatro respostas:
+
+| Resposta | Quando |
+|---|---|
+| só lê | Cada comando da linha está na tabela dos que só leem, com argumentos que continuam só lendo |
+| muda o sistema | Um cmdlet que muda, um programa que grava, um `>` para arquivo, um serviço parado ou reiniciado |
+| pode destruir dados | Uma linha "destrutivo" da lista de mudanças: `rm -r`, `Format-Volume`, `diskpart`, `\| sh`, `-EncodedCommand` |
+| desconhecido | Todo o resto: nenhum padrão casar não quer dizer seguro |
+
+A lista de mudanças é a congelada da avaliação de manutenção mais os acréscimos de `kit/lista-mudanca-acrescimos.tsv`,
+embutidos no binário (`bun scripts/gen-risco-lista.ts > src/risco_lista.inc`).
+
+Nas respostas do modelo, em produção, o texto continua aparecendo palavra por palavra, mas o primeiro bloco de código
+fica retido até a conferência terminar. Primeiro vem o aviso dos comandos que mudam ou destroem (do classificador
+local, mesmo se a conferência externa falhar) e depois o bloco.
 
 > [!NOTE]
 > **Colagem maliciosa (pastejacking): a detecção é uma mitigação, não uma garantia.** Com `--shell-escape`, o chat tenta reconhecer texto colado (bracketed paste no Linux e no macOS, linhas que chegam juntas, um pedaço que segue a colagem em até 1 s) e manda o bloco inteiro ao modelo como uma mensagem, sem executar as linhas com `!`. Um terminal sem bracketed paste ou uma colagem lenta o bastante pode parecer digitação. A proteção principal é não ligar `--shell-escape` quando você vai colar texto de origem desconhecida.
@@ -273,7 +309,12 @@ O espaço livre do disco pode ser visto com o comando `df -h` ...
 - **O risco:** quando a busca escolhe a tarefa errada, o modelo pode copiar o exemplo errado (a versão do sistema no lugar da do kernel). O aviso com o nome da tarefa existe para você perceber isso.
 - Liga sozinho no chat; `--no-book` desliga. Com `--chat --prompt`, só com `--book`.
 - As ferramentas (data, cálculo) decidem só pelas suas palavras, nunca pelos exemplos do livro.
-- O livro é `scripts/cmdcheck/livro.json`. Depois de mudá-lo, `bun scripts/cmdcheck/gen-book.ts inc > src/book_data.inc` e `bun scripts/cmdcheck/gen-book.ts golden > tests/goldens/livro-busca.tsv`. Mudar o livro ou a busca pede uma nova medição, como diz o `docs/DECISIONS.md`. `tests/livro.test.ts` confere cada catálogo no próprio sistema (o Linux no Linux e no Git Bash, o macOS no macOS, o PowerShell no Windows) e pula os outros, em vez de afrouxar a conferência.
+- **Modelos pequenos (o Qwen 0,5B, largura abaixo de 1024) ficam sem ferramentas quando o livro está ligado.** Com os dois juntos, o 0,5B confundia as descrições das ferramentas com a pergunta e as repetia em vez de responder. `--tools LISTA` religa as ferramentas pedidas; `--no-book` desliga o livro e volta as ferramentas. O 1,5B, o Gemma 1B e o Phi não mudam.
+- O livro é `scripts/cmdcheck/livro.json`. Depois de mudá-lo, `bun scripts/cmdcheck/gen-book.ts inc > src/book_data.inc` e `bun scripts/cmdcheck/gen-book.ts golden > tests/goldens/livro-busca.tsv`. Mudar o livro ou a busca pede uma nova medição, como diz o `docs/DECISIONS.md`.
+
+### Manuais de comandos (experimental)
+
+`make manuais` gera `manuais/tldr.smman` a partir do [tldr-pages](https://github.com/tldr-pages/tldr) (CC BY 4.0): exemplos reais de 7143 páginas de comandos, inclusive 65 das 80 ferramentas de segurança de uma lista local. Com `--manuais manuais/tldr.smman` (ou `SMOLMOE_MANUAIS`), uma pergunta que cita um comando leva até 3 exemplos dele ao modelo, e o chat avisa `(manual: nmap)`. Fica desligado por padrão até o teste cego mostrar ganho. Detalhes em `docs/MANUAIS.md`.
 
 ---
 
@@ -442,7 +483,7 @@ Cada resultado vem com:
 ## Documentação Complementar
 
 - **[docs/CAMINHOS.md](docs/CAMINHOS.md)** — Guia completo comparando cada modo de execução (CLI, GUI, Web, pacotes únicos) por sistema operacional.
-- **[docs/INVENTARIO.md](docs/INVENTARIO.md)** — `smolmoe-inventario`: inventário defensivo só leitura da máquina (portas, usuários, SUID, persistência, chaves SSH) e comparação entre inventários.
+- **[docs/INVENTARIO.md](docs/INVENTARIO.md)** — `smolmoe-inventario`: inventário defensivo só leitura da máquina, no Linux e no Windows (portas, usuários, persistência, binários com hash e assinatura) e comparação entre inventários.
 - **[docs/PLANO-DEFESA.md](docs/PLANO-DEFESA.md)** — Plano e revisão do uso defensivo.
 - **[docs/INSTALL.md](docs/INSTALL.md)** — Download e verificação dos binários prontos do GitHub Releases.
 - **[docs/DESKTOP.md](docs/DESKTOP.md)** — Uso, atalhos e detalhes técnicos da interface gráfica (Dear ImGui).

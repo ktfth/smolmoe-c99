@@ -4,6 +4,7 @@
 #include "platform.h"
 #include "prefixcache.h"
 #include "sha256.h"
+#include "threadpool.h"
 #include "util.h"
 
 #include <stdio.h>
@@ -325,10 +326,13 @@ static void replay(Engine *e) {
     double t0 = now_seconds();
     e->pos = e->system_len;
     if (e->hist_len) {
+        /* On failure pos stays at system_len with the history kept: the
+         * caller sees the error and engine_send rolls everything back. */
         if (model_prefill(e->model, e->hist, e->hist_len, e->pos, 0) != SM_OK) return;
         e->pos += e->hist_len;
     }
     e->stats.prefill_seconds += now_seconds() - t0;
+    e->stats.replay_seconds += now_seconds() - t0;
     e->stats.prompt_tokens += e->hist_len;
 }
 
@@ -355,6 +359,7 @@ static int ensure_room(Engine *e, uint32_t n) {
     e->nturns -= drop;
     e->anchor -= skip;
     replay(e);
+    if (sm_failed()) return 0;
     say(e, "(contexto cheio: mensagens antigas saíram da conversa)");
     return 1;
 }
@@ -404,13 +409,16 @@ static void first_reply(Engine *e, Calls *calls, uint32_t len) {
     if (sm_failed()) return;
     offer_tools(e, e->tools && tools_relevant(e->words));
     assistant_turn(e, n, calls, NULL, 0);
+    if (sm_failed()) return;
     if (e->stopped) {
         drop_stopped_call(e, calls);
         return;
     }
     if (calls->count ? all_grounded(e, calls) : (!e->tools || !chosen_tool(e))) return;
     trim_hist(e, e->anchor);
+    if (sm_failed()) return;
     if (forced_reply(e, calls, len)) {
+        if (sm_failed()) return;
         if (e->stopped) {
             drop_stopped_call(e, calls);
             return;
@@ -418,6 +426,8 @@ static void first_reply(Engine *e, Calls *calls, uint32_t len) {
         if (calls->count && all_grounded(e, calls)) return;
         trim_hist(e, e->anchor);
     }
+    /* forced_reply's 0 may carry an error; the tokenizer below would clear it. */
+    if (sm_failed()) return;
     offer_tools(e, 0);
     n = tokenizer_chat_turn(e->tok, "user", text, len, 1, e->ids);
     if (sm_failed()) return;
@@ -442,10 +452,17 @@ static int tool_round(Engine *e, Calls *calls) {
  * that attempt. */
 static void answer(Engine *e, uint32_t len) {
     Calls calls;
+    /* reply() fills it, but a prefill that fails returns before reply(). */
+    memset(&calls, 0, sizeof(calls));
     first_reply(e, &calls, len);
     if (sm_failed() || e->stopped || tool_round(e, &calls)) return;
+    if (sm_failed()) return;
     trim_hist(e, e->anchor);
     say(e, "(o resultado da ferramenta não cabe no contexto; aumente --context)");
+}
+
+const char *engine_default_system(const Tokenizer *tok) {
+    return tokenizer_is_phi(tok) ? CHAT_PHI_SYSTEM : CHAT_DEFAULT_SYSTEM;
 }
 
 const char *engine_tools_prompt(Tokenizer *tok, const char *system, uint32_t context, uint32_t *ids,
@@ -470,8 +487,9 @@ const char *engine_tools_prompt(Tokenizer *tok, const char *system, uint32_t con
     return text;
 }
 
-/* Bump when a stored system-prompt prefix would no longer match a fresh prefill. */
-#define SYSTEM_KV_EPOCH "smkv1"
+/* Bump when a stored system-prompt prefix would no longer match a fresh prefill.
+ * smkv2: the model enters the key by engine_checkpoint_id. */
+#define SYSTEM_KV_EPOCH "smkv2"
 #define CACHE_PATH 4096u
 
 static void hash_u32(Sha256 *s, uint32_t x) {
@@ -500,9 +518,34 @@ static int write_u32(FILE *f, uint32_t x) {
     return fwrite(b, 1, 4, f) == 4;
 }
 
-static int read_u32(FILE *f, uint32_t *x) {
+static unsigned char *put_u32(unsigned char *p, uint32_t x) {
+    p[0] = (unsigned char)x;
+    p[1] = (unsigned char)(x >> 8);
+    p[2] = (unsigned char)(x >> 16);
+    p[3] = (unsigned char)(x >> 24);
+    return p + 4;
+}
+
+/* Where a processed system prompt is read from: a cache file, or bytes the
+ * caller kept (Engine.system_kv). */
+typedef struct KvSource {
+    FILE *f;
+    const unsigned char *p;
+    size_t left;
+} KvSource;
+
+static int kv_read(KvSource *src, void *dst, size_t n) {
+    if (src->f) return fread(dst, 1, n, src->f) == n;
+    if (n > src->left) return 0;
+    memcpy(dst, src->p, n);
+    src->p += n;
+    src->left -= n;
+    return 1;
+}
+
+static int kv_read_u32(KvSource *src, uint32_t *x) {
     unsigned char b[4];
-    if (fread(b, 1, 4, f) != 4) return 0;
+    if (!kv_read(src, b, 4)) return 0;
     *x = (uint32_t)b[0] | (uint32_t)b[1] << 8 | (uint32_t)b[2] << 16 | (uint32_t)b[3] << 24;
     return 1;
 }
@@ -532,11 +575,133 @@ static int kv_directory(char *buf, size_t cap) {
 #endif
 }
 
+/* Above this a file's pages are let go once hashed, as the payload check
+ * does (modelfile.c), so the identity of a 34 GB mixture of experts does not
+ * fill the working set with experts the forward pass may never use. */
+#define ID_RELEASE_ABOVE ((uint64_t)8 << 30)
+
+typedef struct IdTask {
+    const unsigned char *bytes;
+    uint64_t n;
+    uint32_t blocks;
+    unsigned char *digests; /* 32 bytes per block */
+} IdTask;
+
+static void id_block(const IdTask *t, uint32_t b, unsigned char digest[32]) {
+    uint64_t at = (uint64_t)b * ENGINE_ID_BLOCK;
+    size_t len = (size_t)(t->n - at < ENGINE_ID_BLOCK ? t->n - at : ENGINE_ID_BLOCK);
+    Sha256 one;
+    if (t->n >= ID_RELEASE_ABOVE) prefetch_range(t->bytes + at, len);
+    sha256_init(&one);
+    sha256_update(&one, t->bytes + at, len);
+    sha256_final(&one, digest);
+    if (t->n >= ID_RELEASE_ABOVE) release_range(t->bytes + at, len);
+}
+
+static void id_task(void *ctx, uint32_t index, uint32_t count) {
+    IdTask *t = (IdTask *)ctx;
+    uint32_t b, begin, end;
+    split_range(t->blocks, index, count, &begin, &end);
+    for (b = begin; b < end; ++b) id_block(t, b, t->digests + (size_t)b * 32);
+}
+
+void engine_checkpoint_id(const unsigned char *bytes, uint64_t n, Pool *pool, unsigned char id[32]) {
+    IdTask t;
+    Sha256 all;
+    unsigned char digest[32];
+    uint32_t b;
+    t.bytes = bytes;
+    t.n = n;
+    t.blocks = (uint32_t)((n + ENGINE_ID_BLOCK - 1) / ENGINE_ID_BLOCK);
+    t.digests = pool && pool_threads(pool) > 1 && t.blocks > 1 ? (unsigned char *)malloc((size_t)t.blocks * 32) : NULL;
+    sha256_init(&all);
+    if (t.digests) {
+        /* The blocks are independent: each thread hashes its share, and the
+         * digests are joined in file order, so the identity is the same. */
+        pool_run(pool, id_task, &t);
+        sha256_update(&all, t.digests, (size_t)t.blocks * 32);
+        free(t.digests);
+    } else {
+        for (b = 0; b < t.blocks; ++b) {
+            id_block(&t, b, digest);
+            sha256_update(&all, digest, 32);
+        }
+    }
+    sha256_final(&all, id);
+}
+
+/* The memo of a model file's identity: "id-" and the hex of its name, the
+ * SHA-256 of the file's stamp, the checkpoint's size and its first and last
+ * ID_EDGE bytes (a bundle maps the program, so the edges tell apart two
+ * checkpoints of one file). It holds the magic, the name and the identity. */
+static const unsigned char ID_MAGIC[8] = {'S', 'M', 'I', 'D', '0', '1', 0, 1};
+#define ID_EDGE ((uint64_t)64 << 10)
+#define ID_MEMO_BYTES (8u + 32u + 32u)
+
+static int identity_memo_path(const Engine *e, char *path, size_t cap, unsigned char name[32]) {
+    const Model *m = e->model;
+    const uint64_t *stamp = e->checkpoint_stamp;
+    uint64_t edge = m->checkpoint_bytes < ID_EDGE ? m->checkpoint_bytes : ID_EDGE;
+    char dir[CACHE_PATH], hex[65];
+    Sha256 s;
+    uint32_t i;
+    int npath;
+    if (!stamp || !(stamp[0] | stamp[1] | stamp[2] | stamp[3]) || !kv_directory(dir, sizeof(dir))) return 0;
+    sha256_init(&s);
+    sha256_update(&s, ID_MAGIC, sizeof(ID_MAGIC));
+    for (i = 0; i < 4; ++i) hash_mem(&s, &stamp[i], sizeof(stamp[i]));
+    hash_mem(&s, &m->checkpoint_bytes, sizeof(m->checkpoint_bytes));
+    sha256_update(&s, m->checkpoint, (size_t)edge);
+    sha256_update(&s, m->checkpoint + (m->checkpoint_bytes - edge), (size_t)edge);
+    sha256_final(&s, name);
+    to_hex(name, hex);
+    npath = snprintf(path, cap, "%s/id-%s", dir, hex);
+    return npath > 0 && (size_t)npath < cap;
+}
+
+static int read_identity_memo(const char *path, const unsigned char name[32], unsigned char id[32]) {
+    unsigned char buf[ID_MEMO_BYTES + 1];
+    FILE *f = open_file(path, "rb");
+    size_t got;
+    if (!f) return 0;
+    got = fread(buf, 1, sizeof(buf), f);
+    fclose(f);
+    if (got != ID_MEMO_BYTES || memcmp(buf, ID_MAGIC, 8) || memcmp(buf + 8, name, 32)) return 0;
+    memcpy(id, buf + 40, 32);
+    return 1;
+}
+
+static void write_identity_memo(const char *path, const unsigned char name[32], const unsigned char id[32]) {
+    char tmp[CACHE_PATH];
+    FILE *f;
+    int npath = snprintf(tmp, sizeof(tmp), "%s.%u.tmp", path, process_id()), wrote;
+    if (npath < 0 || npath >= (int)sizeof(tmp) || !(f = open_file(tmp, "wb"))) return;
+    wrote = fwrite(ID_MAGIC, 1, 8, f) == 8 && fwrite(name, 1, 32, f) == 32 && fwrite(id, 1, 32, f) == 32;
+    if (fclose(f) || !wrote || !replace_file(tmp, path)) remove(tmp);
+}
+
+/* The model file's identity: the caller's (checkpoint_id), else the memo kept
+ * under the file's stamp, else the hash of the whole file, then kept. */
+static void model_identity(const Engine *e, unsigned char id[32]) {
+    const Model *m = e->model;
+    char path[CACHE_PATH];
+    unsigned char name[32];
+    int memo;
+    if (e->checkpoint_id) {
+        memcpy(id, e->checkpoint_id, 32);
+        return;
+    }
+    memo = identity_memo_path(e, path, sizeof(path), name);
+    if (memo && read_identity_memo(path, name, id)) return;
+    engine_checkpoint_id(m->checkpoint, m->checkpoint_bytes, m->pool, id);
+    if (memo) write_identity_memo(path, name, id);
+}
+
 static int system_kv_key(const Engine *e, const uint32_t *ids, uint32_t n, unsigned char out[32]) {
     const Config *c = &e->model->c;
     const Model *m = e->model;
     Sha256 s;
-    unsigned char dtype = (unsigned char)m->kv_f16;
+    unsigned char dtype = (unsigned char)m->kv_f16, id[32];
     uint32_t i;
     if (!m->checkpoint || m->checkpoint_bytes > SIZE_MAX) return 0;
     sha256_init(&s);
@@ -554,6 +719,7 @@ static int system_kv_key(const Engine *e, const uint32_t *ids, uint32_t n, unsig
     hash_u32(&s, c->shared);
     hash_u32(&s, c->qkv_bias);
     hash_u32(&s, c->gemma3);
+    if (c->router_softmax) hash_u32(&s, c->qk_norm * 2 + c->router_softmax); /* only softmax routing: older hashes stay */
     hash_u32(&s, c->head_dim);
     hash_u32(&s, c->rotary_dim);
     hash_u32(&s, c->sliding_window);
@@ -572,7 +738,8 @@ static int system_kv_key(const Engine *e, const uint32_t *ids, uint32_t n, unsig
     }
     hash_u32(&s, n);
     for (i = 0; i < n; ++i) hash_u32(&s, ids[i]);
-    sha256_update(&s, m->checkpoint, (size_t)m->checkpoint_bytes);
+    model_identity(e, id);
+    sha256_update(&s, id, 32);
     sha256_final(&s, out);
     return 1;
 }
@@ -586,38 +753,92 @@ static void hash_prefix(Model *m, uint32_t ntok, Sha256 *s) {
     }
 }
 
-static const unsigned char KV_MAGIC[8] = {'S', 'M', 'K', 'V', 'C', '1', 0, 1};
+/* SMKVC2: the magic, the key the record was made for (system_kv_key), the
+ * dimensions, each layer's keys and values, and the SHA-256 of that KV.
+ * SMKVC1 records had no key, so any same-sized record passed. */
+static const unsigned char KV_MAGIC[8] = {'S', 'M', 'K', 'V', 'C', '2', 0, 1};
+#define KV_HEADER_BYTES (8u + 32u + 16u)
 
-/* Loads positions [0, n) when the file matches. A short or corrupt file leaves
- * those positions dirty; the caller prefills them. Returns 1 on a hit. */
-static int load_system_kv(Engine *e, const char *path, uint32_t n) {
+static int kv_at_end(KvSource *src) { return src->f ? fgetc(src->f) == EOF : src->left == 0; }
+
+/* Loads positions [0, n) when the record is this key's and intact, to the
+ * last byte. A short, foreign or corrupt record leaves those positions dirty;
+ * the caller prefills them. Returns 1 on a hit. */
+static int read_system_kv(Engine *e, KvSource *src, uint32_t n, const unsigned char key[32]) {
     Model *m = e->model;
-    unsigned char got[32], expect[32], magic[8];
+    unsigned char got[32], expect[32], magic[8], stamped[32];
     uint32_t kn, layers, kv_dim, elem, layer;
     size_t bytes;
     Sha256 s;
-    FILE *f;
-    int ok = 0;
-    f = open_file(path, "rb");
-    if (!f) return 0;
-    if (fread(magic, 1, 8, f) != 8 || memcmp(magic, KV_MAGIC, 8) || !read_u32(f, &kn) || !read_u32(f, &layers) ||
-        !read_u32(f, &kv_dim) || !read_u32(f, &elem))
-        goto done;
-    if (kn != n || layers != m->c.layers || kv_dim != m->kv_dim || elem != (m->kv_f16 ? 2u : 4u)) goto done;
+    if (!kv_read(src, magic, 8) || memcmp(magic, KV_MAGIC, 8) || !kv_read(src, stamped, 32) ||
+        memcmp(stamped, key, 32) || !kv_read_u32(src, &kn) || !kv_read_u32(src, &layers) ||
+        !kv_read_u32(src, &kv_dim) || !kv_read_u32(src, &elem))
+        return 0;
+    if (kn != n || layers != m->c.layers || kv_dim != m->kv_dim || elem != (m->kv_f16 ? 2u : 4u)) return 0;
     bytes = mul_size(mul_size(n, m->kv_dim), elem);
     for (layer = 0; layer < layers; ++layer) {
-        if (fread(model_kv_layer(m, layer, 0), 1, bytes, f) != bytes ||
-            fread(model_kv_layer(m, layer, 1), 1, bytes, f) != bytes)
-            goto done;
+        if (!kv_read(src, model_kv_layer(m, layer, 0), bytes) || !kv_read(src, model_kv_layer(m, layer, 1), bytes))
+            return 0;
     }
-    if (fread(got, 1, 32, f) != 32) goto done;
+    if (!kv_read(src, got, 32) || !kv_at_end(src)) return 0;
     sha256_init(&s);
     hash_prefix(m, n, &s);
     sha256_final(&s, expect);
-    ok = memcmp(got, expect, 32) == 0;
-done:
-    fclose(f);
+    return memcmp(got, expect, 32) == 0;
+}
+
+static int load_system_kv(Engine *e, const char *path, uint32_t n, const unsigned char key[32]) {
+    KvSource src;
+    int ok;
+    memset(&src, 0, sizeof(src));
+    src.f = open_file(path, "rb");
+    if (!src.f) return 0;
+    ok = read_system_kv(e, &src, n, key);
+    fclose(src.f);
     return ok;
+}
+
+static uint32_t system_tokens(Engine *e);
+
+/* The system prompt's key, worked out once per engine and kept: without a
+ * checkpoint id it hashes the whole model file. ids[0..n) is the prompt. */
+static int known_key(Engine *e, const uint32_t *ids, uint32_t n) {
+    if (!e->system_keyed) e->system_keyed = system_kv_key(e, ids, n, e->system_key);
+    return e->system_keyed;
+}
+
+/* The key the export stamps, once engine_start processed the prompt. */
+static int export_key(Engine *e) {
+    uint32_t n;
+    if (e->system_keyed) return 1;
+    n = system_tokens(e);
+    return !sm_failed() && n == e->system_len && known_key(e, e->ids, n);
+}
+
+size_t engine_export_system_kv(Engine *e, unsigned char *out, size_t cap) {
+    Model *m = e->model;
+    uint32_t n = e->system_len, layer, elem = m->kv_f16 ? 2u : 4u;
+    size_t bytes = mul_size(mul_size(n, m->kv_dim), elem);
+    size_t size = add_size(add_size(KV_HEADER_BYTES, mul_size(mul_size(bytes, 2), m->c.layers)), 32);
+    unsigned char *p = out;
+    Sha256 s;
+    if (sm_failed() || !export_key(e)) return 0;
+    if (!out || cap < size) return size;
+    memcpy(p, KV_MAGIC, 8);
+    memcpy(p + 8, e->system_key, 32);
+    p = put_u32(p + 40, n);
+    p = put_u32(p, m->c.layers);
+    p = put_u32(p, m->kv_dim);
+    p = put_u32(p, elem);
+    for (layer = 0; layer < m->c.layers; ++layer) {
+        memcpy(p, model_kv_layer(m, layer, 0), bytes);
+        memcpy(p + bytes, model_kv_layer(m, layer, 1), bytes);
+        p += 2 * bytes;
+    }
+    sha256_init(&s);
+    hash_prefix(m, n, &s);
+    sha256_final(&s, p);
+    return size;
 }
 
 static void save_system_kv(Engine *e, const char *dir, const unsigned char key[32], uint32_t n) {
@@ -637,7 +858,7 @@ static void save_system_kv(Engine *e, const char *dir, const unsigned char key[3
     f = open_file(tmp, "wb");
     if (!f) return;
     bytes = mul_size(mul_size(n, m->kv_dim), m->kv_f16 ? 2u : 4u);
-    wrote = fwrite(KV_MAGIC, 1, 8, f) == 8 && write_u32(f, n) && write_u32(f, m->c.layers) && write_u32(f, m->kv_dim) &&
+    wrote = fwrite(KV_MAGIC, 1, 8, f) == 8 && fwrite(key, 1, 32, f) == 32 && write_u32(f, n) && write_u32(f, m->c.layers) && write_u32(f, m->kv_dim) &&
             write_u32(f, m->kv_f16 ? 2u : 4u);
     for (layer = 0; wrote && layer < m->c.layers; ++layer)
         wrote = fwrite(model_kv_layer(m, layer, 0), 1, bytes, f) == bytes &&
@@ -653,23 +874,58 @@ static void save_system_kv(Engine *e, const char *dir, const unsigned char key[3
     if (!replace_file(tmp, final_path)) remove(tmp);
 }
 
-/* The automatic cache of the system prompt's KV in the user cache directory
- * (SMOLMOE_KV_CACHE), keyed by the model, the prompt and this build. */
+/* The system prompt's prefill, batch by batch when someone watches its
+ * progress: the same forward passes as one model_prefill call. */
+static sm_status prefill_system(Engine *e, uint32_t n) {
+    uint32_t done = 0, step = e->model->batch;
+    if (!e->sink.progress) return model_prefill(e->model, e->ids, n, 0, 0);
+    e->sink.progress(e->sink.ctx, 0, n);
+    while (done < n) {
+        uint32_t chunk = n - done < step ? n - done : step;
+        sm_status st = model_prefill(e->model, e->ids + done, chunk, done, 0);
+        if (st != SM_OK) return st;
+        done += chunk;
+        e->sink.progress(e->sink.ctx, done, n);
+    }
+    return SM_OK;
+}
+
+/* The automatic cache of the system prompt's KV: the copy the caller kept
+ * (Engine.system_kv), else the user cache directory (SMOLMOE_KV_CACHE), keyed
+ * by the model, the prompt and this build. */
 static void auto_system_kv(Engine *e, uint32_t n) {
     char dir[CACHE_PATH];
-    unsigned char key[32];
-    int keyed = kv_directory(dir, sizeof(dir)) && system_kv_key(e, e->ids, n, key);
+    unsigned char *key = e->system_key;
+    int keyed, have_dir = kv_directory(dir, sizeof(dir));
     double t0;
+    /* The key is the whole model file's hash unless the caller brought it
+     * (checkpoint_id): work it out only when something will use it. */
+    if (have_dir || e->system_kv || e->checkpoint_id) {
+        double k0 = now_seconds();
+        known_key(e, e->ids, n);
+        e->stats.key_seconds = now_seconds() - k0;
+    }
+    if (e->system_kv && e->system_keyed) {
+        KvSource src;
+        memset(&src, 0, sizeof(src));
+        src.p = e->system_kv;
+        src.left = e->system_kv_len;
+        if (read_system_kv(e, &src, n, key)) {
+            e->stats.system_kv = 2;
+            return;
+        }
+    }
+    keyed = have_dir && e->system_keyed;
     if (keyed) {
         char path[CACHE_PATH], hex[65];
         int npath;
         to_hex(key, hex);
         npath = snprintf(path, sizeof(path), "%s/%s", dir, hex);
-        if (npath > 0 && npath < (int)sizeof(path) && load_system_kv(e, path, n)) e->stats.system_kv = 2;
+        if (npath > 0 && npath < (int)sizeof(path) && load_system_kv(e, path, n, key)) e->stats.system_kv = 2;
     }
     if (e->stats.system_kv == 2) return;
     t0 = now_seconds();
-    if (model_prefill(e->model, e->ids, n, 0, 0) != SM_OK) return;
+    if (prefill_system(e, n) != SM_OK) return;
     e->stats.prefill_seconds = now_seconds() - t0;
     e->stats.prompt_tokens = n;
     if (keyed) {
@@ -693,10 +949,22 @@ static void named_prefix_cache(Engine *e, uint32_t n) {
         say(e, "(não consegui gravar o cache do prompt de sistema; o chat segue sem ele)");
 }
 
-static void engine_start_body(Engine *e) {
+/* The system prompt's tokens, into e->ids (for Gemma 3, without the tools section). */
+static uint32_t system_tokens(Engine *e) {
     const char *tools_hdr = e->model->c.gemma3 ? strstr(e->system, "\n\n# Tools") : NULL;
     uint32_t sys_len = tools_hdr ? (uint32_t)(tools_hdr - e->system) : (uint32_t)strlen(e->system);
-    uint32_t n = tokenizer_chat_turn(e->tok, "system", (const unsigned char *)e->system, sys_len, 0, e->ids);
+    return tokenizer_chat_turn(e->tok, "system", (const unsigned char *)e->system, sys_len, 0, e->ids);
+}
+
+int engine_system_kv_key(Engine *e, unsigned char key[32]) {
+    uint32_t n = e->system_keyed ? 0 : system_tokens(e);
+    if (sm_failed() || !known_key(e, e->ids, n)) return 0;
+    memcpy(key, e->system_key, 32);
+    return 1;
+}
+
+static void engine_start_body(Engine *e) {
+    uint32_t n = system_tokens(e);
     if (!e->mem) sm_fail(SM_ERR_STATE, "internal error: engine has no heap");
     memset(&e->stats, 0, sizeof(e->stats));
     if (sm_failed()) return;
@@ -708,8 +976,12 @@ static void engine_start_body(Engine *e) {
     }
     e->hist_len = e->nturns = e->anchor = 0;
     if (n + CLOSE_RESERVE + 16 > e->model->context) sm_fail(SM_ERR_RANGE, "the system prompt does not fit in --context");
-    if (e->prefix_cache) named_prefix_cache(e, n);
-    else auto_system_kv(e, n);
+    {
+        double s0 = now_seconds();
+        if (e->prefix_cache) named_prefix_cache(e, n);
+        else auto_system_kv(e, n);
+        e->stats.system_seconds = now_seconds() - s0;
+    }
     if (sm_failed()) return;
     e->system_len = e->pos = n;
     e->message = e->words = NULL;
@@ -733,7 +1005,7 @@ static int engine_send_body(Engine *e, const char *text, uint32_t len, uint32_t 
     /* Anything already committed may leave; the message about to be added may not. */
     e->anchor = e->hist_len;
     if (!ensure_room(e, n)) {
-        say(e, "(mensagem longa demais para o contexto; aumente --context)");
+        if (!sm_failed()) say(e, "(mensagem longa demais para o contexto; aumente --context)");
         return 0;
     }
     e->message = text;
@@ -769,8 +1041,11 @@ int engine_send_prefixed(Engine *e, const char *text, uint32_t len, uint32_t pre
     st = sm_protect(engine_send_protected, &a);
     e->pasted = 0; /* holds for one message, whatever the outcome */
     if (st != SM_OK) {
+        /* Back to the system prompt, history and KV position together, as
+         * engine.h promises; the reply-time ban on EOS goes with them. */
+        engine_reset(e);
+        e->banned[EOS_ID] = 0;
         e->message = e->words = NULL;
-        e->pos = e->system_len;
         e->stopped = 1;
         return -1;
     }

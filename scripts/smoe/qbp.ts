@@ -13,9 +13,10 @@
  */
 export const NORMALIZER = { none: 0, nfc: 1 } as const;
 /** llama3 = the qwen2 regex with \p{N}{1,3}, plus ignore_merges (a pre-token that is a whole piece is that token). */
-export const PRETOKENIZER = { qwen2: 1, o200k: 2, gemma: 3, llama3: 4 } as const;
-/** chatmlBos = ChatML whose sequence (and plain text) starts with BOS (256). */
-export const TEMPLATE = { none: 0, chatml: 1, phi: 2, gemma: 3, chatmlBos: 4 } as const;
+export const PRETOKENIZER = { qwen2: 1, o200k: 2, gemma: 3, llama3: 4, gpt2: 5 } as const;
+/** chatmlBos = ChatML whose sequence (and plain text) starts with BOS (256); deepseek = the DeepSeek-R1 distills;
+ * granite = Granite 3 (no BOS: 256 is <|start_of_role|>). */
+export const TEMPLATE = { none: 0, chatml: 1, phi: 2, gemma: 3, chatmlBos: 4, deepseek: 5, granite: 6 } as const;
 export type Normalizer = (typeof NORMALIZER)[keyof typeof NORMALIZER];
 export type PreTokenizer = (typeof PRETOKENIZER)[keyof typeof PRETOKENIZER];
 export type ChatTemplate = (typeof TEMPLATE)[keyof typeof TEMPLATE];
@@ -40,6 +41,12 @@ const MAX_PIECE = 65536;
 const MAX_PAYLOAD = 67108864;
 const MAGIC = [0x53, 0x4d, 0x51, 0x42, 0x50, 0x31, 0x00]; /* "SMQBP1\0" */
 const PHI_MARKERS = ["<|system|>", "<|user|>", "<|assistant|>"];
+export const DEEPSEEK_BOS = "<｜begin▁of▁sentence｜>";
+export const DEEPSEEK_EOS = "<｜end▁of▁sentence｜>";
+export const GRANITE_ROLE_START = "<|start_of_role|>";
+export const GRANITE_ROLE_END = "<|end_of_role|>";
+export const GRANITE_EOS = "<|end_of_text|>";
+const DEEPSEEK_MARKERS = ["<｜User｜>", "<｜Assistant｜>"];
 
 const fail = (text: string): never => { throw new Error(text); };
 const encoder = new TextEncoder();
@@ -92,8 +99,8 @@ function parseHeader(view: DataView, vocab: number): { header: QbpHeader; size: 
   if (view.byteLength < 32) fail("truncated Qwen tokenizer: header");
   const normalizer = view.getUint32(20, true), pretokenizer = view.getUint32(24, true), template = view.getUint32(28, true);
   if (normalizer > 1) fail(`unknown normalizer ${normalizer}`);
-  if (pretokenizer < 1 || pretokenizer > 4) fail(`unknown pre-tokenizer ${pretokenizer}`);
-  if (template > 4) fail(`unknown chat template ${template}`);
+  if (pretokenizer < 1 || pretokenizer > 5) fail(`unknown pre-tokenizer ${pretokenizer}`);
+  if (template > 6) fail(`unknown chat template ${template}`);
   return {
     header: { version: 2, normalizer: normalizer as Normalizer, pretokenizer: pretokenizer as PreTokenizer,
       template: template as ChatTemplate },
@@ -125,6 +132,15 @@ function checkTemplate(t: QbpTokenizer): void {
     if (!hasSpecial("<start_of_turn>")) fail("gemma template needs the special token <start_of_turn>");
     if (!same(t.pieces[257]!, "<end_of_turn>") || !same(t.pieces[256]!, "<bos>"))
       fail("gemma template needs <bos> at 256 and <end_of_turn> at 257");
+  } else if (t.header.template === TEMPLATE.deepseek) {
+    for (const m of DEEPSEEK_MARKERS) if (!hasSpecial(m)) fail(`deepseek template needs the special token ${m}`);
+    if (!t.pieces.some((p, i) => i >= 256 && !t.special[i] && same(p, "<think>"))) fail("deepseek template needs a plain <think> token");
+    if (!same(t.pieces[256]!, DEEPSEEK_BOS) || !same(t.pieces[257]!, DEEPSEEK_EOS))
+      fail(`deepseek template needs ${DEEPSEEK_BOS} at 256 and ${DEEPSEEK_EOS} at 257`);
+  } else if (t.header.template === TEMPLATE.granite) {
+    if (!hasSpecial(GRANITE_ROLE_END)) fail(`granite template needs the special token ${GRANITE_ROLE_END}`);
+    if (!same(t.pieces[256]!, GRANITE_ROLE_START) || !same(t.pieces[257]!, GRANITE_EOS))
+      fail(`granite template needs ${GRANITE_ROLE_START} at 256 and ${GRANITE_EOS} at 257`);
   }
 }
 
@@ -141,7 +157,9 @@ export function parseQbp(bytes: Uint8Array, vocab: number): QbpTokenizer {
     if (!n || n > MAX_PIECE || n > total - used || flag > 1) fail("invalid Qwen piece");
     if (p + 8 + n > bytes.length) fail("truncated Qwen tokenizer: piece bytes");
     const piece = bytes.slice(p + 8, p + 8 + n);
-    if (i < 256 && (n !== 1 || piece[0] !== i || flag)) fail("invalid Qwen byte-token permutation");
+    /* a flagged byte is one the vocabulary lacks: only those that no text has (RARE_BYTE in hf/bpe-tokenizer.ts) */
+    const rare = i === 0xc0 || i === 0xc1 || i === 0xf1 || i >= 0xf5;
+    if (i < 256 && (n !== 1 || piece[0] !== i || (flag && !rare))) fail("invalid Qwen byte-token permutation");
     pieces.push(piece);
     special[i] = flag;
     used += n;

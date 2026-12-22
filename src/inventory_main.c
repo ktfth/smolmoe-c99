@@ -5,6 +5,9 @@
 #endif
 
 #include "inventory.h"
+#if defined(_WIN32)
+#  include "inventory_win.h"
+#endif
 
 #include <errno.h>
 #include <stdio.h>
@@ -22,11 +25,20 @@ static void usage(void) {
           "     smolmoe-inventario --comparar ANTES DEPOIS\n"
           "\n"
           "  Sem opções, lê esta máquina (só leitura) e escreve o relatório no stdout:\n"
+#if defined(_WIN32)
+          "  chaves Run, pastas Inicializar, serviços, drivers, tarefas agendadas, WMI,\n"
+          "  portas em escuta, usuários, administradores, e o hash e a assinatura de cada\n"
+          "  binário apontado. Rode como administrador para ver mais.\n"
+          "  --raiz PASTA     só no Linux\n"
+          "  --saida ARQUIVO  grava o relatório em ARQUIVO, legível só por você e pelos\n"
+          "                   administradores (disco local NTFS, substituição atômica)\n"
+#else
           "  portas em escuta, usuários com login, grupos administrativos, binários SUID,\n"
           "  caminhos graváveis por todos, pontos de inicialização, chaves SSH autorizadas\n"
           "  e configurações de segurança (com hash). Rode como root para cobertura completa.\n"
           "  --raiz PASTA     lê um sistema montado em PASTA (ex.: disco de outra máquina)\n"
           "  --saida ARQUIVO  grava o relatório em ARQUIVO (permissão 0600, substituição atômica)\n"
+#endif
           "  --comparar A B   mostra o que mudou de A para B: + novo, - removido, ~ alterado;\n"
           "                   notas de cobertura (caminhos sem acesso) também entram.\n"
           "                   Sai com 0 sem mudanças, 1 com mudanças, 2 em erro.\n",
@@ -34,7 +46,6 @@ static void usage(void) {
     exit(2);
 }
 
-#if !defined(_WIN32)
 static void summary(const InvList *items, const InvList *notes) {
     size_t i = 0;
     fputs("smolmoe-inventario:", stderr);
@@ -45,6 +56,15 @@ static void summary(const InvList *items, const InvList *notes) {
         fprintf(stderr, " %.*s=%zu", (int)len, s, n);
     }
     fprintf(stderr, " (%zu notas)\n", notes->count);
+}
+
+#if defined(_WIN32)
+/* Reports and messages are UTF-8; a console left in another code page would garble them. */
+static UINT console_cp;
+static void restore_console(void) { SetConsoleOutputCP(console_cp); }
+static void utf8_console(void) {
+    console_cp = GetConsoleOutputCP();
+    if (console_cp && console_cp != CP_UTF8 && SetConsoleOutputCP(CP_UTF8)) atexit(restore_console);
 }
 #endif
 
@@ -104,12 +124,21 @@ static int compare(const char *a, const char *b) {
 
 int main(int argc, char **argv) {
     const char *root = "", *output = NULL;
-    char host[256] = "?", when[32] = "?", tmp[4096];
+    char host[256] = "?", when[32] = "?";
+#if defined(_WIN32)
+    char err[4600] = "";
+#else
+    char tmp[4096];
+#endif
     time_t now = time(NULL);
     struct tm *tm = localtime(&now);
     InvList items, notes;
     FILE *f = stdout;
     int a;
+#if defined(_WIN32)
+    argv = win_args(&argc);
+    utf8_console();
+#endif
 
     for (a = 1; a < argc; ++a) {
         if (!strcmp(argv[a], "--comparar")) {
@@ -123,12 +152,10 @@ int main(int argc, char **argv) {
     }
 
 #if defined(_WIN32)
-    /* Collection reads Linux files; only --comparar is offered here. */
-    (void)root, (void)output, (void)host, (void)when, (void)tmp, (void)tm, (void)items, (void)notes, (void)f;
-    fputs("smolmoe-inventario: a coleta só existe para Linux; --comparar funciona aqui.\n", stderr);
-    return 2;
+    win_host(host, sizeof(host));
 #else
     if (gethostname(host, sizeof(host) - 1)) snprintf(host, sizeof(host), "?");
+#endif
     if (tm) strftime(when, sizeof(when), "%Y-%m-%dT%H:%M", tm);
 
     inv_init(&items);
@@ -140,6 +167,17 @@ int main(int argc, char **argv) {
         return 2;
     }
 
+#if defined(_WIN32)
+    if (output) {
+        if (!win_save(output, &items, &notes, host, when, err, sizeof(err))) {
+            fprintf(stderr, "smolmoe-inventario: %s\n", err);
+            return 2;
+        }
+    } else {
+        inventory_write(f, &items, &notes, host, when, root);
+        if (fflush(f) || ferror(f)) return 2;
+    }
+#else
     if (output) {
         /* A fresh, exclusive temporary file (mkstemp: 0600, never an existing path or link),
          * renamed over the output: the report is root's view of the system, not for other users. */
@@ -162,9 +200,9 @@ int main(int argc, char **argv) {
     } else if (fflush(stdout) || ferror(stdout)) {
         return 2;
     }
+#endif
     summary(&items, &notes);
     inv_free(&items);
     inv_free(&notes);
     return 0;
-#endif
 }

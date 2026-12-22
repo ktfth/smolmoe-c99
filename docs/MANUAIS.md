@@ -1,0 +1,150 @@
+# Manuais de comandos (tldr-pages)
+
+Os manuais dão ao modelo exemplos reais de linha de comando de 7143 páginas do tldr-pages (Linux, Windows e
+multiplataforma; 7055 nomes diferentes, porque um nome pode ter página em mais de uma plataforma). Das 80 ferramentas
+da lista local `scripts/manuais/kali.ts`, 65 têm página. Os manuais complementam o livro de comandos (`src/book.c`):
+o livro cobre as tarefas de manutenção com exemplos em português, e os manuais cobrem os comandos que a pergunta
+cita pelo nome. 6999 nomes podem ser achados assim. Os outros 56 só entram pela busca por tarefa: são palavras comuns
+(`file`, `top`, `date`), nomes de uma letra (`x`, `q`) e sinais (`[`, `%`).
+
+Os manuais estão **desligados por padrão** até o eval cego (abaixo) mostrar ganho.
+
+## Como usar
+
+```sh
+make manuais                                  # baixa o tldr-pages no commit fixo e gera manuais/tldr.smman
+build/smolmoe --manuais manuais/tldr.smman    # chat com os manuais
+```
+
+Também dá para ligar pela variável `SMOLMOE_MANUAIS=manuais/tldr.smman`. No chat, a linha `(manual: nmap)` no
+stderr diz qual manual foi junto da mensagem. Com `--chat --prompt`, os manuais valem sem `--book`.
+
+Os dados vêm do [tldr-pages](https://github.com/tldr-pages/tldr), sob CC BY 4.0 (veja `THIRD_PARTY.md`). O arquivo
+gerado tem cerca de 4,5 MB e ocupa uns 6,4 MB de memória, contados à parte do orçamento do modelo. O tempo de carga
+e o de busca ainda não foram medidos: houve só uma sonda, sem repetição (uns 70 ms de carga, menos de 2 ms por busca).
+
+**Confiança:** o arquivo é lido como dado confiável, do mesmo jeito que o modelo. O carregador recusa arquivos
+malformados (contagens fora do intervalo, bytes de controle ou NUL, três crases seguidas, que fechariam o bloco do
+prompt, páginas fora de ordem), mas um arquivo bem formado com exemplos maliciosos passaria. Gere o seu com
+`make manuais`. Num clone, o gerador só lê os arquivos que o git versiona (um arquivo solto ou ignorado na pasta não
+entra) e para se o git falhar; o cabeçalho traz o commit do tldr-pages, com `+modificado` quando um arquivo versionado
+foi mudado, e `baixar.ts` se recusa a seguir nesse caso.
+
+## O que vai para o modelo
+
+Antes da mensagem vai um bloco como este, com no máximo 3 exemplos da página:
+
+````text
+Exemplos do manual de tar (tldr-pages): Ferramenta de compressão de arquivos
+```bash
+# Extrai arquivos de um arquivo (compactado)
+tar xvf <path/to/source.tar.ext>
+...
+```
+````
+
+As descrições estão em português quando o exemplo tem par na tradução: o par é o exemplo com o mesmo comando, com
+as opções iguais (as do Linux, com `-`, e as do Windows, com `/`), as escolhas iguais, todas elas (`{{1|2|9}}`), os números iguais (`head -n {{10}}`) e só os valores a
+preencher trocados (`{{package}}` e `{{pacote}}`). Nunca vale a posição na página, porque as traduções ficam para trás e
+mudam a ordem. 473 páginas têm todos os exemplos em português; outras têm só os que acharam par.
+Páginas que só apontam para outra (`netexec` é apelido de `nxc`) levam os exemplos da original. Nas outras, as
+descrições ficam em inglês. Páginas do Windows vão num bloco `powershell`, as demais num bloco `bash`.
+
+## Como a página é escolhida
+
+Na ordem abaixo; a primeira regra que acha alguma coisa vale:
+
+1. **Pelo nome.** Uma palavra da mensagem que é o nome de uma página: "como usar o **nmap**...". Duas palavras viram
+   uma página composta ("git commit" é `git-commit`). Não contam como nome:
+   - palavras com acento ("força" não é `for`);
+   - opções ("-sV");
+   - pedaços de um caminho (`/opt/lab`, `C:\Windows`);
+   - palavras em maiúsculas quando a mensagem tem duas ou mais ("HTTP HEAD"); uma sozinha conta ("Rode o NMAP");
+   - nomes que também são palavras comuns, do português ou do inglês técnico (`date`, `time`, `host`, `hash`, `para`;
+     lista em `scripts/manuais/gen.ts`), e os que as próprias descrições em português do tldr usam como palavra
+     comum: pelo menos 5 vezes e, por palavra escrita, mais de 4 vezes o que aparecem nas inglesas (`nova`, `ex`).
+
+   Quando a mensagem cita mais de um comando, ganha o comando cujos exemplos usam o outro: em "força bruta no ssh com
+   o hydra", os exemplos do `hydra` citam ssh, então vai o `hydra`. Num chat de Windows vale primeiro a página
+   `windows/` de um nome, nos outros a `linux/`, e depois a comum. Um nome que só tem página da outra plataforma
+   ainda vale, com o bloco da shell dela: quem pergunta pelo `ipconfig` num Linux quer saber do comando do Windows.
+   O nome vem antes do livro: uma mensagem que cita um comando leva a página dele mesmo quando também casa uma tarefa
+   do livro.
+2. **O livro de comandos**, quando está ligado e a mensagem casa uma tarefa dele.
+3. **Pela tarefa.** As palavras da mensagem, reduzidas ao radical pelo mesmo stemmer do livro, contra as descrições
+   de cada exemplo. Um glossário de uns 200 termos leva o português ao inglês das descrições (senha → password,
+   escanear → scan). Cada radical pesa pela raridade (idf). O exemplo precisa de pelo menos 12000 pontos, vindos de
+   pelo menos 2 palavras diferentes da mensagem. Os limiares foram escolhidos testando perguntas do dia a dia e de
+   manutenção: com 8000, entravam páginas sem relação (`bpftool` para "dispositivos na minha rede").
+
+Dentro da página vão os exemplos que mais casam com a mensagem, completados pelos primeiros da página até 3, na
+ordem da página.
+
+**Segurança:** os manuais só põem exemplos no prompt e não mudam o que acontece com a resposta. No chat interativo,
+ela passa pela conferência de comandos e pelo classificador de risco como antes, nas mesmas condições (terminal,
+opções, blocos de código). Com `--chat --prompt` não há conferência nem aviso, com ou sem manuais: a resposta só é
+impressa.
+
+## O eval cego
+
+`scripts/manuais/eval.ts` compara, nas mesmas perguntas, quatro braços:
+
+| braço | o que vai no prompt |
+|---|---|
+| A | só a pergunta |
+| M | a pergunta com `--manuais` |
+| L | a pergunta com o livro (`--book`) |
+| LM | os dois |
+
+A regra para ligar os manuais por padrão, as duas condições juntas: M contra A, ou LM contra L, conserta mais do que
+quebra com p < 0,05 no teste do sinal pareado unilateral, e a mediana do tempo por resposta fica em no máximo o dobro
+da do outro braço. O resumo dá uma decisão só, com esses dois contrastes. LM contra A aparece só como informação: ele
+contaria o ganho do livro como se fosse dos manuais.
+
+Só conta a resposta final, depois do último `</think>`; um pensamento que não fechou (resposta cortada pelo limite de
+tokens) conta como resposta vazia. Um mesmo comando de um bloco de código (uma linha, com as continuações `\` do sh ou
+a crase do PowerShell) precisa casar todos os padrões obrigatórios. Os padrões não distinguem maiúsculas: `-L` e
+`-l` são iguais para eles.
+
+Os braços de uma pergunta rodam em seguida, numa das ordens que equilibram cada par (cada rotação e a inversa dela). As
+perguntas recebem as ordens embaralhadas pelo hash do id, não pela posição no conjunto, e cada resposta guarda a posição
+em que rodou. O tempo é o relógio de cada execução inteira. Cada resposta guarda o hash do conjunto (que inclui a
+rubrica), do binário, dos manuais, do modelo, da config e do tokenizador. O `gerar` não continua um arquivo de outra
+origem. O `resumo` recusa um braço que não tenha exatamente as perguntas do conjunto lido agora, uma vez cada, todas
+daquele braço e da mesma origem. Ele lista as perguntas consertadas e quebradas e repete cada comparação sem as cinco
+perguntas expostas na revisão (abaixo), só como análise de sensibilidade: a decisão usa o conjunto inteiro.
+
+O conjunto (`tests/evals/manuais/perguntas.json`, 120 perguntas, no formato do `tests/evals/livro-2`) foi escrito
+pelo painel adversário sem ler os manuais, a busca nem este documento. Cinco itens (man-028, 040, 085, 092 e 117)
+apareceram nos achados da revisão; as correções que eles motivaram são regras gerais, nunca ajustes para eles
+(`docs/DECISIONS.md`, iteração 15).
+
+```sh
+bun scripts/manuais/eval.ts gerar --bracos A,M,L,LM --modelo models/dolphin3.0-llama3.2-1b
+bun scripts/manuais/eval.ts resumo --modelo models/dolphin3.0-llama3.2-1b
+```
+
+A bateria também tem dois casos de manual (`manual-nmap` e `manual-tar`). Eles só rodam com
+`bun scripts/bateria.ts --manuais manuais/tldr.smman`.
+
+## Cobertura do Kali
+
+`make manuais` informa quantas ferramentas da lista local em `scripts/manuais/kali.ts` (80 escolhidas à mão, não a lista
+oficial do Kali) têm página. No commit fixo são 65
+de 80. Faltam: wireshark, ettercap, bettercap, responder, crackmapexec, dnsenum, fierce, sslyze, testssl.sh,
+zaproxy, ncrack, hash-identifier, volatility, ghidra e reaver. Algumas têm substitutos com página (`tshark` para o
+wireshark, `netexec` para o crackmapexec).
+
+## Arquivos
+
+| arquivo | papel |
+|---|---|
+| `scripts/manuais/tldr.ts` | lê uma página do tldr e junta a tradução pt_BR |
+| `scripts/manuais/glossario.ts` | glossário português → inglês e stopwords inglesas |
+| `scripts/manuais/gen.ts` | gera o `.smman` (formato descrito no topo do arquivo) |
+| `scripts/manuais/baixar.ts` | clona o tldr no commit fixo (`TLDR_COMMIT` no Makefile) |
+| `scripts/manuais/eval.ts` | o eval cego |
+| `src/tldr.c`, `src/tldr.h` | carga e busca no runtime; `context_prefix` decide entre manual e livro |
+| `tests/test_tldr.c`, `tests/manuais.test.ts` | testes, sobre um mini-tldr em `tests/fixtures/manuais` |
+
+A janela desktop usa os manuais com `--manuais ARQUIVO` (ou `SMOLMOE_MANUAIS`), sem o livro de comandos e com as ferramentas desligadas: com as duas coisas ligadas, o Qwen2.5 1.5B respondeu com uma chamada de ferramenta para o `nmap` em vez do comando. A página web ainda não usa os manuais.

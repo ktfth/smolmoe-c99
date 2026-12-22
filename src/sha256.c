@@ -46,6 +46,11 @@ void sha256_update(Sha256 *s, const void *data, size_t n) {
     const unsigned char *p = (const unsigned char *)data;
     s->bytes += n;
     while (n) {
+        if (!s->used && n >= 64) { /* whole blocks straight from the input */
+            compress(s, p);
+            p += 64, n -= 64;
+            continue;
+        }
         size_t take = 64 - s->used;
         if (take > n) take = n;
         memcpy(s->block + s->used, p, take);

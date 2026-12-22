@@ -12,6 +12,8 @@ pesos (`model.smoe`), o tokenizer, a `config.ini` e a `provenance.json`. Os dois
 | `models/gemma-3-270m-it` | Gemma 3 270M Instruct (Google), Q8 | Conversão disponível; pesos ainda sem validação ponta a ponta | ~280 MiB |
 | `models/phi-4-mini-instruct` | Phi-4-mini-instruct (Microsoft), Q8 | Chat de mais qualidade, mais lento; só por conversão (opção 2) | 4,0 GiB |
 | `models/dolphin3.0-llama3.2-1b` | Dolphin 3.0 Llama 3.2 1B (Cognitive Computations sobre Meta Llama 3.2), Q8 | Chat em inglês (português razoável), arquitetura Llama 3; por conversão (`make dolphin-weights`) | 1,3 GiB (Q5: 810 MiB) |
+| `models/deepseek-r1-distill-qwen-1.5b` | DeepSeek-R1-Distill-Qwen-1.5B (DeepSeek sobre Qwen2.5-Math-1.5B), Q8 | Raciocina antes de responder; bom em contas, fraco em fatos em português; sem ferramentas; por conversão (`make deepseek-weights`) e na página web | 1,9 GiB |
+| `models/granite-3.1-1b-a400m-instruct` | Granite 3.1 1B A400M Instruct (IBM), Q8 | Mistura de 32 experts, 8 por token: rápido, mas erra mais que o Qwen 1,5B e não deve orientar manutenção; sem ferramentas; por conversão (`make granite-weights`) | 1,4 GiB |
 
 ## Opção 1: baixar os pesos já convertidos
 
@@ -62,7 +64,33 @@ bun scripts/convert.ts phi3 downloads/phi-4-mini-instruct models/phi-4-mini-inst
 
 bun scripts/convert.ts fetch-llama downloads/dolphin3.0-llama3.2-1b  # 2,5 GB (ou: make dolphin-weights)
 bun scripts/convert.ts llama downloads/dolphin3.0-llama3.2-1b models/dolphin3.0-llama3.2-1b
+
+bun scripts/convert.ts fetch-deepseek downloads/deepseek-r1-distill-qwen-1.5b  # 3,6 GB (ou: make deepseek-weights)
+bun scripts/convert.ts deepseek downloads/deepseek-r1-distill-qwen-1.5b models/deepseek-r1-distill-qwen-1.5b
+
+bun scripts/convert.ts fetch-granite downloads/granite-3.1-1b-a400m-instruct  # 2,7 GB (ou: make granite-weights)
+bun scripts/convert.ts granite downloads/granite-3.1-1b-a400m-instruct models/granite-3.1-1b-a400m-instruct
 ```
+
+- **Granite 3.1 1B A400M Instruct:** GraniteMoe, com 32 experts por camada e 8 por token. O conversor separa os experts
+  empacotados e embute nos pesos os quatro multiplicadores do modelo, então o motor não muda. A conversão leva uns 11 s
+  e gera 1,5 GB: `model.smoe` tem SHA-256 `1aa29534a26a48c44eaa66505694b82e0d38b5414a443d6abc090a107e931889` e
+  `tokenizer.qbp`, `bd19e6205889031bdfcf364dd6761c1503981ff336ab7468c39876eb28eaeda0`. Conferido contra uma
+  referência em ponto flutuante e contra os ids do Hugging Face; números e nota em [DECISIONS.md](DECISIONS.md),
+  iteração 17.
+
+- **DeepSeek-R1-Distill-Qwen-1.5B:** a rede é a do Qwen2, com cabeça de saída própria (`lm_head.weight`, não
+  ligada ao embedding) e `rope_theta` 10000. O vocabulário é o do Qwen, com os tokens especiais do DeepSeek. O
+  tokenizer usa o template de chat próprio dele: `<｜begin▁of▁sentence｜>`, sistema, `<｜User｜>`, mensagem,
+  `<｜Assistant｜><think>`. `<think>` e `</think>` ficam como tokens comuns, porque o modelo os escreve. Ele não tem
+  ferramentas. A conversão leva cerca de 35 s e gera 2,0 GB: `model.smoe` tem SHA-256
+  `a36a895b55dce65a55795f91c2662d10544ef4c1e9727961e56a14db6502010d` e `tokenizer.qbp`,
+  `c4ba7118dff2c6c12034e5ec224a6941680b38d1a7a54e3be0d98efcd7d5180d`. Os logits são iguais com 1 ou 3 threads, com
+  lotes de 1 ou 7 e nos kernels escalares (`tests/more-models.test.ts`). Ele não foi comparado com uma referência em
+  float64, porque a referência só existe para Phi-3 e Qwen3-MoE. No nativo, escreve a 6 tok/s neste notebook.
+  Na decodificação gulosa, erra fatos simples em português: diz que a capital do Brasil é Braga.
+- **Mistral:** fica de fora por decisão de 2026-11-26. Só entram modelos que cabem no navegador, e o menor Mistral
+  (Ministral 3 3B) tem 3,6 GB em Q8.
 
 - **Llama 3.x:** `llama` converte qualquer checkpoint `LlamaForCausalLM` com o tokenizer do Llama 3 (Dolphin 3.0
   Llama 3.2 1B e 3B, Dolphin 3.0 Llama 3.1 8B, Llama 3.2 e 3.1 da Meta). Só o 1B tem `fetch-llama` com hashes fixos;
@@ -127,6 +155,10 @@ Use `--model .../model-q5.smoe` com a mesma `config.ini` e o mesmo tokenizer. Cu
 - Dolphin 3.0 Llama 3.2 1B: [Llama 3.2 Community License](https://www.llama.com/llama3_2/license/) (derivado do
   Meta Llama 3.2). Redistribuir pesos ou executáveis empacotados exige seguir a licença: incluir uma cópia dela,
   manter o aviso "Built with Llama" e respeitar a política de uso aceitável da Meta.
+- DeepSeek-R1-Distill-Qwen-1.5B: MIT (`models/deepseek-r1-distill-qwen-1.5b/LICENSE-DeepSeek.txt`), derivado do
+  Qwen2.5-Math-1.5B (Apache-2.0).
+- Granite 3.1 1B A400M Instruct: Apache-2.0, segundo a página do modelo (o repositório da IBM não traz o texto da
+  licença).
 - TinyStories 15M e o tokenizer do llama2.c: MIT (`licenses/llama2.c-MIT.txt`).
 
 Ver também [THIRD_PARTY.md](../THIRD_PARTY.md).

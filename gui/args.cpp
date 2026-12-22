@@ -4,6 +4,7 @@
 
 extern "C" {
 #include "config.h"
+#include "platform.h"
 #include "util.h"
 }
 
@@ -20,6 +21,7 @@ const char *gui_usage() {
            "  O .smoe pode ser autocontido ou ter config.ini e tokenizer.qbp ao lado.\n\n"
            "  --context N   posições do KV cache (padrão 4096, limitado ao do modelo)\n"
            "  --threads N   threads de cálculo (padrão: os núcleos físicos)\n"
+           "  --manuais ARQ manuais de comandos (make manuais; padrão: SMOLMOE_MANUAIS)\n"
            "  --manual      abre no modo Manual: comandos fixos de leitura, sem modelo e sem executar nada\n"
            "  --version, --help\n";
 }
@@ -42,6 +44,9 @@ GuiArgs parse_gui_args(int argc, char **argv) {
             const uint32_t value = parse_u32(argv[++a], context ? MAX_CONTEXT : kMaxThreads, opt + 2);
             if (!value) die("%s must be positive", opt);
             (context ? args.session.context : args.session.threads) = value;
+        } else if (!std::strcmp(opt, "--manuais")) {
+            if (a + 1 >= argc) die("missing argument for %s", opt);
+            args.session.manuais = argv[++a];
         } else if (opt[0] == '-' && opt[1]) {
             die("unknown option: %s (see --help)", opt);
         } else if (!args.model.empty()) {
@@ -51,5 +56,11 @@ GuiArgs parse_gui_args(int argc, char **argv) {
         }
     }
     if (args.manual && !args.model.empty()) die("--manual needs no model file");
+    if (args.session.manuais.empty()) {
+        char path[1024];
+        const int got = env_utf8("SMOLMOE_MANUAIS", path, sizeof(path));
+        if (got == 2) die("SMOLMOE_MANUAIS is longer than %u bytes", static_cast<unsigned>(sizeof(path) - 1));
+        if (got == 1 && path[0]) args.session.manuais = path;
+    }
     return args;
 }

@@ -8,7 +8,10 @@
  */
 import { compareNames } from "./format";
 
-export type Architecture = "smolmoe_v1" | "smolmoe_qwen2" | "smolmoe_gemma3";
+/** smolmoe_qwen3: Qwen3 (no QKV bias, per-head Q/K RMSNorm), routed by a softmax over the experts whose top_k
+ * are renormalized (Qwen3-MoE's norm_topk_prob). */
+export type Architecture = "smolmoe_v1" | "smolmoe_qwen2" | "smolmoe_gemma3" | "smolmoe_qwen3";
+const ARCHITECTURES: ReadonlySet<string> = new Set<Architecture>(["smolmoe_v1", "smolmoe_qwen2", "smolmoe_gemma3", "smolmoe_qwen3"]);
 
 export interface ModelConfig {
   readonly architecture: Architecture;
@@ -36,11 +39,14 @@ export interface ModelConfig {
   readonly rope_llama3_low_freq_factor?: number;
   readonly rope_llama3_high_freq_factor?: number;
   readonly rope_llama3_original_context?: number;
+  /** 1: experts weighted by a softmax of the top_k router logits; 0: by renormalized sigmoids. Default: the
+   * architecture's (softmax for smolmoe_qwen3, sigmoids for the others). */
+  readonly router_softmax?: number;
 }
 
 type IntKey = "dim" | "hidden_dim" | "layers" | "heads" | "kv_heads" | "experts" | "top_k" | "vocab_size"
   | "max_context" | "shared_experts" | "bos_id" | "eos_id" | "rotary_dim" | "head_dim" | "sliding_window"
-  | "rope_llama3_original_context";
+  | "rope_llama3_original_context" | "router_softmax";
 type RealKey = "rms_eps" | "rope_theta" | "rope_attention_factor" | "rope_local_theta" | "rope_llama3_factor"
   | "rope_llama3_low_freq_factor" | "rope_llama3_high_freq_factor";
 
@@ -48,10 +54,11 @@ type RealKey = "rms_eps" | "rope_theta" | "rope_attention_factor" | "rope_local_
 export const REQUIRED_KEYS = ["architecture", "dim", "hidden_dim", "layers", "heads", "kv_heads", "experts", "top_k",
   "vocab_size", "max_context", "shared_experts", "bos_id", "eos_id", "rms_eps", "rope_theta"] as const;
 export const OPTIONAL_KEYS = ["rotary_dim", "rope_attention_factor", "head_dim", "sliding_window", "rope_local_theta",
-  "rope_llama3_factor", "rope_llama3_low_freq_factor", "rope_llama3_high_freq_factor", "rope_llama3_original_context"] as const;
+  "rope_llama3_factor", "rope_llama3_low_freq_factor", "rope_llama3_high_freq_factor", "rope_llama3_original_context",
+  "router_softmax"] as const;
 const LLAMA3_KEYS = ["rope_llama3_factor", "rope_llama3_low_freq_factor", "rope_llama3_high_freq_factor",
   "rope_llama3_original_context"] as const;
-const REQUIRED_INT_KEYS: readonly Exclude<IntKey, "rotary_dim" | "head_dim" | "sliding_window">[] = ["dim", "hidden_dim", "layers", "heads",
+const REQUIRED_INT_KEYS: readonly Exclude<IntKey, "rotary_dim" | "head_dim" | "sliding_window" | "router_softmax">[] = ["dim", "hidden_dim", "layers", "heads",
   "kv_heads", "experts", "top_k", "vocab_size", "max_context", "shared_experts", "bos_id", "eos_id"];
 const REAL_KEYS: ReadonlySet<string> = new Set<RealKey>(["rms_eps", "rope_theta", "rope_attention_factor", "rope_local_theta",
   "rope_llama3_factor", "rope_llama3_low_freq_factor", "rope_llama3_high_freq_factor"]);
@@ -86,8 +93,7 @@ const isU32 = (n: number, max: number) => Number.isSafeInteger(n) && n >= 0 && n
 
 /** The checks of config_parse (src/config.c) plus the optional RoPE/head_dim/sliding_window keys. Throws on failure. */
 export function validateConfig(c: ModelConfig): ModelConfig {
-  if (c.architecture !== "smolmoe_v1" && c.architecture !== "smolmoe_qwen2" && c.architecture !== "smolmoe_gemma3")
-    throw new Error(`unsupported architecture: ${String(c.architecture)}`);
+  if (!ARCHITECTURES.has(c.architecture)) throw new Error(`unsupported architecture: ${String(c.architecture)}`);
   for (const k of REQUIRED_INT_KEYS) if (!isU32(c[k], MAX_CONTEXT)) throw new Error(`invalid ${k}: ${c[k]}`);
   for (const k of ["rms_eps", "rope_theta"] as const) {
     if (typeof c[k] !== "number") throw new Error(`invalid ${k}: ${String(c[k])}`);
@@ -117,6 +123,7 @@ export function validateConfig(c: ModelConfig): ModelConfig {
     if (!(localTheta > 1) || !Number.isFinite(localTheta))
       throw new Error(`invalid rope_local_theta: ${c.rope_local_theta}`);
   }
+  if (c.router_softmax !== undefined && !isU32(c.router_softmax, 1)) throw new Error(`invalid router_softmax: ${c.router_softmax}`);
   const llama3 = LLAMA3_KEYS.filter((k) => c[k] !== undefined).length;
   if (llama3 && llama3 !== LLAMA3_KEYS.length)
     throw new Error(`llama3 RoPE scaling needs all of ${LLAMA3_KEYS.join(", ")}`);
@@ -183,8 +190,7 @@ export function parseConfig(text: string | Uint8Array): ModelConfig {
     if (!known.has(key)) throw new Error(`unknown config key: ${key}`);
     if (values.has(key)) throw new Error(`duplicate config key: ${key}`);
     if (key === "architecture") {
-      if (value !== "smolmoe_v1" && value !== "smolmoe_qwen2" && value !== "smolmoe_gemma3")
-        throw new Error(`unsupported architecture: ${value}`);
+      if (!ARCHITECTURES.has(value)) throw new Error(`unsupported architecture: ${value}`);
       values.set(key, value);
     } else values.set(key, REAL_KEYS.has(key) ? parseReal(value, key) : parseU32(value, key));
   }
@@ -214,6 +220,7 @@ export function tensorSpecs(c: ModelConfig): readonly TensorSpec[] {
     if (c.architecture === "smolmoe_qwen2") specs.push(v(`${p}q_bias`, qd), v(`${p}k_bias`, kd), v(`${p}v_bias`, kd));
     if (c.architecture === "smolmoe_gemma3")
       specs.push(v(`${p}post_attn_norm`, d), v(`${p}post_ffn_norm`, d), v(`${p}q_norm`, hd), v(`${p}k_norm`, hd));
+    if (c.architecture === "smolmoe_qwen3") specs.push(v(`${p}q_norm`, hd), v(`${p}k_norm`, hd));
     for (const [kind, count] of [["e", c.experts], ["s", c.shared_experts]] as const) {
       for (let e = 0; e < count; e++)
         specs.push(m(`${p}${kind}.${e}.gate`, h, d), m(`${p}${kind}.${e}.up`, h, d), m(`${p}${kind}.${e}.down`, d, h));
@@ -225,5 +232,6 @@ export function tensorSpecs(c: ModelConfig): readonly TensorSpec[] {
 export function expectedTensorCount(c: ModelConfig): number {
   const qkvBias = c.architecture === "smolmoe_qwen2" ? 1 : 0;
   const gemma3 = c.architecture === "smolmoe_gemma3" ? 1 : 0;
-  return 3 + c.layers * (7 + 3 * qkvBias + 4 * gemma3 + 3 * (c.experts + c.shared_experts));
+  const qwen3 = c.architecture === "smolmoe_qwen3" ? 1 : 0;
+  return 3 + c.layers * (7 + 3 * qkvBias + 4 * gemma3 + 2 * qwen3 + 3 * (c.experts + c.shared_experts));
 }

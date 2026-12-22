@@ -15,7 +15,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-#if !defined(_WIN32)
+#if defined(_WIN32)
+#  include "inventory_win.h"
+#else
 #  include <dirent.h>
 #  include <fcntl.h>
 #  include <grp.h> /* setgroups */
@@ -102,6 +104,7 @@ void inv_add(InvList *l, const char *category, const char *key, const char *deta
     push(l, s);
 }
 
+#if !defined(_WIN32)
 static void note(InvList *notes, const char *fmt, ...) {
     char buf[INV_PATH + 128];
     size_t n = 0;
@@ -113,6 +116,16 @@ static void note(InvList *notes, const char *fmt, ...) {
     s = (char *)xrealloc(NULL, strlen(buf) + 1);
     put_clean(s, &n, buf);
     s[n] = 0;
+    push(notes, s);
+}
+#endif
+
+void inv_note(InvList *notes, const char *text) {
+    size_t n = 0;
+    char *s = (char *)xrealloc(NULL, strlen(text) + 1);
+    put_clean(s, &n, text);
+    s[n] = 0;
+    cut_utf8(s, INV_KEY_MAX); /* with its "# nota: " it must fit in a line inventory_read accepts */
     push(notes, s);
 }
 
@@ -237,7 +250,10 @@ void inventory_write(FILE *f, const InvList *items, const InvList *notes, const 
  * checked before the open: opening a device is already an act. */
 static FILE *open_report(const char *path, char *err, size_t cap) {
 #if defined(_WIN32)
-    FILE *f = fopen(path, "rb");
+    wchar_t wide[INV_PATH]; /* the command line comes in UTF-8 (win_args) */
+    FILE *f = NULL;
+    if (MultiByteToWideChar(CP_UTF8, 0, path, -1, wide, INV_PATH)) f = _wfopen(wide, L"rb");
+    else errno = ENAMETOOLONG;
     if (!f) snprintf(err, cap, "%s: %s", path, strerror(errno));
     return f;
 #else
@@ -377,18 +393,9 @@ size_t inventory_diff(const InvList *before, const InvList *after, FILE *f) {
     return changes;
 }
 
-/* ---- collection (POSIX) --------------------------------------------------- */
+/* ---- collection (POSIX; Windows is in inventory_win.c) ------------------------ */
 
-#if defined(_WIN32)
-
-int inventory_collect(const char *root, InvList *out, InvList *notes) {
-    (void)root;
-    (void)out;
-    note(notes, "coleta disponível só em Linux (e parcial em outros sistemas POSIX)");
-    return 0;
-}
-
-#else
+#if !defined(_WIN32)
 
 typedef struct User {
     char name[64], home[512], shell[256];

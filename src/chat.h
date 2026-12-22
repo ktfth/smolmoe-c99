@@ -8,6 +8,7 @@
 
 #include "book.h"
 #include "engine.h"
+#include "tldr.h"
 #include "output.h"
 #include "shell.h"
 
@@ -22,6 +23,7 @@ typedef struct ChatContext {
     int terminal;           /* stdin is a terminal: lines pasted together form one message */
     int book;               /* the command book's examples go before the messages that match a task (book.h) */
     BookShell book_shell;   /* whose examples: PowerShell, bash (GNU) or macOS */
+    const Tldr *tldr;   /* the command manuals (tldr.h), or NULL */
 } ChatContext;
 
 /* Runs until EOF or "/sair". "/limpar" restarts the conversation, keeping the
