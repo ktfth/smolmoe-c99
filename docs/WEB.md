@@ -5,7 +5,7 @@ estáticos (a página, o `.wasm` de 300 KB e os pesos), e nenhuma mensagem sai d
 binário nativo e o mesmo motor de conversa (`src/engine.c`). Com o Qwen, ela usa as cinco ferramentas locais:
 `data_atual`, `dias_ate`, `calcular`, `converter` e `contar`.
 
-**Publicada em <https://smolmoe.aldeia-viva.com.br>** (2026-11-26, Vercel). Os pesos ficam no Hugging Face, em
+**Publicada em <https://smolmoe.aldeia-viva.com.br>** (2026-11-26, Vercel; versão 0.6.0 desde 2026-12-22). Os pesos ficam no Hugging Face, em
 [ktfth/smolmoe-web](https://huggingface.co/ktfth/smolmoe-web). `make run-web` roda a mesma página no seu computador.
 Os outros jeitos de rodar estão em [CAMINHOS.md](CAMINHOS.md).
 
@@ -128,11 +128,16 @@ existem. No CI, eles são obrigatórios (`SM_EXPECT_WASM=1`).
 | Qwen 0.5B Q8 | 5,4 tok/s | 3,7 tok/s |
 | DeepSeek 1.5B Q8 | 6,1 tok/s | 0,6 tok/s |
 
-- **Antes do SIMD no produto de matrizes (v0.6.0).** Os números acima são de antes da mudança que deixou a leitura 3,8× e a
-  escrita 3,4× mais rápidas no motor do Bun; no Chrome falta medir de novo ([DECISIONS.md](DECISIONS.md), iteração 18).
+- **Versão 0.6.0 no Chrome (2026-12-22).** As tabelas acima são de antes do SIMD no produto de matrizes. No site publicado,
+  com a mesma pergunta (um texto curto repetido cinco vezes, resposta igual) e o Qwen 0.5B Q8, o tempo até o fim da resposta foi:
+  - antes: 81, 90 e 111 s (mediana de 90 s);
+  - 0.6.0: 19, 21, 22, 23, 30, 41, 76 e 107 s (mediana de 26 s).
+  - O notebook estava perto de 100% de CPU com outros programas, e as versões foram medidas em sequência, não alternadas.
+    Os tempos de 76 e 107 s são provavelmente dessa carga; a causa não foi isolada.
+  - O DeepSeek respondeu "Quanto é 2+2?" em 23 s, a 7,2 tok/s (uma medição). A abertura pelo cache do navegador levou 133 s.
 - **Máquina carregada.** Os números de 2026-11-07 eram 27 tok/s no nativo e 11 tok/s no Chrome. Nesta medição, o
   nativo caiu na mesma proporção, e o Docker, o WSL e o antivírus usavam de 30% a 40% da CPU.
-- **DeepSeek no navegador:** a resposta a "Quanto é 2+2?", com raciocínio, levou quase 2 minutos. Uma de 240
+- **DeepSeek no navegador, antes da 0.6.0:** a resposta a "Quanto é 2+2?", com raciocínio, levou quase 2 minutos. Uma de 240
   tokens leva de 4 a 6 minutos neste notebook. No WebAssembly, ele fica bem mais lento que o Qwen, além da diferença
   de tamanho; a causa ainda não foi investigada.
 - **Q8 contra Q5:** no WebAssembly, o Q8 escreve 1,6× mais rápido que o Q5 (6,3 contra 4,0 tok/s numa thread). Por
