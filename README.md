@@ -179,6 +179,13 @@ A palavra "morango" tem 1 'r'.
   prompt (identidade do modelo, hash dos dados e logits da última posição); se não conferir, é refeito. O arquivo
   ocupa camadas × tokens do prompt × `kv_dim` × 8 bytes: 16,4 MB no Qwen 0,5B com as ferramentas, cerca de 180 MB
   no Phi-4-mini.
+- Use `SMOLMOE_KV_CACHE=PASTA` para guardar um cache desses por modelo e prompt, sem nomear arquivos. A primeira
+  abertura com cada modelo calcula o SHA-256 do arquivo inteiro para identificá-lo (~0,67 s no Qwen 0,5B em um M1 Pro
+  com 4 threads). Vale a pena para quem abre o chat várias vezes, mais ainda com um prompt de sistema longo.
+  Sem a variável, o terminal só aproveita o que já estiver válido na pasta de cache do usuário (`~/.cache/smolmoe` no
+  Linux e no macOS), gravado pela janela ou por uma abertura com `SMOLMOE_KV_CACHE="$HOME/.cache/smolmoe"`; não calcula
+  esse hash e não grava nada. `SMOLMOE_KV_CACHE=0` ignora a pasta. Os prompts guardados são refeitos a cada versão do
+  programa.
 - Use `--now AAAA-MM-DDTHH:MM` para fixar o relógio em testes reproduzíveis.
 
 ### Execução de comandos no shell (`!comando`)
@@ -487,7 +494,7 @@ Para a configuração de referência (Qwen2.5-0.5B Q8 no executável autocontido
 | Métrica | Definição | Fonte | Resultado (M1 Pro, ver abaixo) |
 |---|---|---|---|
 | Abertura a frio | do início do processo até o modelo pronto para o primeiro prompt, com o cache de páginas do sistema esvaziado antes (Linux: `drop_caches`; macOS: `purge`; Windows: reinício) | `load_seconds` das estatísticas, mais o tempo de parede | a medir (com o cache quente, `load_seconds` = 0,052 s) |
-| TTFT | do envio do prompt ao primeiro token gerado | `ttft_seconds` | 0,205 s (49 tokens de prompt); 1,69 s (388 tokens) |
+| TTFT | do início do processo ao primeiro token gerado; no chat inclui o prompt de sistema e exclui a espera pelo usuário | `ttft_seconds` | 0,205 s (49 tokens de prompt); 1,69 s (388 tokens) |
 | Prefill | tokens de prompt por segundo | `prefill_tokens_per_second` | 318 tok/s (49 tokens); 237 tok/s (388 tokens) |
 | Decode | tokens gerados por segundo | `decode_tokens_per_second` | 78,5 tok/s (128 gerados); 70,8 tok/s (32 gerados, após 388 de prompt) |
 | Pico de RSS | memória residente máxima do processo, incluindo as páginas mapeadas dos pesos que foram tocadas | `rss_peak_bytes` | 551 MiB (prompt curto); 557 MiB (prompt longo) |

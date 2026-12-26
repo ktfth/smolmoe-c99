@@ -2,6 +2,21 @@
 
 ## Não lançado
 
+### Mudado
+- **O chat do terminal só lê o cache automático do prompt de sistema, não o grava mais por conta própria:** a primeira
+  abertura com cada modelo calculava o SHA-256 do arquivo inteiro para identificá-lo. No Qwen 0,5B (M1 Pro, 4 threads,
+  prompt curto) isso levava 0,67 s dos 0,76 s até o chat ficar pronto; agora são 0,08 s. O que já estiver válido na
+  pasta de cache do usuário continua sendo usado (com 614 tokens de prompt, 0,10 s em vez de 2,0 s); sem isso, o prompt
+  é processado de novo e nada é criado nem reescrito. Para gravar, use `SMOLMOE_KV_CACHE=PASTA` ou
+  `--prefix-cache ARQUIVO`, que não mudaram; `SMOLMOE_KV_CACHE=0` ignora também o que já existe. A janela segue lendo e
+  gravando. Os prompts guardados valem só para a versão do programa que os gravou, como antes: depois de atualizar, o
+  terminal só volta a acertar se um dos três gravar de novo.
+
+### Corrigido
+- **`ttft_seconds` do chat contava só a mensagem:** agora inclui o prompt de sistema (com a chave do cache) e a
+  primeira tentativa de uma resposta refeita; a espera pelo usuário continua fora. Os tempos por etapa não mudaram.
+  Não compare o `ttft_seconds` dos cenários `conversa` do `scripts/bench.ts` com o de versões anteriores.
+
 ## 0.6.0 — 2026-12-22
 
 ### Adicionado

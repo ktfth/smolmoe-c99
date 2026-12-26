@@ -5,7 +5,7 @@
  * line. Drawing and input were checked by hand (docs/DESKTOP.md).
  */
 import { afterAll, describe, expect, test } from "bun:test";
-import { copyFileSync, existsSync, mkdirSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 import { convertQwen3Moe } from "../scripts/hf/qwen3moe";
@@ -41,10 +41,22 @@ test("model layer: a turn that fails rolls back, and the next message is answere
   const src = join(work.path, "poison-src"), out = join(work.path, "poison");
   writeQwen3MoeSynthetic(src, 4, (c) => { c.max_position_embeddings = 4096; }, { poisonChar: "~" });
   await convertQwen3Moe({ source: src, output: out, container: "v3", threads: 2, pinned: false, log: () => {} });
-  const result = run(["--failed-turn", join(out, "model.smoe")], DESKTOP_TEST_BINARY);
-  expect(result.stderr).toBe("");
-  expect(result.stdout.toString()).toContain("desktop failed-turn test passed");
-  expect(result.code).toBe(0);
+  const home = join(work.path, "home");
+  mkdirSync(home);
+  const userCache = { HOME: home, XDG_CACHE_HOME: home, LOCALAPPDATA: home, USERPROFILE: home, SMOLMOE_KV_CACHE: undefined };
+  const failedTurn = () => {
+    const result = run(["--failed-turn", join(out, "model.smoe")], DESKTOP_TEST_BINARY, userCache);
+    expect(result.stderr).toBe("");
+    expect(result.stdout.toString()).toContain("desktop failed-turn test passed");
+    expect(result.code).toBe(0);
+    return readdirSync(join(home, "smolmoe")).sort()
+      .map((name) => [name, statSync(join(home, "smolmoe", name), { bigint: true }).mtimeNs] as const);
+  };
+  /* The window, unlike the terminal, fills the user cache directory by default (the identity and the
+   * record), and the next start reads both instead of writing them again. */
+  const kept = failedTurn();
+  expect(kept.map(([name]) => name.startsWith("id-")).sort()).toEqual([false, true]);
+  expect(failedTurn()).toEqual(kept);
 }, SLOW);
 
 describe.skipIf(!guiBuilt)("window program", () => {
