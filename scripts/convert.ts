@@ -6,6 +6,9 @@
  *   qwen2 SOURCE OUTDIR [--container v2|v3] [--threads N]
  *       Qwen2.5-0.5B or 1.5B-Instruct (pinned, told apart by config.json): the 0.5B is byte-identical to the
  *       shipped files with --container v2.
+ *   qwen2-custom SOURCE OUTDIR [--container v2|v3] [--threads N]
+ *       local Qwen2 checkpoint, not pinned (experimental): one BF16 model.safetensors, tied head, Qwen2 tokenizer.
+ *       OUTDIR must not exist; it appears only after every check passes.
  *   phi3 SOURCE OUTDIR [--container v2|v3] [--threads N]
  *       Phi-4-mini-instruct (pinned revision and tokenizer).
  *   llama SOURCE OUTDIR [--container v2|v3] [--threads N]
@@ -42,13 +45,13 @@ import { GEMMA3_1B, GEMMA3_FILES, convertGemma3 } from "./hf/gemma3";
 import { GRANITE_1B_A400M, GRANITE_FILES, convertGranite } from "./hf/granitemoe";
 import { DOLPHIN3_1B, DOLPHIN3_1B_FILES, convertLlama } from "./hf/llama";
 import { PHI4_MINI, PHI4_MINI_FILES, convertPhi3 } from "./hf/phi3";
-import { QWEN2_PINS, type Qwen2Size, convertQwen2, isQwen2Size, qwen2Files } from "./hf/qwen2";
+import { QWEN2_PINS, type Qwen2Size, convertQwen2, convertQwen2Custom, isQwen2Size, qwen2Files } from "./hf/qwen2";
 import { QWEN3_30B_A3B, convertQwen3Moe, qwen3MoeFiles } from "./hf/qwen3moe";
 import { bundleSingleFile } from "./smoe/bundle";
 import { checkFiles } from "./smoe/check";
 import { assertLittleEndian, message } from "./smoe/format";
 
-const USAGE = "usage: bun scripts/convert.ts qwen2|phi3|gemma3|llama|qwen3moe|deepseek|granite SOURCE OUTDIR [--container v2|v3] [--threads N]\n" +
+const USAGE = "usage: bun scripts/convert.ts qwen2|qwen2-custom|phi3|gemma3|llama|qwen3moe|deepseek|granite SOURCE OUTDIR [--container v2|v3] [--threads N]\n" +
   "       bun scripts/convert.ts fetch-qwen2 DIR [--size 0.5b|1.5b]\n" +
   "       bun scripts/convert.ts fetch-phi3|fetch-gemma3|fetch-llama|fetch-qwen3moe|fetch-deepseek|fetch-granite DIR\n" +
   "       bun scripts/convert.ts bundle MODEL CONFIG TOKENIZER OUT\n" +
@@ -100,15 +103,16 @@ export async function main(argv: readonly string[]): Promise<void> {
   const [command, ...rest] = positionals;
   if (values.help || !command) throw new UsageError(USAGE);
   if (values.size !== undefined && command !== "fetch-qwen2") throw new UsageError(`--size is for fetch-qwen2\n${USAGE}`);
-  if (command === "qwen2" || command === "phi3" || command === "gemma3" || command === "llama" || command === "qwen3moe" ||
-    command === "deepseek" || command === "granite") {
+  if (command === "qwen2" || command === "qwen2-custom" || command === "phi3" || command === "gemma3" || command === "llama" ||
+    command === "qwen3moe" || command === "deepseek" || command === "granite") {
     if (rest.length !== 2) throw new UsageError(USAGE);
     const options: ConvertOptions = { source: rest[0]!, output: rest[1]!, container: container(values.container),
       threads: threadCount(values.threads),
       pinned: command === "qwen2" || command === "phi3" || command === "qwen3moe" || command === "deepseek" ||
         command === "granite", log };
-    printReport(await (command === "qwen2" ? convertQwen2(options) : command === "qwen3moe" ? convertQwen3Moe(options)
-      : command === "deepseek" ? convertDeepSeek(options) : command === "granite" ? convertGranite(options)
+    printReport(await (command === "qwen2" ? convertQwen2(options) : command === "qwen2-custom" ? convertQwen2Custom(options)
+      : command === "qwen3moe" ? convertQwen3Moe(options) : command === "deepseek" ? convertDeepSeek(options)
+      : command === "granite" ? convertGranite(options)
       : command === "phi3" ? convertPhi3(options) : command === "llama" ? convertLlama(options) : convertGemma3(options)));
   } else if (command === "fetch-qwen2" || command === "fetch-phi3" || command === "fetch-gemma3" || command === "fetch-llama" ||
     command === "fetch-qwen3moe" || command === "fetch-deepseek" || command === "fetch-granite") {
