@@ -92,7 +92,9 @@ ifeq ($(OS),Windows_NT)
 endif
 QUANTIZE   := $(BUILD)/smolmoe-quantize$(EXE)
 BUNDLE     := $(BUILD)/smolmoe-bundle$(EXE)
-Q8PACK     := tools/q8pack$(EXE)
+# Defined here, before run-gui: make expands prerequisites as it reads each rule.
+GUI        := $(BUILD)/smolmoe-gui$(EXE)
+Q8PACK    := tools/q8pack$(EXE)
 
 OBJ        := $(SOURCES:%=$(BUILD)/obj/%.o)
 OBJ_SCALAR := $(SOURCES:%=$(BUILD)/scalar/%.o)
@@ -452,10 +454,10 @@ help:
 	$(info Os pesos do Qwen e do TinyStories são baixados e conferidos na primeira vez.)
 	@:
 
-chat: $(BIN) $(if $(filter qwen qwen-pt,$(MODEL)),$(QWEN)/model.smoe $(QWEN)/tokenizer.qbp) $(if $(filter qwen-q5 qwen-pt-q5,$(MODEL)),$(QWEN)/model-q5.smoe $(QWEN)/tokenizer.qbp) $(if $(filter qwen-1.5b,$(MODEL)),$(QWEN15)/model.smoe) $(if $(filter gemma gemma-3 gemma-3-1b,$(MODEL)),$(GEMMA)/model.smoe) $(if $(filter phi phi-4 phi-4-mini,$(MODEL)),$(PHI)/model.smoe) $(if $(filter dolphin dolphin-1b llama,$(MODEL)),$(DOLPHIN)/model.smoe) $(if $(filter dolphin-q5 llama-q5,$(MODEL)),$(DOLPHIN)/model-q5.smoe)
+chat: $(BIN) $(if $(filter qwen qwen-pt,$(MODEL)),$(QWEN)/model.smoe $(QWEN)/tokenizer.qbp) $(if $(filter qwen-q5 qwen-pt-q5,$(MODEL)),$(QWEN)/model-q5.smoe $(QWEN)/tokenizer.qbp) $(if $(filter qwen-1.5b,$(MODEL)),$(QWEN15)/model.smoe) $(if $(filter gemma gemma-3 gemma-3-1b,$(MODEL)),$(GEMMA)/model.smoe) $(if $(filter phi phi-4 phi-4-mini,$(MODEL)),$(PHI)/model.smoe) $(if $(filter dolphin dolphin-1b llama,$(MODEL)),$(DOLPHIN)/model.smoe) $(if $(filter dolphin-q5 llama-q5,$(MODEL)),$(DOLPHIN)/model-q5.smoe) $(if $(filter granite granite-1b,$(MODEL)),$(GRANITE)/model.smoe)
 	$(BIN) $(MODEL)
 
-run-gui: $(GUI) $(if $(filter qwen qwen-pt,$(MODEL)),$(QWEN)/model.smoe $(QWEN)/tokenizer.qbp) $(if $(filter qwen-q5 qwen-pt-q5,$(MODEL)),$(QWEN)/model-q5.smoe $(QWEN)/tokenizer.qbp) $(if $(filter qwen-1.5b,$(MODEL)),$(QWEN15)/model.smoe) $(if $(filter gemma gemma-3 gemma-3-1b,$(MODEL)),$(GEMMA)/model.smoe) $(if $(filter phi phi-4 phi-4-mini,$(MODEL)),$(PHI)/model.smoe) $(if $(filter dolphin dolphin-1b llama,$(MODEL)),$(DOLPHIN)/model.smoe) $(if $(filter dolphin-q5 llama-q5,$(MODEL)),$(DOLPHIN)/model-q5.smoe)
+run-gui: $(GUI) $(if $(filter qwen qwen-pt,$(MODEL)),$(QWEN)/model.smoe $(QWEN)/tokenizer.qbp) $(if $(filter qwen-q5 qwen-pt-q5,$(MODEL)),$(QWEN)/model-q5.smoe $(QWEN)/tokenizer.qbp) $(if $(filter qwen-1.5b,$(MODEL)),$(QWEN15)/model.smoe) $(if $(filter gemma gemma-3 gemma-3-1b,$(MODEL)),$(GEMMA)/model.smoe) $(if $(filter phi phi-4 phi-4-mini,$(MODEL)),$(PHI)/model.smoe) $(if $(filter dolphin dolphin-1b llama,$(MODEL)),$(DOLPHIN)/model.smoe) $(if $(filter dolphin-q5 llama-q5,$(MODEL)),$(DOLPHIN)/model-q5.smoe) $(if $(filter granite granite-1b,$(MODEL)),$(GRANITE)/model.smoe)
 	$(GUI) $(MODEL)
 
 run-web: web $(QWEN)/model.smoe $(BUNDLE)
@@ -530,7 +532,6 @@ web: $(WEB)/smolmoe.wasm $(WEB)/app.js web/index.html web/vercel.json web/models
 # The desktop window (gui/, docs/DESKTOP.md): Dear ImGui (third_party/imgui, MIT)
 # on Win32 + Direct3D 11, or on GLFW + OpenGL 3 (the GLFW development package:
 # libglfw3-dev, brew install glfw). The runtime objects are the C ones above.
-GUI        := $(BUILD)/smolmoe-gui$(EXE)
 IMGUI      := third_party/imgui
 CXXSTD     := -std=c++17
 GUI_FLAGS   = $(OPT) $(CXXSTD) -Wall -Wextra -Wpedantic -Werror -Isrc -I$(IMGUI) -I$(IMGUI)/backends $(GUI_CFLAGS) \
@@ -591,6 +592,7 @@ TLDR_COMMIT ?= 71af1ff7c6c17a5772814ad16de9275c2111805d
 TLDR_DIR ?= downloads/tldr
 manuais:
 	bun scripts/manuais/baixar.ts $(TLDR_DIR) $(TLDR_COMMIT)
+	@mkdir -p manuais
 	bun scripts/manuais/gen.ts $(TLDR_DIR) manuais/tldr.smman
 
 # Every manual in one file: tldr-pages (all systems), Microsoft's Windows, PowerShell and Transact-SQL references,
@@ -598,6 +600,7 @@ manuais:
 FONTES_DIR ?= downloads/manuais
 manuais-todos:
 	bun scripts/manuais/baixar.ts $(TLDR_DIR) $(TLDR_COMMIT)
+	@mkdir -p manuais
 	bun scripts/manuais/todos.ts $(TLDR_DIR) $(FONTES_DIR) manuais/todos.smman
 
 # Kernel microbenchmark (no model weights). Prints before/after tok/s-equivalent.

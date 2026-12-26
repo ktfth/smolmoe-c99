@@ -1,0 +1,12 @@
+git	sh	git-status	\bgit status\s+(?:-s\b|--short\b)	Na referência de git status, encontre um exemplo da saída curta.
+git	sh	git-log	\bgit log\s+[^\n]*--oneline\b	Quero um exemplo de git log que escreve um commit por linha.
+git	sh	git-branch	\bgit branch\s+(?:-a\b|--all\b)	Mostre em git branch como incluir também as ramificações remotas.
+arquivos	sh	ls	\bls\s+[^\n]*(?:-[A-Za-z]*a\b|--all\b)	Qual trecho de ls mostra a opção para incluir arquivos ocultos?
+arquivos	sh	wc	\bwc\s+(?:-l\b|--lines\b)	Busco um exemplo de wc que devolva o número de linhas.
+arquivos	sh	head	\bhead\s+(?:-n\b|--lines\b)	Em head, preciso ver um exemplo que ajusta a contagem de linhas.
+arquivos	sh	tail	\btail\s+[^\n]*(?:-f\b|--follow\b)	Qual exemplo da documentação de tail acompanha um arquivo à medida que cresce?
+arquivos	sh	grep	\bgrep\s+[^\n]*(?:-[A-Za-z]*n\b|--line-number\b)	Na página de grep, procure um exemplo que mostre números de linha.
+arquivos	sh	sort	\bsort\s+(?:-n\b|--numeric-sort\b)	Mostre um exemplo de sort para ordenar números.
+compactacao	sh	tar	\btar\s+(?:-?[a-z]*t[a-z]*\b|--list\b)	Consulte tar e mostre um exemplo que lista o conteúdo do arquivo compactado.
+armazenamento	sh	df	\bdf\s+(?:-[a-z]*h\b|--human-readable\b)	Na referência de df, busque um exemplo de espaço de disco em unidades legíveis.
+sistema	sh	uname	\buname\s+(?:-[a-z]*r\b|--kernel-release\b)	Que exemplo de uname mostra o release do kernel ativo?

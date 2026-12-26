@@ -113,7 +113,7 @@ function lerCheats(raiz: string): Entrada[] {
 
 /** Pages written here, in Portuguese and tldr's format, for commands that no free source covers. */
 function lerProprios(): Entrada[] {
-  return (["linux", "windows", "sqlserver", "postgres"] as const).flatMap((plataforma) => {
+  return (["linux", "windows", "sqlserver", "postgres", "common"] as const).flatMap((plataforma) => {
     const dir = join(import.meta.dir, "proprios", plataforma);
     return arquivos(dir, ".md").flatMap((x) => {
       const p = lerPagina(ler(dir, x));

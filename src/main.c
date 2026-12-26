@@ -42,6 +42,7 @@ typedef struct Options {
     const char *tools; /* --tools: the names on offer, or NULL for all */
     const char *check_commands; /* --check-commands: check a reply file and exit */
     const char *manuais; /* --manuais: the command manuals file (tldr.h), or NULL: SMOLMOE_MANUAIS, else none */
+    TldrMode manuals_mode; /* --modo-manuais: preciso (default) or rapido; nothing to do with --fast */
     uint32_t tokens, context, memory_mib, seed, threads, batch, top_k;
     float temperature, top_p;
     int scalar, fast, chat, hash_logits, tokenize_only, perplexity, interactive, tokens_given, no_tools, fixed_clock,
@@ -52,6 +53,8 @@ typedef struct Options {
     int book; /* the command book before chat messages: 0 on in the interactive chat, 1 also with --chat, -1 off */
     int memory_given; /* --memory-mib: otherwise the KV cache is added to the default budget */
     int manual; /* --manual: fixed read-only commands (manual.h), no model */
+    int find_manual; /* --buscar-manual: print the manual's examples for --prompt and exit, no model */
+    const char *not_for_find; /* the first argument --buscar-manual does not take, or NULL */
     ToolClock clock; /* --now */
 } Options;
 
@@ -102,7 +105,9 @@ static void usage(FILE *out) {
           "  --no-book            no command book examples before maintenance questions (PowerShell or bash)\n"
           "  --book               also put them before a --chat prompt (off there by default)\n"
           "  --manuais FILE       command manuals (make manuais): a command named in a message brings its examples\n"
-          "                       (default: SMOLMOE_MANUAIS, else none)\n"
+          "                       (default: SMOLMOE_MANUAIS, else none)\n", out);
+    fputs("  --modo-manuais MODE  preciso (default): by name, then by task, with the closest examples; rapido: only the\n"
+          "                       first command named, with one example (independent of --fast)\n"
           "generation\n"
           "  --tokens N           max new tokens (default 64; 512 per reply in chat)\n"
           "  --temperature X      0 = greedy (default), positive = sample\n"
@@ -128,6 +133,10 @@ static void usage(FILE *out) {
           "  --manual             Manual mode, no weights: one fixed read-only command (kernel, system version,\n"
           "                       free disk space, size of each folder, processes by CPU or memory) per question,\n"
           "                       with its source; never runs it. With --prompt: one question; otherwise interactive\n"
+          "  --buscar-manual      no weights: print the examples --manuais has for the --prompt question, with their\n"
+          "                       source, and exit; runs nothing. Takes only --prompt, --manuais,\n"
+          "                       --modo-manuais and --shell.\n"
+          "                       Exit code 2: no page for the question; 1: bad usage or manuals file\n"
           "  --check-commands FILE  look up the commands in FILE (a reply) on this machine (--shell: which),\n"
           "                       as the chat does after each reply; no weights needed\n"
           "  --version, --help\n"
@@ -144,6 +153,11 @@ static void parse_value(Options *o, const char *opt, const char *value) {
     else if (!strcmp(opt, "--prompt")) o->prompt = value;
     else if (!strcmp(opt, "--prompt-file")) o->prompt_file = value;
     else if (!strcmp(opt, "--manuais")) o->manuais = value;
+    else if (!strcmp(opt, "--modo-manuais")) {
+        if (!strcmp(value, "preciso")) o->manuals_mode = TLDR_PRECISE;
+        else if (!strcmp(value, "rapido")) o->manuals_mode = TLDR_FAST;
+        else die("--modo-manuais must be preciso or rapido, not %s", value);
+    }
     else if (!strcmp(opt, "--system")) o->system = value;
     else if (!strcmp(opt, "--stats")) o->stats = value;
     else if (!strcmp(opt, "--trace")) o->trace = value;
@@ -187,6 +201,14 @@ static void parse_value(Options *o, const char *opt, const char *value) {
     sm_check(sm_last_status());
 }
 
+static int is_blank_text(const char *s) { return s[strspn(s, " \t\r\n")] == 0; }
+
+/* The only arguments of --buscar-manual: any other names another mode, a model or a file to write, or would be ignored. */
+static int find_manual_takes(const char *opt) {
+    return !strcmp(opt, "--buscar-manual") || !strcmp(opt, "--prompt") || !strcmp(opt, "--manuais") ||
+           !strcmp(opt, "--modo-manuais") || !strcmp(opt, "--shell");
+}
+
 static void parse_args(int argc, char **argv, Options *o) {
     int a;
     memset(o, 0, sizeof(*o));
@@ -201,6 +223,8 @@ static void parse_args(int argc, char **argv, Options *o) {
         const char *opt = argv[a];
         if (!strcmp(opt, "--help") || !strcmp(opt, "-h")) { usage(stdout); exit(0); }
         if (!strcmp(opt, "--version")) { puts("smolmoe " SMOLMOE_VERSION); exit(0); }
+        if (!o->not_for_find && !find_manual_takes(opt)) o->not_for_find = opt;
+        if (!strcmp(opt, "--buscar-manual")) { o->find_manual = 1; continue; }
         if (!strcmp(opt, "--scalar")) { o->scalar = 1; continue; }
         if (!strcmp(opt, "--fast")) { o->fast = 1; continue; }
         if (!strcmp(opt, "--chat")) { o->chat = 1; continue; }
@@ -221,6 +245,12 @@ static void parse_args(int argc, char **argv, Options *o) {
         if (opt[0] != '-' && !o->model) { o->model = opt; continue; }
         if (a + 1 >= argc) die("missing argument for %s", opt);
         parse_value(o, opt, argv[++a]);
+    }
+    if (o->find_manual) {
+        if (o->not_for_find)
+            die("--buscar-manual takes only --prompt, --manuais, --modo-manuais and --shell, not %s", o->not_for_find);
+        if (!o->prompt || is_blank_text(o->prompt)) die("--buscar-manual needs a question in --prompt");
+        return;
     }
     if (o->check_commands) return;
     if (o->manual) {
@@ -319,7 +349,7 @@ static const Tldr *load_manuals(const Options *o) {
     Tldr *m;
     if (!o->manuais) return NULL;
     tldr_mem.limit = (size_t)256 << 20;
-    m = tldr_load(o->manuais, &tldr_mem);
+    m = tldr_load_mode(o->manuais, &tldr_mem, o->manuals_mode);
     if (!m) die("%s", sm_last_error());
     return m;
 }
@@ -734,6 +764,42 @@ static int run_manual(const Options *o) {
     return 0;
 }
 
+/* Whose pages --buscar-manual prefers, as in the chat: --shell, else the shell that started smolmoe, else the
+ * system's. The shell is only named, never started, so it need not be installed. */
+static BookShell find_manual_shell(const Options *o) {
+    char parent[SHELL_PATH_MAX], err[SHELL_PATH_MAX + 128];
+    Shell sh;
+    if (o->shell) {
+        if (!shell_classify(o->shell, &sh))
+            die("--shell: shell desconhecido: '%s' (use pwsh, powershell, cmd, bash, sh ou o caminho de um deles)", o->shell);
+        return book_shell(o, &sh);
+    }
+    if (shell_choose(NULL, parent_executable(parent, sizeof(parent)) ? parent : NULL, &sh, err, sizeof(err)))
+        return book_shell(o, &sh);
+    return book_shell(o, NULL);
+}
+
+#define EXIT_NO_PAGE 2
+
+/* --buscar-manual: prints what the chat would put before the question from the manuals, without the command book.
+ * Opens no model (not even the one in this executable) and runs nothing. */
+static int find_manual(Options *o) {
+    char text[CONTEXT_PREFIX_MAX], note[160];
+    const Tldr *m;
+    size_t n;
+    resolve_manuals(o);
+    if (!o->manuais) die("--buscar-manual needs a manuals file: --manuais FILE or SMOLMOE_MANUAIS (make manuais)");
+    m = load_manuals(o);
+    n = context_prefix(m, 0, find_manual_shell(o), o->prompt, text, sizeof(text), note, sizeof(note));
+    if (!n) {
+        fputs("smolmoe: nenhum trecho dos manuais para esta pergunta; tente citar o comando pelo nome\n", stderr);
+        return EXIT_NO_PAGE;
+    }
+    while (n > 1 && text[n - 1] == '\n' && text[n - 2] == '\n') --n; /* the blank line before the chat's message */
+    if (fwrite(text, 1, n, stdout) != n || fflush(stdout)) die("output write failed");
+    return 0;
+}
+
 static void run_chat(const Run *r) {
     Engine engine;
     ChatContext cc;
@@ -832,6 +898,7 @@ int main(int argc, char **argv) {
     st.logits_hash = UINT64_C(14695981039346656037);
     platform_init(&argc, &argv);
     parse_args(argc, argv, &o);
+    if (o.find_manual) return find_manual(&o);
     if (o.check_commands) return check_commands_file(&o);
     if (o.manual) return run_manual(&o);
     check_output_paths(&o);

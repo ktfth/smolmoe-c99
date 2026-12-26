@@ -58,7 +58,8 @@ ChatSession::ChatSession(SessionOptions options, std::function<void()> wake)
     g_session = this;
     if (!options_.manuais.empty()) {
         g_tldr_mem.limit = static_cast<size_t>(256) << 20;
-        tldr_ = tldr_load(options_.manuais.c_str(), &g_tldr_mem);
+        tldr_ = tldr_load_mode(options_.manuais.c_str(), &g_tldr_mem,
+                               options_.manuais_fast ? TLDR_FAST : TLDR_PRECISE);
         if (!tldr_) die("%s", sm_last_error());
     }
 }

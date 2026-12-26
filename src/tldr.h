@@ -41,8 +41,18 @@ typedef struct TldrHit {
     int count;
 } TldrHit;
 
+/* How the manuals are searched, fixed when they are loaded.
+ *  - TLDR_PRECISE: by name, then by task, with the examples closest to the message;
+ *  - TLDR_FAST: by name only, with the same platform and joined-name rules: the first command named, and its page's
+ *    example closest to the message, else its first. The stems are not indexed, so the searches by task find nothing. */
+typedef enum TldrMode { TLDR_PRECISE, TLDR_FAST } TldrMode;
+
 /* Reads a manuals file. NULL with sm_last_error() when it cannot be read or
- * is not one. */
+ * is not one. Both modes check the format, the counts, the order and every text shown; only the precise one checks
+ * that each stem an example lists is in the stem table (the fast one ignores those that are not). */
+Tldr *tldr_load_mode(const char *path, Memory *mem, TldrMode mode);
+
+/* tldr_load_mode() with TLDR_PRECISE. */
 Tldr *tldr_load(const char *path, Memory *mem);
 
 /* The page a message names, and its examples for it. Returns 1 when found. */

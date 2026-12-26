@@ -1,0 +1,35 @@
+{
+  "casos": 14,
+  "manifesto_sha256": "6daa8e94e3924989df86c14dd115b5422e3d0c7d3dfbdd97ddf0ad69c0c8033b",
+  "catalogo_sha256": "63c54b424c782b286e8fd7c922fb47e67eacb8caee9e3cb0fcf7c98643d85f01",
+  "resultados": {
+    "rapido": {
+      "exemplo": {
+        "n": 14,
+        "certas": 9,
+        "erros": 0,
+        "absteve": 0,
+        "ms": {
+          "p50": 11.989,
+          "p95": 12.125,
+          "p99": 12.125,
+          "p100": 12.125
+        }
+      }
+    },
+    "base-rapido": {
+      "exemplo": {
+        "n": 14,
+        "certas": 1,
+        "erros": 0,
+        "absteve": 0,
+        "ms": {
+          "p50": 11.694,
+          "p95": 11.905,
+          "p99": 11.905,
+          "p100": 11.905
+        }
+      }
+    }
+  }
+}
