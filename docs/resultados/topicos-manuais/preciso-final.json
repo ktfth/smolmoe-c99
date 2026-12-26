@@ -1,0 +1,33 @@
+{
+  "casos": 2106,
+  "manifesto_sha256": "c29e41e2160d72f4ceceb23f7e0381abcd2a41a00a2fb3bdcb2f676537b71345",
+  "catalogo_sha256": "63c54b424c782b286e8fd7c922fb47e67eacb8caee9e3cb0fcf7c98643d85f01",
+  "resultados": {
+    "preciso": {
+      "exemplo": {
+        "n": 12,
+        "certas": 9,
+        "erros": 0,
+        "absteve": 0
+      },
+      "nome": {
+        "n": 1850,
+        "certas": 1850,
+        "erros": 0,
+        "absteve": 0
+      },
+      "recusa": {
+        "n": 100,
+        "certas": 97,
+        "erros": 0,
+        "absteve": 97
+      },
+      "tarefa": {
+        "n": 144,
+        "certas": 108,
+        "erros": 0,
+        "absteve": 8
+      }
+    }
+  }
+}

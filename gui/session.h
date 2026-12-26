@@ -56,6 +56,7 @@ struct SessionOptions {
     uint32_t context = 0;  // 0: desktop.h's default
     uint32_t threads = 0;  // 0: the physical cores
     std::string manuais;   // the command manuals file (--manuais, SMOLMOE_MANUAIS), or empty: none
+    bool manuais_fast = false;  // --modo-manuais rapido: tldr.h's TLDR_FAST
 };
 
 class ChatSession {

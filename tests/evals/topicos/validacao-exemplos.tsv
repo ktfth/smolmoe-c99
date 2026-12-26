@@ -1,0 +1,14 @@
+arquivos	sh	grep	\bgrep\s+[^\n]*(?:-[a-z]*i\b|--ignore-case\b)	Na página de grep, qual exemplo faz a busca sem diferenciar maiúsculas de minúsculas?
+arquivos	sh	wc	\bwc\s+(?:-w\b|--words\b)	Preciso ver no manual de wc como contar palavras.
+arquivos	sh	wc	\bwc\s+(?:-c\b|--bytes\b)	Qual exemplo de wc informa o tamanho em bytes?
+arquivos	sh	head	\bhead\s+(?:-c\b|--bytes\b)	Mostre o exemplo de head que lê os primeiros bytes de um arquivo.
+arquivos	sh	tail	\btail\s+(?:-c\b|--bytes\b)	Que exemplo de tail exibe os bytes finais de um arquivo?
+arquivos	sh	sort	\bsort\s+[^\n]*(?:-[a-z]*r\b|--reverse\b)	Encontre na página de sort o exemplo de ordenação na ordem inversa.
+git	sh	git-log	\bgit log\s+[^\n]*--graph\b	No manual de git log, qual exemplo desenha o grafo dos commits?
+git	sh	git-status	\bgit status\s+[^\n]*--ignored\b	Em git status, quero a entrada que mostra os arquivos ignorados.
+armazenamento	sh	du	\bdu\s+[^\n]*(?:-[a-z]*h\b|--human-readable\b)	Selecione um exemplo de du com o tamanho do diretório em unidades legíveis.
+armazenamento	sh	df	\bdf\s+[^\n]*(?:-[a-z]*(?-i:T)\b|--print-type\b)	No Linux, encontre na referência de df o exemplo para mostrar o tipo do sistema de arquivos.
+sistema	sh	uname	\buname\s+[^\n]*(?:-[a-z]*m\b|--machine\b)	Qual entrada do manual de uname mostra a arquitetura do hardware?
+compactacao	sh	zip	\bzip\s+(?:-[a-z]*r\b|--recurse-paths\b)	Busque em zip o exemplo que inclui o conteúdo de um diretório recursivamente.
+compactacao	sh	unzip	\bunzip\s+(?:-[a-z]*l\b|--list\b)	Mostre em unzip como inspecionar a lista de arquivos de um ZIP sem extrair.
+compactacao	sh	tar	\btar\s+(?:-?[a-z]*x[a-z]*\b|--extract\b)	Na página de tar, procure um exemplo que extrai um arquivo compactado.

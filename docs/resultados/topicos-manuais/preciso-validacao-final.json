@@ -1,0 +1,15 @@
+{
+  "casos": 36,
+  "manifesto_sha256": "3eac8f06b2d53cf2802b09ccec5a6f6d6c6a0e1a892c1fc7d6999dea014d2d88",
+  "catalogo_sha256": "63c54b424c782b286e8fd7c922fb47e67eacb8caee9e3cb0fcf7c98643d85f01",
+  "resultados": {
+    "preciso": {
+      "tarefa": {
+        "n": 36,
+        "certas": 22,
+        "erros": 0,
+        "absteve": 2
+      }
+    }
+  }
+}

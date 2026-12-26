@@ -210,6 +210,22 @@ function sgml(s: string): string {
     .replace(/<[^>]*>/g, "").replace(/&(\w+);/g, (t, e: string) => ENTIDADES[e] ?? t);
 }
 
+/** Removes the psql table that ends a block: a header with "|" exactly where the ---+--- line below has "+", right after
+ * a finished statement. If anything but its rows follows (more SQL, for one), the block stays as it is. */
+function semTabelaPsql(bloco: string): string {
+  const linhas = bloco.split(/\r?\n/);
+  for (let i = 1; i < linhas.length; ++i) {
+    const regua = linhas[i]!.trimEnd(), cabecalho = linhas[i - 1]!;
+    if (!/^-+(?:\+-+)+$/.test(regua) || !/^\s/.test(cabecalho)) continue;
+    const colunas = [...regua].flatMap((c, k) => (c === "+" ? [k] : []));
+    const alinhada = (l: string) => colunas.every((k) => l[k] === "|");
+    const antes = linhas.slice(0, i - 1).join("\n");
+    if (alinhada(cabecalho) && /;\s*$/.test(antes) &&
+      linhas.slice(i + 1).every((l) => alinhada(l) || /^\s*(?:\.{3}|\(\d+ rows?\))?\s*$/.test(l))) return antes;
+  }
+  return bloco;
+}
+
 /** A page of doc/src/sgml/ref: only the SQL statements (the programs, like pg_dump, are in tldr-pages). */
 export function lerPostgres(fonte: string): Pagina | null {
   if (!/<refmiscinfo>SQL - Language Statements<\/refmiscinfo>/.test(fonte)) return null;
@@ -221,7 +237,7 @@ export function lerPostgres(fonte: string): Pagina | null {
     for (const p of s[1]!.matchAll(/([\s\S]*?)<(programlisting|screen)>([\s\S]*?)<\/\2>/g)) {
       const t = semControle(sgml(p[1]!.split(/<para>/).pop()!));
       if (/\w{2}/.test(t)) frase = t;
-      const cmd = p[2] === "programlisting" ? sqlEmUmaLinha(sgml(p[3]!)) : null;
+      const cmd = p[2] === "programlisting" ? sqlEmUmaLinha(semTabelaPsql(sgml(p[3]!))) : null;
       const x = cmd && exemplo(frase || descricao, cmd);
       if (x) exemplos.push(x);
     }

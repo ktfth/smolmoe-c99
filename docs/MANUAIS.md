@@ -12,16 +12,78 @@ Os manuais estão **desligados por padrão** até o eval cego (abaixo) mostrar g
 ## Como usar
 
 ```sh
-make manuais                                  # baixa o tldr-pages no commit fixo e gera manuais/tldr.smman
-build/smolmoe --manuais manuais/tldr.smman    # chat com os manuais
+make manuais                                                   # baixa o tldr-pages no commit fixo e gera manuais/tldr.smman
+build/smolmoe --model qwen-1.5b --manuais manuais/tldr.smman   # chat com os manuais (pesos: make qwen-1.5b-weights)
 ```
 
-Também dá para ligar pela variável `SMOLMOE_MANUAIS=manuais/tldr.smman`. No chat, a linha `(manual: nmap)` no
+O chat precisa de um modelo: `--model` aceita um apelido (`qwen`, `qwen-1.5b`, `granite`...), uma pasta ou um arquivo
+`.smoe`. Só um executável com os pesos dentro (`make qwen`) dispensa a opção.
+
+Também dá para ligar pela variável `SMOLMOE_MANUAIS=manuais/tldr.smman`. No chat, a linha `(manual: tar)` no
 stderr diz qual manual foi junto da mensagem. Com `--chat --prompt`, os manuais valem sem `--book`.
 
+### Modo preciso e modo rápido
+
+`--modo-manuais preciso|rapido` escolhe a busca. Vale no chat do terminal, em `--chat --prompt`, em `--buscar-manual` e na
+janela desktop. Não tem relação com `--fast`, que muda as contas do modelo.
+
+| | `preciso` (padrão) | `rapido` |
+|---|---|---|
+| pelo nome, com nomes compostos e preferência de plataforma | sim; um nome só de passagem cede a uma intenção clara | sim, sem olhar a intenção |
+| vários comandos citados | o que usa os outros nos exemplos | o primeiro citado |
+| pela tarefa, sem citar um comando | intenção clara ou busca por palavras com filtro de tópico quando houver evidência | não |
+| exemplos | até 3, os mais próximos da pergunta | 1, o mais próximo da pergunta; sem palavra em comum, o primeiro da página |
+
+O `preciso` reconhece intenções claras, uma ação com o seu objeto ("listar arquivos ocultos", "ver a memória livre"), e
+escolhe a página do sistema em questão. Quando as regras apontam para páginas diferentes, nenhuma intenção vale. Sem
+intenção clara, sem comando citado e sem sinal de tarefa de computador, ele se abstém: não mostra trecho nenhum. As
+regras cobrem tarefas comuns, não todas, e a busca por palavras ainda pode errar.
+
+Quando a intenção não aponta para uma página direta, o `preciso` pode limitar a recuperação a arquivos e texto,
+armazenamento, compactação, processos e sistema, controle de versão ou bancos. As famílias de páginas e os sinais de
+cada tópico ficam em `src/tldr_topics.inc`. Um comando mencionado explicitamente e a plataforma solicitada continuam
+a orientar a escolha. Se um tópico está claro e não há evidência dentro dele, a busca pode devolver ausência de trecho.
+
+O `rapido` seleciona a página por nome e usa os radicais textuais para ordenar apenas os exemplos dela. O carregador
+mantém a validação de formato, contagens, ordem e exemplos exibidos e dispensa o índice global de busca por tarefa.
+O livro de comandos, quando ligado, também pode ser usado no chat.
+
+O [manual de experimentação local](EXPERIMENTACAO-LOCAL.md) descreve como executar o benchmark e adaptar o catálogo.
+A página `smolmoe-benchmark` leva os comandos do experimento para o catálogo ampliado. Os dados desta rodada estão
+no [relatório de tópicos](RELATORIO-TOPICOS-MANUAIS.md).
+
+```sh
+build/smolmoe --buscar-manual --modo-manuais rapido --manuais manuais/tldr.smman --prompt "como usar o tar?"
+```
+
+### Consulta sem modelo
+
+`--buscar-manual` mostra o trecho que o chat poria antes da pergunta e termina. Não abre pesos (nem os de um executável
+que já os traz), não chama ferramentas e não executa os exemplos:
+
+```sh
+build/smolmoe --buscar-manual --manuais manuais/tldr.smman --prompt "como usar o tar?"
+build/smolmoe --buscar-manual --manuais manuais/tldr.smman --prompt "como listar todos os arquivos ocultos?"
+build/smolmoe --buscar-manual --manuais manuais/tldr.smman --shell pwsh --prompt "como usar o tasklist?"
+SMOLMOE_MANUAIS=manuais/tldr.smman build/smolmoe --buscar-manual --prompt "como fazer um git commit?"
+```
+
+- **Entrada:** `--prompt` com a pergunta, e o arquivo em `--manuais` ou `SMOLMOE_MANUAIS`. `--shell` escolhe a plataforma
+  preferida, como no chat (sem ela, a do shell que abriu o programa ou a do sistema); o shell não é iniciado nem precisa
+  estar instalado. `--modo-manuais` escolhe a busca (acima). Qualquer outra opção é recusada, inclusive as de outro modo, as de modelo e as que gravam arquivos.
+- **Busca:** a mesma do chat, sem o livro de comandos.
+- **Saída:** só o trecho, com o nome da página e a fonte, no stdout. Erros e avisos vão para o stderr.
+
+| código | significado |
+|---|---|
+| 0 | achou um trecho |
+| 1 | uso errado, ou arquivo de manuais ausente ou inválido |
+| 2 | nenhum trecho para a pergunta (stdout vazio) |
+
 Os dados vêm do [tldr-pages](https://github.com/tldr-pages/tldr), sob CC BY 4.0 (veja `THIRD_PARTY.md`). O arquivo
-gerado tem cerca de 4,5 MB e ocupa uns 6,4 MB de memória, contados à parte do orçamento do modelo. O tempo de carga
-e o de busca ainda não foram medidos: houve só uma sonda, sem repetição (uns 70 ms de carga, menos de 2 ms por busca).
+gerado tem cerca de 4,5 MB e ocupa uns 6,4 MB de memória, contados à parte do orçamento do modelo. A latência
+da consulta está no [relatório de carga](RELATORIO-CARGA-MANUAIS.md), e a de cada modo, no
+[relatório de modos](RELATORIO-MODOS-MANUAIS.md).
 
 **Confiança:** o arquivo é lido como dado confiável, do mesmo jeito que o modelo. O carregador recusa arquivos
 malformados (contagens fora do intervalo, bytes de controle ou NUL, três crases seguidas, que fechariam o bloco do
@@ -34,7 +96,7 @@ foi mudado, e `baixar.ts` se recusa a seguir nesse caso.
 
 ```sh
 make manuais-todos                            # baixa as fontes e gera manuais/todos.smman
-build/smolmoe --manuais manuais/todos.smman
+build/smolmoe --model qwen-1.5b --manuais manuais/todos.smman
 ```
 
 O `todos.smman` tem 10162 páginas e 43165 exemplos (o `tldr.smman` não muda: é o que passou pelo eval cego):
@@ -82,9 +144,9 @@ descrições ficam em inglês. Páginas do Windows vão num bloco `powershell`, 
 
 ## Como a página é escolhida
 
-Na ordem abaixo; a primeira regra que acha alguma coisa vale:
+No modo `preciso`, na ordem abaixo; a primeira regra que acha alguma coisa vale. O `rapido` usa só o nome e o livro.
 
-1. **Pelo nome.** Uma palavra da mensagem que é o nome de uma página: "como usar o **nmap**...". Duas palavras viram
+1. **Pelo nome.** No `preciso`, um nome só de passagem ("extrair um arquivo zip") cede à página da intenção clara. Uma palavra da mensagem que é o nome de uma página: "como usar o **nmap**...". Duas palavras viram
    uma página composta ("git commit" é `git-commit`). Não contam como nome:
    - palavras com acento ("força" não é `for`);
    - opções ("-sV");
@@ -101,7 +163,9 @@ Na ordem abaixo; a primeira regra que acha alguma coisa vale:
    O nome vem antes do livro: uma mensagem que cita um comando leva a página dele mesmo quando também casa uma tarefa
    do livro.
 2. **O livro de comandos**, quando está ligado e a mensagem casa uma tarefa dele.
-3. **Pela tarefa.** As palavras da mensagem, reduzidas ao radical pelo mesmo stemmer do livro, contra as descrições
+3. **Pela tarefa.** Primeiro a página da intenção clara. Sem ela, e só quando a mensagem trata de uma tarefa de
+   computador, a busca por palavras, que não responde a uma pergunta de leitura com uma página que remove. Nos outros
+   casos, nenhum trecho. Na busca por palavras, as palavras da mensagem, reduzidas ao radical pelo mesmo stemmer do livro, contra as descrições
    de cada exemplo. Um glossário de uns 200 termos leva o português ao inglês das descrições (senha → password,
    escanear → scan). Cada radical pesa pela raridade (idf). O exemplo precisa de pelo menos 12000 pontos, vindos de
    pelo menos 2 palavras diferentes da mensagem. Os limiares foram escolhidos testando perguntas do dia a dia e de
@@ -180,6 +244,7 @@ wireshark, `netexec` para o crackmapexec).
 | `scripts/manuais/glossario-sql.ts` | glossário extra do `todos.smman` |
 | `scripts/manuais/proprios/` | páginas escritas aqui |
 | `src/tldr.c`, `src/tldr.h` | carga e busca no runtime; `context_prefix` decide entre manual e livro |
-| `tests/test_tldr.c`, `tests/manuais.test.ts` | testes, sobre um mini-tldr em `tests/fixtures/manuais` |
+| `src/main.c` | `--manuais` e a consulta sem modelo, `--buscar-manual` |
+| `tests/test_tldr.c`, `tests/manuais.test.ts`, `tests/buscar-manual.test.ts` | testes, sobre um mini-tldr em `tests/fixtures/manuais` |
 
 A janela desktop usa os manuais com `--manuais ARQUIVO` (ou `SMOLMOE_MANUAIS`), sem o livro de comandos e com as ferramentas desligadas: com as duas coisas ligadas, o Qwen2.5 1.5B respondeu com uma chamada de ferramenta para o `nmap` em vez do comando. A página web ainda não usa os manuais.

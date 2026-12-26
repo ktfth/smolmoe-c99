@@ -56,6 +56,23 @@ describe("pages", () => {
     expect(comandos(lerPostgres(curta))).toEqual(["DROP name"]);
     expect(chaveDe(lerPostgres(curta)!.nome)).toBe("create-function");
   });
+  test("PostgreSQL: the psql table after a statement goes, the SQL stays", () => {
+    const pg = (bloco: string) => comandos(lerPostgres("<refmiscinfo>SQL - Language Statements</refmiscinfo><refname>SELECT</refname><refpurpose>retrieve rows</refpurpose>" +
+      `<refsect1><title>Examples</title><para>Join the tables:\n<programlisting>\n${bloco}\n</programlisting></para></refsect1>`));
+    /* ref/select.sgml */
+    const select = "SELECT f.title, f.did, d.name, f.date_prod, f.kind\n    FROM distributors d JOIN films f USING (did);";
+    const tabela = "       title       | did |     name     | date_prod  |   kind\n-------------------+-----+--------------+------------+----------\n" +
+      " The Third Man     | 101 | British Lion | 1949-12-23 | Drama\n The African Queen | 101 | British Lion | 1951-08-11 | Romantic\n ...";
+    const linha = "SELECT f.title, f.did, d.name, f.date_prod, f.kind FROM distributors d JOIN films f USING (did);";
+    expect(pg(`${select}\n\n${tabela}`)).toEqual([linha]);
+    expect(pg(`${select}\n${tabela}\n(2 rows)`)).toEqual([linha]);
+    expect(pg(`SELECT 1;\n${select}\n\n${tabela}`)).toEqual([`SELECT 1; ${linha}`]);
+    /* controls: literals, | operators, a ---+--- comment and several statements are SQL */
+    expect(pg("SELECT 'a; | b', '---+---'\n    FROM t;\n\nSELECT x | y\n---------+---\n    FROM u;\nCOMMIT;"))
+      .toEqual(["SELECT 'a; | b', '---+---' FROM t; SELECT x | y FROM u; COMMIT;"]);
+    /* SQL after the table: the script is not cut short */
+    expect(pg(`${select}\n\n${tabela}\n\nCOMMIT;`)[0]).toEndWith("COMMIT;");
+  });
   test("cheat: a description and one command", () => {
     expect(comandos(lerCheat("x", "---\ntags: [a]\n---\n# Um\nx 1\n\n# Dois\nx 2\nx 3\n\nx 4\n"))).toEqual(["x 1"]);
   });

@@ -1,0 +1,1850 @@
+postgres	abort	documentação do PostgreSQL
+postgres	discard	documentação do PostgreSQL
+postgres	create-extension	documentação do PostgreSQL
+postgres	drop-database	documentação do PostgreSQL
+postgres	create-materialized-view	documentação do PostgreSQL
+postgres	alter-view	documentação do PostgreSQL
+postgres	drop-extension	documentação do PostgreSQL
+postgres	alter-user-mapping	documentação do PostgreSQL
+postgres	end	documentação do PostgreSQL
+postgres	alter-text-search-template	documentação do PostgreSQL
+postgres	drop-index	documentação do PostgreSQL
+postgres	drop-foreign-data-wrapper	documentação do PostgreSQL
+postgres	alter-function	documentação do PostgreSQL
+postgres	values	documentação do PostgreSQL
+postgres	alter-extension	documentação do PostgreSQL
+postgres	drop-user	documentação do PostgreSQL
+postgres	create-cast	documentação do PostgreSQL
+postgres	drop-text-search-configuration	documentação do PostgreSQL
+postgres	create-foreign-data-wrapper	documentação do PostgreSQL
+postgres	alter-type	documentação do PostgreSQL
+postgres	drop-procedure	documentação do PostgreSQL
+postgres	cluster	documentação do PostgreSQL
+postgres	call	documentação do PostgreSQL
+postgres	alter-operator-class	documentação do PostgreSQL
+postgres	prepare-transaction	documentação do PostgreSQL
+postgres	drop-owned	documentação do PostgreSQL
+postgres	drop-foreign-table	documentação do PostgreSQL
+postgres	create-transform	documentação do PostgreSQL
+postgres	drop-language	documentação do PostgreSQL
+postgres	listen	documentação do PostgreSQL
+postgres	lock	documentação do PostgreSQL
+postgres	rollback-prepared	documentação do PostgreSQL
+postgres	create-table-as	documentação do PostgreSQL
+postgres	drop-role	documentação do PostgreSQL
+postgres	drop-conversion	documentação do PostgreSQL
+postgres	select-into	documentação do PostgreSQL
+postgres	set-session-authorization	documentação do PostgreSQL
+postgres	drop-text-search-template	documentação do PostgreSQL
+osx	bless	tldr-pages
+osx	arch	tldr-pages
+osx	wwand	tldr-pages
+osx	darwin-rebuild	tldr-pages
+osx	apfsd	tldr-pages
+osx	gftp	tldr-pages
+osx	xcodes	tldr-pages
+osx	ghead	tldr-pages
+osx	gwhois	tldr-pages
+osx	notifyd	tldr-pages
+osx	gfactor	tldr-pages
+osx	gdirname	tldr-pages
+osx	cvfsck	tldr-pages
+osx	wacaw	tldr-pages
+osx	gchmod	tldr-pages
+osx	aerospace	tldr-pages
+osx	spindump	tldr-pages
+osx	xml2man	tldr-pages
+osx	gmkdir	tldr-pages
+osx	xed	tldr-pages
+osx	coredatad	tldr-pages
+osx	hdiutil	tldr-pages
+osx	grm	tldr-pages
+osx	gsha384sum	tldr-pages
+osx	gtac	tldr-pages
+osx	gpinky	tldr-pages
+osx	route	tldr-pages
+osx	setfile	tldr-pages
+osx	grcp	tldr-pages
+osx	gcrane-completion	tldr-pages
+osx	networksetup	tldr-pages
+osx	lsappinfo	tldr-pages
+osx	gbase64	tldr-pages
+osx	scutil	tldr-pages
+osx	sips	tldr-pages
+osx	tart	tldr-pages
+osx	gping	tldr-pages
+osx	dot_clean	tldr-pages
+osx	gtest	tldr-pages
+osx	gexpand	tldr-pages
+osx	gchgrp	tldr-pages
+osx	gmake	tldr-pages
+osx	automount	tldr-pages
+osx	ctkd	tldr-pages
+osx	drutil	tldr-pages
+osx	fontd	tldr-pages
+osx	gcut	tldr-pages
+osx	filecoordinationd	tldr-pages
+osx	bclm	tldr-pages
+osx	guname	tldr-pages
+osx	gdnsdomainname	tldr-pages
+osx	xattr	tldr-pages
+osx	valet	tldr-pages
+osx	defaults	tldr-pages
+osx	herd	tldr-pages
+osx	gunits	tldr-pages
+osx	xcodes-runtimes	tldr-pages
+osx	accessorysensormgrd	tldr-pages
+osx	gprintenv	tldr-pages
+osx	launchctl	tldr-pages
+osx	java_home	tldr-pages
+osx	gdd	tldr-pages
+osx	deleted	tldr-pages
+osx	gmkfifo	tldr-pages
+osx	symptomsd	tldr-pages
+osx	gnice	tldr-pages
+osx	spctl	tldr-pages
+osx	cloudd	tldr-pages
+osx	cut	tldr-pages
+osx	autofsd	tldr-pages
+osx	glink	tldr-pages
+osx	gpathchk	tldr-pages
+osx	gshred	tldr-pages
+osx	gsplit	tldr-pages
+osx	csrutil	tldr-pages
+osx	gifconfig	tldr-pages
+osx	gchown	tldr-pages
+osx	screencapture	tldr-pages
+osx	csshx	tldr-pages
+osx	gfmt	tldr-pages
+osx	grsh	tldr-pages
+osx	xip	tldr-pages
+osx	usernoted	tldr-pages
+osx	gdf	tldr-pages
+osx	gls	tldr-pages
+osx	gnumfmt	tldr-pages
+osx	mate	tldr-pages
+osx	god	tldr-pages
+osx	gb2sum	tldr-pages
+osx	gyes	tldr-pages
+osx	gmktemp	tldr-pages
+osx	coreauthd	tldr-pages
+osx	bnepd	tldr-pages
+osx	gxargs	tldr-pages
+osx	biomesyncd	tldr-pages
+osx	hidd	tldr-pages
+osx	mktemp	tldr-pages
+osx	gtee	tldr-pages
+osx	gwc	tldr-pages
+osx	gruncon	tldr-pages
+osx	tag	tldr-pages
+osx	secd	tldr-pages
+osx	powermetrics	tldr-pages
+osx	guniq	tldr-pages
+osx	mist	tldr-pages
+osx	textutil	tldr-pages
+osx	container	tldr-pages
+osx	gsha256sum	tldr-pages
+osx	osascript	tldr-pages
+osx	ggrep	tldr-pages
+osx	corebrightnessd	tldr-pages
+osx	systemsetup	tldr-pages
+osx	uuidgen	tldr-pages
+osx	purge	tldr-pages
+osx	gindent	tldr-pages
+osx	ghostname	tldr-pages
+osx	installer	tldr-pages
+osx	glogname	tldr-pages
+osx	gcp	tldr-pages
+osx	gkill	tldr-pages
+osx	cloudphotod	tldr-pages
+osx	gfold	tldr-pages
+osx	fdesetup	tldr-pages
+osx	gtelnet	tldr-pages
+osx	gwho	tldr-pages
+osx	gid	tldr-pages
+osx	istats	tldr-pages
+osx	dockutil	tldr-pages
+osx	mac-cleanup	tldr-pages
+osx	kmutil	tldr-pages
+osx	gchcon	tldr-pages
+osx	contactsd	tldr-pages
+osx	auvaltool	tldr-pages
+osx	glogger	tldr-pages
+osx	leaks	tldr-pages
+osx	grexec	tldr-pages
+osx	coreautha	tldr-pages
+osx	md5	tldr-pages
+osx	cfprefsd	tldr-pages
+osx	orb	tldr-pages
+osx	ginstall	tldr-pages
+osx	systemsoundserverd	tldr-pages
+osx	airportd	tldr-pages
+osx	dtruss	tldr-pages
+osx	plutil	tldr-pages
+sqlserver	sys.dm_os_memory_health_history	Microsoft Learn
+sqlserver	sp_defaultdb	Microsoft Learn
+sqlserver	dbcc-checktable	Microsoft Learn
+sqlserver	iif	Microsoft Learn
+sqlserver	alter-index-selective-xml-indexes	Microsoft Learn
+sqlserver	set-statistics-io	Microsoft Learn
+sqlserver	commit-work	Microsoft Learn
+sqlserver	deny-asymmetric-key-permissions	Microsoft Learn
+sqlserver	sys.dm_resource_governor_configuration	Microsoft Learn
+sqlserver	object_schema_name	Microsoft Learn
+sqlserver	sp_cleanup_temporal_history	Microsoft Learn
+sqlserver	any_value	Microsoft Learn
+sqlserver	sys.dm_db_partition_stats	Microsoft Learn
+sqlserver	partition	Microsoft Learn
+sqlserver	certproperty	Microsoft Learn
+sqlserver	sp_control_dbmasterkey_password	Microsoft Learn
+sqlserver	drop-external-language---sql-server	Microsoft Learn
+sqlserver	jobs.sp_purge_jobhistory	Microsoft Learn
+sqlserver	fulltextserviceproperty	Microsoft Learn
+sqlserver	deny-xml-schema-collection-permissions	Microsoft Learn
+sqlserver	begin-dialog-conversation	Microsoft Learn
+sqlserver	get_transmission_status	Microsoft Learn
+sqlserver	sp_detach_schedule	Microsoft Learn
+sqlserver	sp_special_columns_100	Microsoft Learn
+sqlserver	sp_updateextendedproperty	Microsoft Learn
+sqlserver	drop-external-table	Microsoft Learn
+sqlserver	create-aggregate	Microsoft Learn
+sqlserver	create-server-audit	Microsoft Learn
+sqlserver	sys.dm_exec_query_memory_grants	Microsoft Learn
+sqlserver	begin-conversation-timer	Microsoft Learn
+sqlserver	indexproperty	Microsoft Learn
+sqlserver	system_user	Microsoft Learn
+sqlserver	sys.dm_os_cluster_nodes	Microsoft Learn
+sqlserver	sp_add_category	Microsoft Learn
+sqlserver	sp_msx_enlist	Microsoft Learn
+sqlserver	create-partition-scheme	Microsoft Learn
+sqlserver	sp_column_privileges	Microsoft Learn
+sqlserver	sp_data_source_objects	Microsoft Learn
+sqlserver	alter-external-resource-pool	Microsoft Learn
+sqlserver	alter-server-role	Microsoft Learn
+sqlserver	dbcc-checkfilegroup	Microsoft Learn
+sqlserver	sp_syspolicy_subscribe_to_policy_category	Microsoft Learn
+sqlserver	first_value	Microsoft Learn
+sqlserver	sp_help	Microsoft Learn
+sqlserver	dbcc-shrinkfile	Microsoft Learn
+sqlserver	create-database-encryption-key	Microsoft Learn
+sqlserver	sp_primarykeys	Microsoft Learn
+sqlserver	patindex	Microsoft Learn
+sqlserver	dbcc-tracestatus	Microsoft Learn
+sqlserver	sp_cdc_cleanup_change_table	Microsoft Learn
+sqlserver	getreparentedvalue	Microsoft Learn
+sqlserver	regexp_like	Microsoft Learn
+sqlserver	create-message-type	Microsoft Learn
+sqlserver	sp_update_proxy	Microsoft Learn
+sqlserver	permissions	Microsoft Learn
+sqlserver	is_rolemember	Microsoft Learn
+sqlserver	drop-symmetric-key	Microsoft Learn
+sqlserver	sp_add_log_file_recover_suspect_db	Microsoft Learn
+sqlserver	create-fulltext-catalog	Microsoft Learn
+sqlserver	sp_syspolicy_update_policy_category_subscription	Microsoft Learn
+sqlserver	string-concatenation-pipes	Microsoft Learn
+sqlserver	create-certificate	Microsoft Learn
+sqlserver	sp_autostats	Microsoft Learn
+sqlserver	sys.dm_io_cluster_valid_path_names	Microsoft Learn
+sqlserver	sys.dm_exec_background_job_queue	Microsoft Learn
+sqlserver	col_length	Microsoft Learn
+sqlserver	object_id_from_edge_id	Microsoft Learn
+sqlserver	type_id	Microsoft Learn
+sqlserver	alter-assembly	Microsoft Learn
+sqlserver	dbcc-indexdefrag	Microsoft Learn
+sqlserver	sys.dm_clr_appdomains	Microsoft Learn
+sqlserver	sp_syspolicy_configure	Microsoft Learn
+sqlserver	sp_query_store_remove_plan	Microsoft Learn
+sqlserver	sys.dm_db_objects_impacted_on_version_change	Microsoft Learn
+sqlserver	sp_helpindex	Microsoft Learn
+sqlserver	sys.dm_column_encryption_enclave	Microsoft Learn
+sqlserver	row_number	Microsoft Learn
+sqlserver	sp_syscollector_run_collection_set	Microsoft Learn
+sqlserver	sqrt	Microsoft Learn
+sqlserver	connections	Microsoft Learn
+sqlserver	sys.dm_fts_index_keywords_by_property	Microsoft Learn
+sqlserver	sys.dm_os_hosts	Microsoft Learn
+sqlserver	sp_cdc_stop_job	Microsoft Learn
+sqlserver	sp_syspolicy_delete_policy_execution_history	Microsoft Learn
+sqlserver	multiply	Microsoft Learn
+sqlserver	current_request_id	Microsoft Learn
+sqlserver	sys.dm_db_external_tables_log_status	Microsoft Learn
+sqlserver	sp_help_jobcount	Microsoft Learn
+sqlserver	set-remote_proc_transactions	Microsoft Learn
+sqlserver	host_name	Microsoft Learn
+sqlserver	create-xml-index	Microsoft Learn
+sqlserver	restore-headeronly	Microsoft Learn
+sqlserver	fulltextcatalogproperty	Microsoft Learn
+sqlserver	sp_attach_single_file_db	Microsoft Learn
+sqlserver	sp_delete_targetserver	Microsoft Learn
+sqlserver	error_number	Microsoft Learn
+sqlserver	sys.dm_exec_cursors	Microsoft Learn
+sqlserver	sp_query_store_set_hints	Microsoft Learn
+sqlserver	compound-assignment-pipes	Microsoft Learn
+sqlserver	datepart	Microsoft Learn
+sqlserver	stuff	Microsoft Learn
+sqlserver	node_id_from_parts	Microsoft Learn
+sqlserver	sp_dbmmonitordropmonitoring	Microsoft Learn
+sqlserver	option-clause	Microsoft Learn
+sqlserver	sys.dm_exec_function_stats	Microsoft Learn
+sqlserver	drop-external-file-format	Microsoft Learn
+sqlserver	sp_changeobjectowner	Microsoft Learn
+sqlserver	sp_fulltext_table	Microsoft Learn
+sqlserver	filepropertyex	Microsoft Learn
+sqlserver	sp_add_job	Microsoft Learn
+sqlserver	alter-login	Microsoft Learn
+sqlserver	sp_grantlogin	Microsoft Learn
+sqlserver	xp_sscanf	Microsoft Learn
+sqlserver	alter-certificate	Microsoft Learn
+sqlserver	dbcc-showcontig	Microsoft Learn
+sqlserver	sys.dm_db_page_info	Microsoft Learn
+sqlserver	smalldatetimefromparts	Microsoft Learn
+sqlserver	asymkeyproperty	Microsoft Learn
+sqlserver	sp_help_fulltext_tables_cursor	Microsoft Learn
+sqlserver	sp_help_fulltext_columns_cursor	Microsoft Learn
+sqlserver	bitwise-or	Microsoft Learn
+sqlserver	jobs.sp_delete_target_group	Microsoft Learn
+sqlserver	remserver	Microsoft Learn
+sqlserver	core.sp_remove_collector_type	Microsoft Learn
+sqlserver	get_filestream_transaction_context	Microsoft Learn
+sqlserver	edit_distance	Microsoft Learn
+sqlserver	deny-full-text-permissions	Microsoft Learn
+sqlserver	alter-resource-governor	Microsoft Learn
+sqlserver	query-method	Microsoft Learn
+sqlserver	sp_add_jobschedule	Microsoft Learn
+sqlserver	sysmail_delete_profileaccount_sp	Microsoft Learn
+sqlserver	wildcard-search	Microsoft Learn
+sqlserver	xp_loginconfig	Microsoft Learn
+sqlserver	try_parse	Microsoft Learn
+sqlserver	windows-collation-name	Microsoft Learn
+sqlserver	set-deadlock_priority	Microsoft Learn
+sqlserver	sp_query_store_clear_hints	Microsoft Learn
+sqlserver	json_object	Microsoft Learn
+sqlserver	drop-database-encryption-key	Microsoft Learn
+sqlserver	sp_helpsrvrole	Microsoft Learn
+sqlserver	modulo-equals	Microsoft Learn
+sqlserver	sp_setapprole	Microsoft Learn
+sqlserver	abs	Microsoft Learn
+sqlserver	dbcc-inputbuffer	Microsoft Learn
+sqlserver	sys.dm_db_incremental_stats_properties	Microsoft Learn
+sqlserver	set-ansi_padding	Microsoft Learn
+sqlserver	stdev	Microsoft Learn
+sqlserver	degrees	Microsoft Learn
+sqlserver	sp_addsrvrolemember	Microsoft Learn
+sqlserver	delete-xml-dml	Microsoft Learn
+sqlserver	sys.dm_db_stats_histogram	Microsoft Learn
+sqlserver	create-route	Microsoft Learn
+sqlserver	sys.dm_os_linux_vm_stats	Microsoft Learn
+sqlserver	wildcard-character-s-to-match	Microsoft Learn
+sqlserver	binding-relational-data-inside-xml-data	Microsoft Learn
+sqlserver	sp_create_removable	Microsoft Learn
+sqlserver	rtrim	Microsoft Learn
+sqlserver	sp_changedbowner	Microsoft Learn
+sqlserver	sp_help_change_event_stream_settings	Microsoft Learn
+sqlserver	string-concatenation	Microsoft Learn
+sqlserver	equals	Microsoft Learn
+sqlserver	setuser	Microsoft Learn
+sqlserver	core.sp_create_snapshot	Microsoft Learn
+sqlserver	error_state	Microsoft Learn
+sqlserver	set-recommendations	Microsoft Learn
+sqlserver	backup-certificate	Microsoft Learn
+sqlserver	sp_unbindefault	Microsoft Learn
+sqlserver	sp_sequence_get_range	Microsoft Learn
+sqlserver	create-external-file-format	Microsoft Learn
+sqlserver	try...catch	Microsoft Learn
+sqlserver	sp_settriggerorder	Microsoft Learn
+sqlserver	dense_rank	Microsoft Learn
+sqlserver	sys.dm_elastic_pool_resource_stats	Microsoft Learn
+sqlserver	percentile_cont	Microsoft Learn
+sqlserver	sp_help_fulltext_tables	Microsoft Learn
+sqlserver	approx_percentile_disc	Microsoft Learn
+sqlserver	sp_change_users_login	Microsoft Learn
+sqlserver	suser_sname	Microsoft Learn
+sqlserver	sp_droplinkedsrvlogin	Microsoft Learn
+sqlserver	declare-cursor	Microsoft Learn
+sqlserver	drop-cryptographic-provider	Microsoft Learn
+sqlserver	ai_generate_chunks	Microsoft Learn
+sqlserver	set-cursor_close_on_commit	Microsoft Learn
+sqlserver	dbcc-freeproccache	Microsoft Learn
+sqlserver	recursive-queries-using-common-table-expressions	Microsoft Learn
+sqlserver	sp_denylogin	Microsoft Learn
+sqlserver	timefromparts	Microsoft Learn
+sqlserver	sp_delete_maintenance_plan	Microsoft Learn
+sqlserver	try_cast	Microsoft Learn
+sqlserver	sp_reset_dtc_log	Microsoft Learn
+sqlserver	create-table-sql-graph	Microsoft Learn
+sqlserver	drop-service	Microsoft Learn
+sqlserver	sp_help_schedule	Microsoft Learn
+sqlserver	openrowset	Microsoft Learn
+sqlserver	set-rowcount	Microsoft Learn
+sqlserver	textvalid	Microsoft Learn
+sqlserver	insert-xml-dml	Microsoft Learn
+sqlserver	deny-object-permissions	Microsoft Learn
+sqlserver	textsize	Microsoft Learn
+sqlserver	use	Microsoft Learn
+sqlserver	sp_help_jobschedule	Microsoft Learn
+sqlserver	sp_help_job	Microsoft Learn
+sqlserver	greater-than-or-equal-to	Microsoft Learn
+sqlserver	sp_testlinkedserver	Microsoft Learn
+sqlserver	suser_sid	Microsoft Learn
+sqlserver	graph_id_from_edge_id	Microsoft Learn
+sqlserver	dbcc-clonedatabase	Microsoft Learn
+sqlserver	sp_change_feed_configure_parameters	Microsoft Learn
+sqlserver	sp_dropapprole	Microsoft Learn
+sqlserver	space	Microsoft Learn
+sqlserver	dbcc-checkalloc	Microsoft Learn
+sqlserver	newid	Microsoft Learn
+sqlserver	order-by-clause	Microsoft Learn
+sqlserver	sys.dm_exec_background_job_queue_stats	Microsoft Learn
+sqlserver	bitwise-exclusive-or-equals	Microsoft Learn
+sqlserver	sp_add_maintenance_plan_db	Microsoft Learn
+sqlserver	min	Microsoft Learn
+sqlserver	columns_updated	Microsoft Learn
+sqlserver	file_id	Microsoft Learn
+sqlserver	create-workload-classifier	Microsoft Learn
+sqlserver	sysmail_help_queue_sp	Microsoft Learn
+sqlserver	open-master-key	Microsoft Learn
+sqlserver	sp_start_job	Microsoft Learn
+sqlserver	sp_syscollector_set_warehouse_database_name	Microsoft Learn
+sqlserver	update-trigger-functions	Microsoft Learn
+sqlserver	sp_delete_jobserver	Microsoft Learn
+sqlserver	sys.dm_db_file_space_usage	Microsoft Learn
+sqlserver	typeproperty	Microsoft Learn
+sqlserver	sp_syspolicy_add_policy_category	Microsoft Learn
+sqlserver	sp_syspolicy_add_policy_category_subscription	Microsoft Learn
+sqlserver	upper	Microsoft Learn
+sqlserver	sp_syspolicy_set_log_on_success	Microsoft Learn
+sqlserver	loginproperty	Microsoft Learn
+sqlserver	create-external-table-as-select	Microsoft Learn
+sqlserver	sp_dropmessage	Microsoft Learn
+sqlserver	sys.dm_os_threads	Microsoft Learn
+sqlserver	choose	Microsoft Learn
+sqlserver	current_user	Microsoft Learn
+sqlserver	sp_add_trusted_assembly	Microsoft Learn
+sqlserver	drop-signature	Microsoft Learn
+sqlserver	sys.dm_exec_query_optimizer_memory_gateways	Microsoft Learn
+sqlserver	set-fmtonly	Microsoft Learn
+sqlserver	parsename	Microsoft Learn
+sqlserver	drop-xml-schema-collection	Microsoft Learn
+sqlserver	fetch_status	Microsoft Learn
+sqlserver	deny-availability-group-permissions	Microsoft Learn
+sqlserver	sys.dm_audit_class_type_map	Microsoft Learn
+sqlserver	log10	Microsoft Learn
+sqlserver	replicate	Microsoft Learn
+sqlserver	union	Microsoft Learn
+sqlserver	sys.dm_os_tasks	Microsoft Learn
+sqlserver	sp_syscollector_create_collection_set	Microsoft Learn
+sqlserver	create-contract	Microsoft Learn
+sqlserver	nestlevel	Microsoft Learn
+sqlserver	sp_oadestroy	Microsoft Learn
+sqlserver	sp_helpntgroup	Microsoft Learn
+sqlserver	sys.dm_qn_subscriptions	Microsoft Learn
+sqlserver	sp_unprepare	Microsoft Learn
+sqlserver	acos	Microsoft Learn
+sqlserver	create-asymmetric-key	Microsoft Learn
+sqlserver	sp_wait_for_database_copy_sync	Microsoft Learn
+sqlserver	sp_change_feed_enable_db	Microsoft Learn
+sqlserver	set-ansi_defaults	Microsoft Learn
+sqlserver	sp_delete_log_shipping_primary_secondary	Microsoft Learn
+sqlserver	isdate	Microsoft Learn
+sqlserver	ai_translate	Microsoft Learn
+sqlserver	sys.dm_tran_current_transaction	Microsoft Learn
+sqlserver	grant-schema-permissions	Microsoft Learn
+sqlserver	sys.dm_exec_query_parallel_workers	Microsoft Learn
+sqlserver	suser_id	Microsoft Learn
+sqlserver	drop-database-scoped-credential	Microsoft Learn
+sqlserver	from---select	Microsoft Learn
+sqlserver	sp_dropsrvrolemember	Microsoft Learn
+sqlserver	isjson	Microsoft Learn
+sqlserver	like	Microsoft Learn
+sqlserver	tostring	Microsoft Learn
+sqlserver	sysmail_delete_profile_sp	Microsoft Learn
+sqlserver	sp_tables	Microsoft Learn
+sqlserver	restore-master-key	Microsoft Learn
+sqlserver	datename	Microsoft Learn
+sqlserver	set-dateformat	Microsoft Learn
+sqlserver	sp_query_store_unforce_plan	Microsoft Learn
+sqlserver	alter-asymmetric-key	Microsoft Learn
+sqlserver	sp_table_privileges_ex	Microsoft Learn
+sqlserver	regexp_replace	Microsoft Learn
+sqlserver	json_value	Microsoft Learn
+sqlserver	sys.dm_exec_query_statistics_xml	Microsoft Learn
+sqlserver	sp_executesql	Microsoft Learn
+sqlserver	dbcc-pdw_showmaterializedviewoverhead	Microsoft Learn
+sqlserver	create-assembly	Microsoft Learn
+sqlserver	vectorproperty	Microsoft Learn
+sqlserver	drop-event-notification	Microsoft Learn
+sqlserver	revoke-server-principal-permissions	Microsoft Learn
+sqlserver	type_name	Microsoft Learn
+sqlserver	sp_help_spatial_geometry_index_xml	Microsoft Learn
+sqlserver	char	Microsoft Learn
+sqlserver	sp_rxpredict	Microsoft Learn
+sqlserver	sp_addserver	Microsoft Learn
+sqlserver	drop-database-audit-specification	Microsoft Learn
+sqlserver	revoke-asymmetric-key-permissions	Microsoft Learn
+sqlserver	indexkey_property	Microsoft Learn
+sqlserver	dbcc-show_statistics	Microsoft Learn
+sqlserver	alter-server-configuration	Microsoft Learn
+sqlserver	sp_dw_refresh_ext_table	Microsoft Learn
+sqlserver	sys.dm_fts_parser	Microsoft Learn
+sqlserver	sp_grant_login_to_proxy	Microsoft Learn
+sqlserver	having	Microsoft Learn
+sqlserver	revoke-service-broker-permissions	Microsoft Learn
+sqlserver	concat_ws	Microsoft Learn
+sqlserver	match	Microsoft Learn
+sqlserver	sp_helpdevice	Microsoft Learn
+sqlserver	alter-service-master-key	Microsoft Learn
+sqlserver	sign	Microsoft Learn
+sqlserver	sp_add_data_file_recover_suspect_db	Microsoft Learn
+sqlserver	set-ansi_nulls	Microsoft Learn
+windows	rundll32-printui	Microsoft Learn
+windows	logman-create-cfg	Microsoft Learn
+windows	query-termserver	Microsoft Learn
+windows	ksetup-setcomputerpassword	Microsoft Learn
+windows	netsh-mbn	Microsoft Learn
+windows	netsh-delete	Microsoft Learn
+windows	wbadmin-get-disks	Microsoft Learn
+windows	shadow	Microsoft Learn
+windows	enable-psremoting	Microsoft Learn
+windows	export-pssession	Microsoft Learn
+windows	stop-transcript	Microsoft Learn
+windows	winword	tldr-pages
+windows	remove-pssession	Microsoft Learn
+windows	wdsutil-reject-autoadddevices	Microsoft Learn
+windows	netsh-add	Microsoft Learn
+windows	net	tldr-pages
+windows	clear-history	tldr-pages
+windows	new-psrolecapabilityfile	Microsoft Learn
+windows	w32tm	tldr-pages
+windows	powerpnt	tldr-pages
+windows	ksetup-dumpstate	Microsoft Learn
+windows	export-alias	Microsoft Learn
+windows	adprep	Microsoft Learn
+windows	goto	Microsoft Learn
+windows	bitsadmin-util-and-getieproxy	Microsoft Learn
+windows	bitsadmin-setpeercachingflags	Microsoft Learn
+windows	bitsadmin-list	Microsoft Learn
+windows	logman-update-api	Microsoft Learn
+windows	show-command	Microsoft Learn
+windows	getmac	tldr-pages
+windows	fsutil-wim	Microsoft Learn
+windows	pop-location	Microsoft Learn
+windows	secedit-validate	Microsoft Learn
+windows	bitsadmin-setclientcertificatebyid	Microsoft Learn
+windows	auditpol-resourcesacl	Microsoft Learn
+windows	msaccess	tldr-pages
+windows	ftp-quit	Microsoft Learn
+windows	nslookup-server	Microsoft Learn
+windows	import-pssession	Microsoft Learn
+windows	create-volume-stripe	Microsoft Learn
+windows	auditpol-list	Microsoft Learn
+windows	icacls	Microsoft Learn
+windows	push-location	Microsoft Learn
+windows	wdsutil-start-transportserver	Microsoft Learn
+windows	add-appxpackage	tldr-pages
+windows	set-executionpolicy	Microsoft Learn
+windows	popd	tldr-pages
+windows	ktmutil	Microsoft Learn
+windows	fsutil	tldr-pages
+windows	wdsutil-update-serverfiles	Microsoft Learn
+windows	scwcmd	Microsoft Learn
+windows	macfile	Microsoft Learn
+windows	clip	tldr-pages
+windows	reg	tldr-pages
+windows	wbadmin-start-recovery	Microsoft Learn
+windows	ftp-get	Microsoft Learn
+windows	wmpnscfg	tldr-pages
+windows	wdsutil-add-drivergrouppackage	Microsoft Learn
+windows	bitsadmin-setclientcertificatebyname	Microsoft Learn
+windows	set-clipboard	tldr-pages
+windows	telnet-display	Microsoft Learn
+windows	diskcopy	Microsoft Learn
+windows	wdsutil-add-drivergrouppackages	Microsoft Learn
+windows	vssadmin-list-volumes	Microsoft Learn
+windows	schtasks-query	Microsoft Learn
+windows	bitsadmin-getmodificationtime	Microsoft Learn
+windows	secedit-import	Microsoft Learn
+windows	sysmon	Microsoft Learn
+windows	set-markdownoption	Microsoft Learn
+windows	bitsadmin-peercaching-and-getconfigurationflags	Microsoft Learn
+windows	merge-vdisk	Microsoft Learn
+windows	get-credential	Microsoft Learn
+windows	select-object	Microsoft Learn
+windows	manage-bde-upgrade	Microsoft Learn
+windows	bitsadmin-getpriority	Microsoft Learn
+windows	tapicfg-show	Microsoft Learn
+windows	attributes-volume	Microsoft Learn
+windows	get-history	tldr-pages
+windows	netsh-exec	Microsoft Learn
+windows	choco-source	tldr-pages
+windows	get-itempropertyvalue	Microsoft Learn
+windows	remove-alias	Microsoft Learn
+windows	wdsutil-disable-transportserver	Microsoft Learn
+windows	scwcmd-configure	Microsoft Learn
+windows	winrs	Microsoft Learn
+windows	wbadmin-delete-catalog	Microsoft Learn
+windows	vssadmin-list-shadows	Microsoft Learn
+windows	get-eventsubscriber	Microsoft Learn
+windows	set-service	tldr-pages
+windows	mqsvc	Microsoft Learn
+windows	dfsdiag-testreferral	Microsoft Learn
+windows	wdsutil	Microsoft Learn
+windows	diskperf	Microsoft Learn
+windows	bdehdcfg-size	Microsoft Learn
+windows	retain	Microsoft Learn
+windows	netsh-rpc	Microsoft Learn
+windows	pswindowsupdate	tldr-pages
+windows	rename-itemproperty	Microsoft Learn
+windows	repair-bde	tldr-pages
+windows	msedge	tldr-pages
+windows	nslookup-set-vc	Microsoft Learn
+windows	tskill	tldr-pages
+windows	sc-config	Microsoft Learn
+windows	scwcmd-rollback	Microsoft Learn
+windows	remove-event	Microsoft Learn
+windows	prndrvr	Microsoft Learn
+windows	defrag	Microsoft Learn
+windows	dfsdiag	Microsoft Learn
+windows	choco-list	tldr-pages
+windows	bcdboot	tldr-pages
+windows	fsutil-dirty	Microsoft Learn
+windows	get-netadapter	smolmoe
+windows	begin-restore	Microsoft Learn
+windows	online-volume	Microsoft Learn
+windows	bitsadmin-getproxylist	Microsoft Learn
+windows	start-sleep	Microsoft Learn
+windows	logman-start-stop	Microsoft Learn
+windows	wdsutil-enable-server	Microsoft Learn
+windows	virtualboxvm	tldr-pages
+windows	dispdiag	Microsoft Learn
+windows	convertfrom-stringdata	Microsoft Learn
+windows	gcb	tldr-pages
+windows	choco-apikey	tldr-pages
+windows	wdsutil-disconnect-client	Microsoft Learn
+windows	pushprinterconnections	Microsoft Learn
+windows	bitsadmin-setdescription	Microsoft Learn
+windows	scoop-bucket	tldr-pages
+windows	ftp-hash_1	Microsoft Learn
+windows	nslookup-set-retry	Microsoft Learn
+windows	setspn	Microsoft Learn
+windows	netsh-interface-portproxy	tldr-pages
+windows	recover_1	Microsoft Learn
+windows	wdsutil-stop-transportserver	Microsoft Learn
+windows	graftabl	Microsoft Learn
+windows	set-date	tldr-pages
+windows	manage-bde-autounlock	Microsoft Learn
+windows	convertto-clixml	Microsoft Learn
+windows	wdsutil-new-discoverimage	Microsoft Learn
+windows	netdom-reset	Microsoft Learn
+windows	get-pfxcertificate	Microsoft Learn
+windows	ksetup-delkpasswd	Microsoft Learn
+windows	netsh-winhttp	Microsoft Learn
+windows	get-host	Microsoft Learn
+windows	vcvarsall	tldr-pages
+windows	netsh-wfp	Microsoft Learn
+windows	unexpose	Microsoft Learn
+windows	logman-create-counter	Microsoft Learn
+windows	internet-explorer	tldr-pages
+windows	remove-ciminstance	Microsoft Learn
+windows	netsh-ipsec	Microsoft Learn
+windows	bootrec	smolmoe
+windows	simulate-restore	Microsoft Learn
+windows	telnet-status	Microsoft Learn
+windows	nfsadmin	Microsoft Learn
+windows	write-debug	Microsoft Learn
+windows	auditpol-restore	Microsoft Learn
+windows	tapicfg-publishscp	Microsoft Learn
+windows	set-ciminstance	Microsoft Learn
+windows	ftp-recv	Microsoft Learn
+windows	ftp-bell_1	Microsoft Learn
+windows	compact	tldr-pages
+windows	rename-item	tldr-pages
+windows	get-physicaldisk	smolmoe
+windows	psping	tldr-pages
+windows	writer	Microsoft Learn
+windows	get-error	Microsoft Learn
+windows	tee-object	tldr-pages
+windows	recover	Microsoft Learn
+windows	ftp-rename	Microsoft Learn
+windows	manage-bde-protectors	Microsoft Learn
+windows	list-volume	Microsoft Learn
+windows	ftp	tldr-pages
+windows	pktmon-list	Microsoft Learn
+windows	scoop	tldr-pages
+windows	takeown	tldr-pages
+windows	bitsadmin-replaceremoteprefix	Microsoft Learn
+windows	fsutil-clfs	Microsoft Learn
+windows	netsh-ras	Microsoft Learn
+windows	ipxroute	Microsoft Learn
+windows	ksetup-domain	Microsoft Learn
+windows	netdom-move	Microsoft Learn
+windows	nslookup-set-domain	Microsoft Learn
+windows	set-tracesource	Microsoft Learn
+windows	telnet-close	Microsoft Learn
+windows	update-formatdata	Microsoft Learn
+windows	bitsadmin-getcustomheaders	Microsoft Learn
+windows	switch-process	Microsoft Learn
+windows	rename-computer	Microsoft Learn
+windows	bitsadmin-peers-and-clear	Microsoft Learn
+windows	wdsutil-export-image	Microsoft Learn
+windows	copy-item	Microsoft Learn
+windows	wmic	tldr-pages
+windows	new-psdrive	Microsoft Learn
+windows	get-runspacedebug	Microsoft Learn
+windows	bootcfg-copy	Microsoft Learn
+windows	gal	tldr-pages
+windows	nslookup-set-class	Microsoft Learn
+windows	get-formatdata	Microsoft Learn
+windows	wdsutil-remove-drivergrouppackages	Microsoft Learn
+windows	pktmon-status	Microsoft Learn
+windows	create-volume-simple	Microsoft Learn
+windows	bitsadmin-getdescription	Microsoft Learn
+windows	start-service	tldr-pages
+windows	import-csv	Microsoft Learn
+windows	silverlight-installer	tldr-pages
+windows	wdsutil-delete-autoadddevices	Microsoft Learn
+windows	choco-new	tldr-pages
+windows	schtasks-run	Microsoft Learn
+windows	change-user	Microsoft Learn
+windows	get-uiculture	Microsoft Learn
+windows	create-partition-efi	Microsoft Learn
+windows	format-list	Microsoft Learn
+windows	change-port	Microsoft Learn
+windows	tsprof	Microsoft Learn
+windows	choco-push	tldr-pages
+windows	cinst	tldr-pages
+windows	bitsadmin-peercaching-and-setconfigurationflags	Microsoft Learn
+windows	bitsadmin-sethelpertoken	Microsoft Learn
+windows	get-netipaddress	smolmoe
+windows	join-path	Microsoft Learn
+windows	scwcmd-view	Microsoft Learn
+windows	ksetup-delenctypeattr	Microsoft Learn
+windows	get-volume	smolmoe
+windows	convertto-xml	Microsoft Learn
+windows	mqbkup	Microsoft Learn
+windows	enable-experimentalfeature	Microsoft Learn
+windows	get-experimentalfeature	Microsoft Learn
+windows	wdsutil-get-alldevices	Microsoft Learn
+windows	fsutil-behavior	Microsoft Learn
+windows	query-user	Microsoft Learn
+windows	refsutil-streamsnapshot	Microsoft Learn
+windows	ftp-verbose_1	Microsoft Learn
+windows	rpcping	Microsoft Learn
+windows	new-variable	Microsoft Learn
+windows	wscript	tldr-pages
+windows	netsh-trace	Microsoft Learn
+windows	measure-object	tldr-pages
+windows	bitsadmin-getcreationtime	Microsoft Learn
+windows	create-partition-msr	Microsoft Learn
+windows	get-executionpolicy	Microsoft Learn
+windows	cscript	tldr-pages
+windows	wdsutil-remove-namespace	Microsoft Learn
+windows	enable-pnpdevice	tldr-pages
+windows	ftp-close_1	Microsoft Learn
+windows	wmplayer	tldr-pages
+windows	gethelpcmd-expertexperienceadmintask	tldr-pages
+windows	refsutil-triage	Microsoft Learn
+windows	netsh-interface	Microsoft Learn
+windows	ftp.mdelete_1	Microsoft Learn
+windows	echo	Microsoft Learn
+windows	choco-search	tldr-pages
+windows	wdsutil-get-transportserver	Microsoft Learn
+windows	ftp.mdir	Microsoft Learn
+windows	offline-volume	Microsoft Learn
+windows	get-filehash	tldr-pages
+windows	jetpack	Microsoft Learn
+windows	bitsadmin-getaclflags	Microsoft Learn
+windows	get-command	tldr-pages
+windows	pnpunattend	Microsoft Learn
+windows	convert-mbr	Microsoft Learn
+windows	clear-host	tldr-pages
+windows	reg-restore	tldr-pages
+windows	get-cimclass	Microsoft Learn
+windows	wdsutil-get-driverpackagefile	Microsoft Learn
+windows	bitsadmin-getpeercachingflags	Microsoft Learn
+windows	get-uptime	Microsoft Learn
+windows	lib	tldr-pages
+windows	export-formatdata	Microsoft Learn
+windows	wdsutil-add-imagedriverpackages	Microsoft Learn
+windows	trace-command	Microsoft Learn
+windows	eventcreate	tldr-pages
+windows	secedit	Microsoft Learn
+windows	relog	Microsoft Learn
+windows	attributes-disk	Microsoft Learn
+windows	clear-itemproperty	Microsoft Learn
+windows	assoc	tldr-pages
+windows	pktmon-filter-add	Microsoft Learn
+windows	set-psbreakpoint	Microsoft Learn
+windows	cacls	Microsoft Learn
+windows	invoke-webrequest	tldr-pages
+windows	waitfor	Microsoft Learn
+windows	invoke-item	tldr-pages
+windows	set-alias	tldr-pages
+windows	pipwin	tldr-pages
+windows	netcfg	Microsoft Learn
+windows	bitsadmin-getreplydata	Microsoft Learn
+windows	bitsadmin-gethelpertokensid	Microsoft Learn
+windows	prnport	Microsoft Learn
+windows	set-variable	Microsoft Learn
+windows	wbadmin-get-items	Microsoft Learn
+windows	uwfmgr	tldr-pages
+windows	debug-process	Microsoft Learn
+windows	klist	Microsoft Learn
+windows	pathping	tldr-pages
+windows	telnet	Microsoft Learn
+windows	convert-path	Microsoft Learn
+windows	wdsutil-approve-autoadddevices	Microsoft Learn
+windows	diskpart-scripts-and-examples	Microsoft Learn
+windows	bitsadmin-cache-and-deleteurl	Microsoft Learn
+windows	choco-uninstall	tldr-pages
+windows	new-item	tldr-pages
+windows	cleanmgr	tldr-pages
+windows	driverquery	tldr-pages
+windows	query-process	Microsoft Learn
+windows	bitsadmin-getbytestotal	Microsoft Learn
+windows	bitsadmin-gettype	Microsoft Learn
+windows	update-typedata	Microsoft Learn
+windows	wdsutil-get-device	Microsoft Learn
+windows	format-wide	Microsoft Learn
+windows	wdsutil-set-drivergroup	Microsoft Learn
+windows	ftp-bye	Microsoft Learn
+windows	disable-experimentalfeature	Microsoft Learn
+windows	nvm	tldr-pages
+windows	bitsadmin-sethttpmethod	Microsoft Learn
+windows	export-modulemember	Microsoft Learn
+windows	nslookup-set	Microsoft Learn
+windows	manage-bde-changekey	Microsoft Learn
+windows	get-psprovider	Microsoft Learn
+windows	set-volume	tldr-pages
+windows	new-modulemanifest	Microsoft Learn
+windows	perfmon	Microsoft Learn
+windows	netdom-add	Microsoft Learn
+windows	ventoy	tldr-pages
+windows	bdehdcfg-newdriveletter	Microsoft Learn
+windows	ftp-literal_1	Microsoft Learn
+windows	set-psdebug	Microsoft Learn
+windows	net-user	Microsoft Learn
+windows	reg-import	tldr-pages
+windows	dcgpofix	Microsoft Learn
+windows	detail-partition	Microsoft Learn
+windows	sal	tldr-pages
+windows	slmgr.vbs	tldr-pages
+windows	msdt	Microsoft Learn
+windows	nslookup-set-querytype	Microsoft Learn
+windows	netsh-netio	Microsoft Learn
+windows	bitsadmin-addfileset	Microsoft Learn
+windows	list-providers	Microsoft Learn
+windows	bitsadmin-geterror	Microsoft Learn
+windows	stop-service	tldr-pages
+windows	clear-recyclebin	tldr-pages
+linux	systemd-id128	tldr-pages
+linux	update-rc.d	tldr-pages
+linux	systemctl-try-reload-or-restart	tldr-pages
+linux	wl-paste	tldr-pages
+linux	lci	tldr-pages
+linux	eyed3	tldr-pages
+linux	aureport	tldr-pages
+linux	lvmsar	tldr-pages
+linux	vpnc	tldr-pages
+linux	dracut	tldr-pages
+linux	mke2fs	tldr-pages
+linux	mokutil	tldr-pages
+linux	counter-strike-1.6	tldr-pages
+linux	pdbedit	tldr-pages
+linux	usbip	tldr-pages
+linux	timeshift	tldr-pages
+linux	wpctl-settings	tldr-pages
+linux	minicom	tldr-pages
+linux	virt-clone	tldr-pages
+linux	hyprsunset	tldr-pages
+linux	systemd-confext	tldr-pages
+linux	chkconfig	tldr-pages
+linux	gnurealpath	tldr-pages
+linux	iw-reg	tldr-pages
+linux	pacreport	tldr-pages
+linux	pw-reserve	tldr-pages
+linux	removepkg	tldr-pages
+linux	kill	tldr-pages
+linux	nixos-container	tldr-pages
+linux	xdg-settings	tldr-pages
+linux	mkfs.f2fs	tldr-pages
+linux	grub-file	tldr-pages
+linux	expac	tldr-pages
+linux	rusnapshot	tldr-pages
+linux	gnuchown	tldr-pages
+linux	qm-listsnapshot	tldr-pages
+linux	lynis	tldr-pages
+linux	dnf-clean	tldr-pages
+linux	readcd	tldr-pages
+linux	qtgrace	tldr-pages
+linux	mmdebstrap	tldr-pages
+linux	apt-why-not	tldr-pages
+linux	nmon	tldr-pages
+linux	gif2webp	tldr-pages
+linux	evince	tldr-pages
+linux	xeyes	tldr-pages
+linux	btrfs-inspect-internal	tldr-pages
+linux	sshare	tldr-pages
+linux	gnubase64	tldr-pages
+linux	euse	tldr-pages
+linux	btrfs-check	tldr-pages
+linux	archey	tldr-pages
+linux	pacsift	tldr-pages
+linux	just.js	tldr-pages
+linux	apt-clean	tldr-pages
+linux	gio	tldr-pages
+linux	ldd	tldr-pages
+linux	pct-status	tldr-pages
+linux	b4-send	tldr-pages
+linux	semanage-boolean	tldr-pages
+linux	nmcli-monitor	tldr-pages
+linux	apt-why	tldr-pages
+linux	strigger	tldr-pages
+linux	repquota	tldr-pages
+linux	depmod	tldr-pages
+linux	kernelstub	tldr-pages
+linux	gnuod	tldr-pages
+linux	xmount	tldr-pages
+linux	x0vncserver	tldr-pages
+linux	lddd	tldr-pages
+linux	lrunzip	tldr-pages
+linux	flatpak-search	tldr-pages
+linux	a2ensite	tldr-pages
+linux	virt-manager	tldr-pages
+linux	xbanish	tldr-pages
+linux	nmcli-device	tldr-pages
+linux	paru	tldr-pages
+linux	blkdiscard	tldr-pages
+linux	extrepo	tldr-pages
+linux	whiptail	tldr-pages
+linux	abrt-action-analyze-c	tldr-pages
+linux	dhcpcd	tldr-pages
+linux	uprecords	tldr-pages
+linux	libinput	tldr-pages
+linux	pct-snapshot	tldr-pages
+linux	restorecon	tldr-pages
+linux	edquota	tldr-pages
+linux	kpackagetool6	tldr-pages
+linux	nmcli-general	tldr-pages
+linux	sync	tldr-pages
+linux	links2	tldr-pages
+linux	id3v2	tldr-pages
+linux	qm-terminal	tldr-pages
+linux	logrotate	tldr-pages
+linux	gemma4	tldr-pages
+linux	phpdismod	tldr-pages
+linux	cockpit-desktop	tldr-pages
+linux	znc	tldr-pages
+linux	gksu	tldr-pages
+linux	lxc-network	tldr-pages
+linux	ufw-reject	tldr-pages
+linux	sensors	tldr-pages
+linux	mkosi	tldr-pages
+linux	mkfs.xfs	tldr-pages
+linux	xfreerdp3	tldr-pages
+linux	systemctl-edit	tldr-pages
+linux	colrm	tldr-pages
+linux	cliphist	tldr-pages
+linux	uvcdynctrl	tldr-pages
+linux	systemctl-mount-image	tldr-pages
+linux	gnuinstall	tldr-pages
+linux	kwallet-query	tldr-pages
+linux	qm-delsnapshot	tldr-pages
+linux	ifdown	tldr-pages
+linux	gnumkfifo	tldr-pages
+linux	mate-screenshot	tldr-pages
+linux	yetris	tldr-pages
+linux	dnf-group	tldr-pages
+linux	checkinstall	tldr-pages
+linux	gnutac	tldr-pages
+linux	aura	tldr-pages
+linux	aa-disable	tldr-pages
+linux	lvcreate	tldr-pages
+linux	unix2dos	tldr-pages
+linux	archinstall	tldr-pages
+linux	a2query	tldr-pages
+linux	elink	tldr-pages
+linux	ip6tables	tldr-pages
+linux	poweroff	tldr-pages
+linux	gnome-screenshot	tldr-pages
+linux	ionice	tldr-pages
+linux	thunar	tldr-pages
+linux	manpath	tldr-pages
+linux	bluebuild	tldr-pages
+linux	xhost	tldr-pages
+linux	systemctl-reload	tldr-pages
+linux	imp	tldr-pages
+linux	kernel-install	tldr-pages
+linux	guake	tldr-pages
+linux	wmctrl	tldr-pages
+linux	bootctl	tldr-pages
+linux	pveum	tldr-pages
+linux	bridge	tldr-pages
+linux	fgconsole	tldr-pages
+linux	pkginfo	tldr-pages
+linux	turbostat	tldr-pages
+linux	cpuid	tldr-pages
+linux	arithmetic	tldr-pages
+linux	grub-mkfont	tldr-pages
+linux	chat	tldr-pages
+linux	systemd-path	tldr-pages
+linux	ufw-insert	tldr-pages
+linux	qm-pending	tldr-pages
+linux	scalpel	tldr-pages
+linux	xdg-user-dirs-update	tldr-pages
+linux	apptainer-pull	tldr-pages
+linux	gnupathchk	tldr-pages
+linux	getsebool	tldr-pages
+linux	genie	tldr-pages
+linux	cam	tldr-pages
+linux	kbdinfo	tldr-pages
+linux	ostree	tldr-pages
+linux	toolbox-rm	tldr-pages
+linux	diff3	tldr-pages
+linux	nmcli-radio	tldr-pages
+linux	nethogs	tldr-pages
+linux	setarch	tldr-pages
+linux	vnstati	tldr-pages
+linux	gnutruncate	tldr-pages
+linux	wpctl	tldr-pages
+linux	apparmor_parser	tldr-pages
+linux	wipefs	tldr-pages
+linux	pasuspender	tldr-pages
+linux	slurmd	tldr-pages
+linux	logsave	tldr-pages
+linux	blastp	tldr-pages
+linux	datamash	tldr-pages
+linux	apt-add-repository	tldr-pages
+linux	run_init	tldr-pages
+linux	exch	tldr-pages
+linux	pw-record	tldr-pages
+linux	systemctl-stop	tldr-pages
+linux	readpe	tldr-pages
+linux	lvremove	tldr-pages
+linux	gnuhead	tldr-pages
+linux	nft	tldr-pages
+linux	slapt-get	tldr-pages
+linux	linux64	tldr-pages
+linux	pivpn	tldr-pages
+linux	qm-showcmd	tldr-pages
+linux	gst-launch-1.0-pipewiresrc	tldr-pages
+linux	lvextend	tldr-pages
+linux	pkgtool	tldr-pages
+linux	steamos-add-to-steam	tldr-pages
+linux	xinput	tldr-pages
+linux	kwriteconfig5	tldr-pages
+linux	gnusha512sum	tldr-pages
+linux	arma-3	tldr-pages
+linux	gnudircolors	tldr-pages
+linux	vgscan	tldr-pages
+linux	quickget	tldr-pages
+linux	krdc	tldr-pages
+linux	libtool	tldr-pages
+linux	fsadm	tldr-pages
+linux	emaint	tldr-pages
+linux	woeusb	tldr-pages
+linux	darling	tldr-pages
+linux	systemctl-reload-or-restart	tldr-pages
+linux	flatpak-remote-info	tldr-pages
+linux	pactree	tldr-pages
+linux	qtchooser	tldr-pages
+linux	ufw-reload	tldr-pages
+linux	xset	tldr-pages
+linux	konsave	tldr-pages
+linux	systemd-mount	tldr-pages
+linux	systemctl-isolate	tldr-pages
+linux	cockpit-bridge	tldr-pages
+linux	wtf	tldr-pages
+linux	mount.steamos	tldr-pages
+linux	steamos-session-select	tldr-pages
+linux	wall	tldr-pages
+linux	obabel	tldr-pages
+linux	apx-subsystems	tldr-pages
+linux	sesearch	tldr-pages
+linux	gnusha224sum	tldr-pages
+linux	pvesubscription	tldr-pages
+linux	foreman	tldr-pages
+linux	virt-xml-validate	tldr-pages
+linux	ptx	tldr-pages
+linux	secon	tldr-pages
+linux	blurlock	tldr-pages
+linux	eselect-kernel	tldr-pages
+linux	fatrace	tldr-pages
+linux	debman	tldr-pages
+linux	nmtui-connect	tldr-pages
+linux	apparmor_status	tldr-pages
+linux	rc-status	tldr-pages
+linux	appman	tldr-pages
+linux	cec-ctl	tldr-pages
+linux	dnf5-copr	tldr-pages
+linux	repo-add	tldr-pages
+linux	pct-unmount	tldr-pages
+linux	gnugroups	tldr-pages
+linux	steamos-boot-install	tldr-pages
+linux	systemctl-default	tldr-pages
+linux	rpmspec	tldr-pages
+linux	compose	tldr-pages
+linux	makoctl-dismiss	tldr-pages
+linux	togglesebool	tldr-pages
+linux	gnucksum	tldr-pages
+linux	spa-acp-tool	tldr-pages
+linux	yakuake	tldr-pages
+linux	nemotron3-nano	tldr-pages
+linux	fstrim	tldr-pages
+linux	openvpn3	tldr-pages
+linux	getopt	tldr-pages
+linux	cdrdao	tldr-pages
+linux	makoctl-mode	tldr-pages
+linux	qm-list	tldr-pages
+linux	ufw-delete	tldr-pages
+linux	storagectl	tldr-pages
+linux	systemd-inhibit	tldr-pages
+linux	pw-midiplay	tldr-pages
+linux	rpm-ostree	tldr-pages
+linux	logger	tldr-pages
+linux	udiskie-mount	tldr-pages
+linux	starbound	tldr-pages
+linux	vigr	tldr-pages
+linux	gnusha1sum	tldr-pages
+linux	backlight_control	tldr-pages
+linux	dbus-daemon	tldr-pages
+linux	kjv	tldr-pages
+linux	gnushuf	tldr-pages
+linux	iw-dev	tldr-pages
+linux	gnubase32	tldr-pages
+linux	systemd-cat	tldr-pages
+linux	nstat	tldr-pages
+linux	flatpak-remote-add	tldr-pages
+linux	gnunproc	tldr-pages
+linux	ip-netconf	tldr-pages
+linux	waydroid	tldr-pages
+linux	zbarcam	tldr-pages
+linux	smbcacls	tldr-pages
+linux	pw-container	tldr-pages
+linux	paccapability	tldr-pages
+linux	bindfs	tldr-pages
+linux	eselect-news	tldr-pages
+linux	photorec	tldr-pages
+linux	nsenter	tldr-pages
+linux	torsocks	tldr-pages
+linux	qm-remote-migrate	tldr-pages
+linux	plasma-apply-desktoptheme	tldr-pages
+linux	megadl	tldr-pages
+linux	batcat	tldr-pages
+linux	pacman	tldr-pages
+linux	systemctl-show-environment	tldr-pages
+linux	pgrep	tldr-pages
+linux	systemctl-service-log-target	tldr-pages
+linux	tcpflow	tldr-pages
+linux	checkupdates	tldr-pages
+linux	unopkg	tldr-pages
+linux	mkfs.erofs	tldr-pages
+linux	e2fsck	tldr-pages
+linux	aa-status	tldr-pages
+linux	hwclock	tldr-pages
+linux	systemd-cryptenroll	tldr-pages
+linux	localedef	tldr-pages
+linux	ntpd	tldr-pages
+linux	walker	tldr-pages
+linux	pacstrap	tldr-pages
+linux	lastb	tldr-pages
+linux	lvmdiskscan	tldr-pages
+linux	column	tldr-pages
+linux	secret-tool	tldr-pages
+linux	lftp	tldr-pages
+linux	hlint	tldr-pages
+linux	utmpdump	tldr-pages
+linux	systemctl-rescue	tldr-pages
+linux	hcitool	tldr-pages
+linux	arecord	tldr-pages
+linux	gnupwd	tldr-pages
+linux	rpicam-vid	tldr-pages
+linux	tlp	tldr-pages
+linux	eclean-kernel	tldr-pages
+linux	prt-get	tldr-pages
+linux	cpulimit	tldr-pages
+linux	gnuexpr	tldr-pages
+linux	upower	tldr-pages
+linux	apt-source	tldr-pages
+linux	aa-logprof	tldr-pages
+linux	hyprpaper	tldr-pages
+linux	iptables	tldr-pages
+linux	update-grub	tldr-pages
+linux	fs_cli	tldr-pages
+linux	dnf-install	tldr-pages
+linux	pw-play	tldr-pages
+linux	ports	tldr-pages
+linux	pct	tldr-pages
+linux	flatpak	tldr-pages
+linux	needrestart	tldr-pages
+linux	cage	tldr-pages
+linux	sacctmgr	tldr-pages
+linux	homeshick	tldr-pages
+linux	uuid	tldr-pages
+linux	balooctl	tldr-pages
+linux	pw-top	tldr-pages
+linux	addr2line	tldr-pages
+linux	lxc	tldr-pages
+linux	mono	tldr-pages
+linux	systool	tldr-pages
+linux	pkgfile	tldr-pages
+linux	routel	tldr-pages
+linux	gpclient	tldr-pages
+linux	pkgmk	tldr-pages
+linux	gst-launch-1.0-pipewiresink	tldr-pages
+linux	dockerd	tldr-pages
+linux	fbgrab	tldr-pages
+linux	systemctl-whoami	tldr-pages
+linux	pct-reboot	tldr-pages
+linux	mlabel	tldr-pages
+linux	prime-run	tldr-pages
+linux	alpaca	tldr-pages
+linux	flameshot	tldr-pages
+linux	btrfs-version	tldr-pages
+linux	toolbox-list	tldr-pages
+linux	radeontop	tldr-pages
+linux	qm-reset	tldr-pages
+linux	losetup	tldr-pages
+linux	timedatectl	tldr-pages
+linux	systemd-repart	tldr-pages
+linux	auto-cpufreq	tldr-pages
+linux	ddcutil	tldr-pages
+linux	pacfile	tldr-pages
+linux	unix2mac	tldr-pages
+linux	systemctl-halt	tldr-pages
+linux	pkgstats	tldr-pages
+linux	ubuntu-bug	tldr-pages
+linux	ufw-status	tldr-pages
+linux	broot	tldr-pages
+linux	dnf5	tldr-pages
+linux	toilet	tldr-pages
+linux	resolvectl	tldr-pages
+linux	scp-secret-laboratory	tldr-pages
+linux	ifup	tldr-pages
+linux	pdfxup	tldr-pages
+linux	steamos-finalize-install	tldr-pages
+linux	pinout	tldr-pages
+linux	cgexec	tldr-pages
+linux	microcom	tldr-pages
+linux	team-fortress-2	tldr-pages
+linux	btrfs-filesystem	tldr-pages
+linux	eww	tldr-pages
+linux	bwrap	tldr-pages
+linux	flatpak-history	tldr-pages
+linux	postconf	tldr-pages
+linux	size	tldr-pages
+linux	knock	tldr-pages
+linux	systemctl-link	tldr-pages
+linux	gnudu	tldr-pages
+linux	pvcreate	tldr-pages
+linux	aplay	tldr-pages
+linux	networkctl	tldr-pages
+linux	mount.cifs	tldr-pages
+linux	gnubasename	tldr-pages
+linux	flatpak-override	tldr-pages
+linux	xauth	tldr-pages
+linux	gnubasenc	tldr-pages
+linux	protonvpn-connect	tldr-pages
+linux	systemd-dissect	tldr-pages
+linux	mksquashfs	tldr-pages
+linux	impala	tldr-pages
+linux	grub-bios-setup	tldr-pages
+linux	urpmi	tldr-pages
+linux	i2cdump	tldr-pages
+linux	opera-stable	tldr-pages
+linux	lvmdump	tldr-pages
+linux	systemctl-suspend	tldr-pages
+linux	dos2unix	tldr-pages
+linux	lsdev	tldr-pages
+linux	pve-firewall	tldr-pages
+linux	virt-xml	tldr-pages
+linux	reflector	tldr-pages
+linux	sic	tldr-pages
+linux	alpine	tldr-pages
+linux	wpa_passphrase	tldr-pages
+linux	gnufold	tldr-pages
+linux	squeue	tldr-pages
+linux	nixos-option	tldr-pages
+linux	grub-mkrescue	tldr-pages
+linux	plasmashell	tldr-pages
+linux	navi	tldr-pages
+linux	ufw-route	tldr-pages
+linux	ufw-reset	tldr-pages
+linux	virt-sysprep	tldr-pages
+linux	qm-migrate	tldr-pages
+linux	linux-boot-prober	tldr-pages
+linux	fuseiso	tldr-pages
+linux	mmcli	tldr-pages
+linux	btrfs-send	tldr-pages
+linux	foremost	tldr-pages
+linux	megatools-dl	tldr-pages
+linux	chmem	tldr-pages
+linux	sensible-editor	tldr-pages
+linux	wofi	tldr-pages
+linux	oniux	tldr-pages
+linux	sdiag	tldr-pages
+linux	pipetron	tldr-pages
+linux	mkfs.bcachefs	tldr-pages
+linux	waydroid-shell	tldr-pages
+linux	koji-taginfo	tldr-pages
+linux	scrub	tldr-pages
+linux	rename.util	tldr-pages
+linux	pct-exec	tldr-pages
+linux	fbi	tldr-pages
+linux	rpicam-jpeg	tldr-pages
+common	lpadmin	tldr-pages
+common	tmpmail	tldr-pages
+common	lumen	tldr-pages
+common	mtr	tldr-pages
+common	berks	tldr-pages
+common	animdl	tldr-pages
+common	rgb3toppm	tldr-pages
+common	pbmupc	tldr-pages
+common	boxxy	tldr-pages
+common	jj-abandon	tldr-pages
+common	true	tldr-pages
+common	tex-fmt	tldr-pages
+common	vp-env	tldr-pages
+common	uv-add	tldr-pages
+common	serve	tldr-pages
+common	mariadb	tldr-pages
+common	jigsaw	tldr-pages
+common	swc	tldr-pages
+common	dunstify	tldr-pages
+common	brew-list	tldr-pages
+common	bat	tldr-pages
+common	wine-reg-copy	tldr-pages
+common	printf	tldr-pages
+common	aria2	tldr-pages
+common	wakeonlan	tldr-pages
+common	zeroclaw-migrate	tldr-pages
+common	tip	tldr-pages
+common	ncc	tldr-pages
+common	npm-pack	tldr-pages
+common	rich	tldr-pages
+common	putty	tldr-pages
+common	dolt-init	tldr-pages
+common	disown	tldr-pages
+common	wacli-sync	tldr-pages
+common	lerna	tldr-pages
+common	ssh-add	tldr-pages
+common	dive	tldr-pages
+common	gulp	tldr-pages
+common	xsv	tldr-pages
+common	pnmcrop	tldr-pages
+common	just	tldr-pages
+common	neotoppm	tldr-pages
+common	kubectl-logs	tldr-pages
+common	rawtopgm	tldr-pages
+common	zerotier-cli	tldr-pages
+common	git-cola	tldr-pages
+common	jdupes	tldr-pages
+common	trufflehog	tldr-pages
+common	st-info	tldr-pages
+common	aws-sts	tldr-pages
+common	nvcc	tldr-pages
+common	carbon-now	tldr-pages
+common	mariadb-binlog	tldr-pages
+common	monolith	tldr-pages
+common	shred	tldr-pages
+common	gofmt	tldr-pages
+common	cs-fetch	tldr-pages
+common	aws-glue	tldr-pages
+common	wasm-opt	tldr-pages
+common	times	tldr-pages
+common	pangolin	tldr-pages
+common	jj-git-export	tldr-pages
+common	aws-acm	tldr-pages
+common	dcgmi	tldr-pages
+common	hexyl	tldr-pages
+common	i3-msg	tldr-pages
+common	conda-info	tldr-pages
+common	rcsmerge	tldr-pages
+common	grumphp	tldr-pages
+common	f3probe	tldr-pages
+common	zed	tldr-pages
+common	colcrt	tldr-pages
+common	zstyle	tldr-pages
+common	mp4decrypt	tldr-pages
+common	hostid	tldr-pages
+common	gvedit	tldr-pages
+common	poetry-export	tldr-pages
+common	let	tldr-pages
+common	racket	tldr-pages
+common	git-locked	tldr-pages
+common	stern	tldr-pages
+common	pbmpscale	tldr-pages
+common	pnmtorle	tldr-pages
+common	wasm2c	tldr-pages
+common	dua	tldr-pages
+common	mh_copyright	tldr-pages
+common	gradle	tldr-pages
+common	nix-collect-garbage	tldr-pages
+common	terminalizer	tldr-pages
+common	gh-co	tldr-pages
+common	git-fresh-branch	tldr-pages
+common	truffle	tldr-pages
+common	float	tldr-pages
+common	nix-edit	tldr-pages
+common	crane-index	tldr-pages
+common	pulumi-preview	tldr-pages
+common	bun-pm-pack	tldr-pages
+common	wrangler	tldr-pages
+common	dnswalk	tldr-pages
+common	dircolors	tldr-pages
+common	bun-pm-hash	tldr-pages
+common	csvtool	tldr-pages
+common	hlsq	tldr-pages
+common	onionsearch	tldr-pages
+common	piactl	tldr-pages
+common	usql	tldr-pages
+common	xmlstarlet	tldr-pages
+common	pulumi-state	tldr-pages
+common	slocate	tldr-pages
+common	gum	tldr-pages
+common	crane-ls	tldr-pages
+common	poetry-install	tldr-pages
+common	parquet-tools	tldr-pages
+common	gron	tldr-pages
+common	nping	tldr-pages
+common	quarto	tldr-pages
+common	ngrok	tldr-pages
+common	terraform-force-unlock	tldr-pages
+common	gnuplot	tldr-pages
+common	terraform-modules	tldr-pages
+common	krita	tldr-pages
+common	setopt	tldr-pages
+common	hledger-print	tldr-pages
+common	elasticsearch-syskeygen	tldr-pages
+common	pip-config	tldr-pages
+common	guetzli	tldr-pages
+common	duplicity	tldr-pages
+common	haxelib	tldr-pages
+common	zmore	tldr-pages
+common	skaffold	tldr-pages
+common	git-sed	tldr-pages
+common	safe	tldr-pages
+common	pnmshear	tldr-pages
+common	doctl-vpcs	tldr-pages
+common	nginx	tldr-pages
+common	expr	tldr-pages
+common	git-reset-file	tldr-pages
+common	git-ls-tree	tldr-pages
+common	git-mailinfo	tldr-pages
+common	docker-compose-start	tldr-pages
+common	ppmrainbow	tldr-pages
+common	tokei	tldr-pages
+common	crush	tldr-pages
+common	mpicxx	tldr-pages
+common	dotnet-test	tldr-pages
+common	wal	tldr-pages
+common	iconv	tldr-pages
+common	numbat	tldr-pages
+common	monodevelop	tldr-pages
+common	git-clean	tldr-pages
+common	psysh	tldr-pages
+common	mongo	tldr-pages
+common	aws-s3-rb	tldr-pages
+common	sox	tldr-pages
+common	llvm-ar	tldr-pages
+common	pgmramp	tldr-pages
+common	vibe	tldr-pages
+common	koboldcpp	tldr-pages
+common	mosquitto_sub	tldr-pages
+common	bastet	tldr-pages
+common	openclaw-nodes	tldr-pages
+common	fossil-add	tldr-pages
+common	gst-launch-1.0-identity	tldr-pages
+common	acme.sh-dns	tldr-pages
+common	csv2tsv	tldr-pages
+common	pueue-status	tldr-pages
+common	loc	tldr-pages
+common	packwiz	tldr-pages
+common	msmtp	tldr-pages
+common	fdroidcl	tldr-pages
+common	git-guilt	tldr-pages
+common	poetry-version	tldr-pages
+common	pbmto4425	tldr-pages
+common	hexo	tldr-pages
+common	hello	tldr-pages
+common	ect	tldr-pages
+common	cidr	tldr-pages
+common	rehash	tldr-pages
+common	rustup-run	tldr-pages
+common	az-lock	tldr-pages
+common	gcc	tldr-pages
+common	nload	tldr-pages
+common	git-worktree	tldr-pages
+common	qrttoppm	tldr-pages
+common	tlmgr-check	tldr-pages
+common	az-webapp	tldr-pages
+common	docker-compose-down	tldr-pages
+common	fclones	tldr-pages
+common	ajson	tldr-pages
+common	exo-compute-instance	tldr-pages
+common	git-bundle	tldr-pages
+common	ptpython3	tldr-pages
+common	rsstail	tldr-pages
+common	git-clear-soft	tldr-pages
+common	cpan	tldr-pages
+common	vboxmanage-export	tldr-pages
+common	npm-search	tldr-pages
+common	pixterm	tldr-pages
+common	xteddy	tldr-pages
+common	mocha	tldr-pages
+common	pgmtofs	tldr-pages
+common	clj	tldr-pages
+common	jj-undo	tldr-pages
+common	gitlab	tldr-pages
+common	az-repos	tldr-pages
+common	tqdm	tldr-pages
+common	openclaw-message	tldr-pages
+common	pio	tldr-pages
+common	pkl	tldr-pages
+common	dijkstra	tldr-pages
+common	sbx	tldr-pages
+common	tailscale-funnel	tldr-pages
+common	prqlc	tldr-pages
+common	ppmlabel	tldr-pages
+common	huggingface-cli	tldr-pages
+common	git-repl	tldr-pages
+common	apkeep	tldr-pages
+common	pulumi-stack	tldr-pages
+common	shift	tldr-pages
+common	fmt	tldr-pages
+common	tlmgr-shell	tldr-pages
+common	daps	tldr-pages
+common	mkvmerge	tldr-pages
+common	gfortran	tldr-pages
+common	poetry-about	tldr-pages
+common	vagrant-suspend	tldr-pages
+common	espeak	tldr-pages
+common	parallel	tldr-pages
+common	bcftools-view	tldr-pages
+common	pgmbentley	tldr-pages
+common	zfgrep	tldr-pages
+common	pulumi-org	tldr-pages
+common	lorem	tldr-pages
+common	copr-cli	tldr-pages
+common	symfony	tldr-pages
+common	cargo-verify-project	tldr-pages
+common	ppmmake	tldr-pages
+common	in2csv	tldr-pages
+common	podman-run	tldr-pages
+common	pgmtoppm	tldr-pages
+common	aws-codeartifact	tldr-pages
+common	bacon	tldr-pages
+common	lprm	tldr-pages
+common	trash-cli	tldr-pages
+common	bun	tldr-pages
+common	cordova	tldr-pages
+common	conda	tldr-pages
+common	notmuch	tldr-pages
+common	frida-ps	tldr-pages
+common	keepassxc-cli	tldr-pages
+common	yadm-gitconfig	tldr-pages
+common	lebab	tldr-pages
+common	git-commit-graph	tldr-pages
+common	sfdk	tldr-pages
+common	gox	tldr-pages
+common	speedtest-rs	tldr-pages
+common	luajit	tldr-pages
+common	flux-uninstall	tldr-pages
+common	hostname	tldr-pages
+common	docker-container-ls	tldr-pages
+common	swift	tldr-pages
+common	pdftocairo	tldr-pages
+common	ippeveprinter	tldr-pages
+common	octave	tldr-pages
+common	hub	tldr-pages
+common	mktorrent	tldr-pages
+common	git-rename-branch	tldr-pages
+common	comma	tldr-pages
+common	gradle-init	tldr-pages
+common	aws-ssm	tldr-pages
+common	rails	tldr-pages
+common	prowler-azure	tldr-pages
+common	mycli	tldr-pages
+common	docker-container-logs	tldr-pages
+common	ionic	tldr-pages
+common	dolt-fetch	tldr-pages
+common	react-native	tldr-pages
+common	colab	tldr-pages
+common	mariadb-install-db	tldr-pages
+common	czkawka_cli	tldr-pages
+common	obsidian	tldr-pages
+common	gitlab-ctl	tldr-pages
+common	pnmscalefixed	tldr-pages
+common	fossil	tldr-pages
+common	couchdb	tldr-pages
+common	install-tl	tldr-pages
+common	mcat	tldr-pages
+common	rustup-init.sh	tldr-pages
+common	jj-operation-log	tldr-pages
+common	jj-util	tldr-pages
+common	feh	tldr-pages
+common	ivpn	tldr-pages
+common	footclient	tldr-pages
+common	linode-cli-volumes	tldr-pages
+common	sfdk-undeploy	tldr-pages
+common	az-provider	tldr-pages
+common	kubectl-set	tldr-pages
+common	winepath	tldr-pages
+common	wezterm	tldr-pages
+common	jj-config-get	tldr-pages
+common	mysql_secure_installation	tldr-pages
+common	influx	tldr-pages
+common	fossil-commit	tldr-pages
+common	shellcheck	tldr-pages
+common	fc-pattern	tldr-pages
+common	zle	tldr-pages
+common	poetry-help	tldr-pages
+common	gcal	tldr-pages
+common	crane-registry	tldr-pages
+common	asdf	tldr-pages
+common	ppmtopjxl	tldr-pages
+common	gist	tldr-pages
+common	zeroclaw-daemon	tldr-pages
+common	sgpt	tldr-pages
+common	llm	tldr-pages
+common	vboxmanage-registervm	tldr-pages
+common	pio-upgrade	tldr-pages
+common	cli4	tldr-pages
+common	wine-reg-add	tldr-pages
+common	crane-blob	tldr-pages
+common	slackcat	tldr-pages
+common	pnmcut	tldr-pages
+common	vainfo	tldr-pages
+common	deno	tldr-pages
+common	jfrog	tldr-pages
+common	croc	tldr-pages
+common	makensis	tldr-pages
+common	jj-unsign	tldr-pages
+common	gtrash	tldr-pages
+common	alias	tldr-pages
+common	tlmgr	tldr-pages
+common	loft	tldr-pages
+common	doppler-secrets	tldr-pages
+common	spottopgm	tldr-pages
+common	cargo-fix	tldr-pages
+common	terragrunt	tldr-pages
+common	hg-push	tldr-pages
+common	helmfile	tldr-pages
+common	box	tldr-pages
+common	gpgconf	tldr-pages
+common	docker-images	tldr-pages
+common	duplicacy	tldr-pages
+common	bcftools-stats	tldr-pages
+common	podman-login	tldr-pages
+common	arc	tldr-pages
+common	httprobe	tldr-pages
+common	cpio	tldr-pages
+common	pie	tldr-pages
+common	npm-name	tldr-pages
+common	pg_archivecleanup	tldr-pages
+common	colab-run	tldr-pages
+common	kpsewhich	tldr-pages
+common	r.lang	tldr-pages
+common	jj-tag-set	tldr-pages
+common	rgrep	tldr-pages
+common	mingle	tldr-pages
+common	simplehttpserver	tldr-pages
+common	sha224sum	tldr-pages
+common	sysbench	tldr-pages
+common	idevicesetlocation	tldr-pages
+common	mktexfmt	tldr-pages
+common	tgpt	tldr-pages
+common	exrex	tldr-pages
+common	dolt-version	tldr-pages
+common	bup	tldr-pages
+common	salt-key	tldr-pages
+common	zopflipng	tldr-pages
+common	calligrawords	tldr-pages
+common	pathchk	tldr-pages
+common	kubectx	tldr-pages
+common	sam2p	tldr-pages
+common	gh-completion	tldr-pages
+common	kustomize	tldr-pages
+common	swayidle	tldr-pages
+common	watchexec	tldr-pages
+common	function	tldr-pages
+common	jj-edit	tldr-pages
+common	virsh-pool-list	tldr-pages
+common	behat	tldr-pages
+common	podman-volume	tldr-pages
+common	rbt	tldr-pages
+common	jj-duplicate	tldr-pages
+common	spf	tldr-pages
+common	gacutil	tldr-pages
+common	pip-install	tldr-pages
+common	minecraft	tldr-pages
+common	jp2a	tldr-pages
+common	fastboot	tldr-pages
+common	difft	tldr-pages
+common	pdf-parser	tldr-pages
+common	svn-changelist	tldr-pages
+common	cvs	tldr-pages
+common	pgcli	tldr-pages
+common	gita	tldr-pages
+common	terraform-apply	tldr-pages
+common	xml-pyx	tldr-pages
+common	par2	tldr-pages
+common	warp-diag	tldr-pages
+common	bash-it	tldr-pages
+common	bcftools	tldr-pages
+common	hadolint	tldr-pages
+common	mosquitto_passwd	tldr-pages
+common	sdkmanager	tldr-pages
+common	pio-pkg	tldr-pages
+common	pnminterp	tldr-pages
+common	ppmtorgb3	tldr-pages
+common	ifne	tldr-pages
+common	rustup-update	tldr-pages
+common	fish	tldr-pages
+common	qemu-img	tldr-pages
+common	docker-image-load	tldr-pages
+common	gcloud-compute	tldr-pages
+common	pueue	tldr-pages
+common	gnmic	tldr-pages
+common	elasticsearch-keystore	tldr-pages
+common	smartctl	tldr-pages
+common	puppet-agent	tldr-pages
+common	proxify	tldr-pages
+common	pamcomp	tldr-pages
+common	vagrant-status	tldr-pages
+common	bun-init	tldr-pages
+common	jj-resolve	tldr-pages
+common	hledger-import	tldr-pages
+common	pi3topbm	tldr-pages
+common	aws-s3-presign	tldr-pages
+common	autopep8	tldr-pages
+common	npm-root	tldr-pages
+common	podman-logs	tldr-pages
+common	picotool	tldr-pages
+common	git-show-merged-branches	tldr-pages
+common	nodemon	tldr-pages
+common	kubectl-cp	tldr-pages
+common	docker-network	tldr-pages
+common	sfdk-apply	tldr-pages
+common	grafana-cli-admin	tldr-pages
+common	javap	tldr-pages
+common	wine-reg-delete	tldr-pages
+common	clangd	tldr-pages
+common	glab-schedule	tldr-pages
+common	oneliner	tldr-pages
+common	gh-reference	tldr-pages
+common	csh	tldr-pages
+common	opencode-import	tldr-pages
+common	fastmod	tldr-pages
+common	scala	tldr-pages
+common	quilt	tldr-pages
+common	gnuchess	tldr-pages
+common	llm-similar	tldr-pages
+common	cargo-pkgid	tldr-pages
+common	raku	tldr-pages
+common	opencode-stats	tldr-pages
+common	gitwatch	tldr-pages
+common	docker-container-stop	tldr-pages
+common	aws-vault	tldr-pages
+common	dotnet-package-add	tldr-pages
+common	frps	tldr-pages
+common	dolt-gc	tldr-pages
+common	mamba-repoquery	tldr-pages
+common	deno-fmt	tldr-pages
+common	cs-complete-dep	tldr-pages
+common	php-coveralls	tldr-pages
+common	fc-match	tldr-pages
+common	git-unlock	tldr-pages
+common	docker-container-top	tldr-pages
+common	xonsh	tldr-pages
+common	ng-serve	tldr-pages
+common	vgmstream_cli	tldr-pages
+common	pg_config	tldr-pages
+common	minikube	tldr-pages
+common	sc_warts2json	tldr-pages
+common	modutil	tldr-pages
+common	pamstack	tldr-pages
+common	on_ac_power	tldr-pages
+common	adguardhome	tldr-pages
+common	sc_wartsfilter	tldr-pages
+common	openssl-passwd	tldr-pages
+common	traceroute	tldr-pages
+common	kops	tldr-pages
+common	doctl-databases-user	tldr-pages
+common	pint	tldr-pages
+common	pamundice	tldr-pages
+common	zapier-scaffold	tldr-pages
+common	f3read	tldr-pages
+common	ppmntsc	tldr-pages
+common	hledger-add	tldr-pages
+common	git-fame	tldr-pages
+common	lima	tldr-pages
+common	git-rerere	tldr-pages
+common	npm-uninstall	tldr-pages
+common	srm	tldr-pages
+common	sshpass	tldr-pages
+common	zabbix_agentd	tldr-pages
+common	linode-cli-account	tldr-pages
+common	ng-analytics	tldr-pages
+common	roll	tldr-pages
+common	kubectl-version	tldr-pages
+common	gendesk	tldr-pages
+common	cargo-locate-project	tldr-pages
+common	typos	tldr-pages
+common	elasticsearch-saml-metadata	tldr-pages
+common	musl-gcc	tldr-pages
+common	hyperfine	tldr-pages
+common	grafana-cli	tldr-pages
+common	pbmtowbmp	tldr-pages
+common	xephyr	tldr-pages
+common	az-pipelines	tldr-pages
+common	terraform-plan	tldr-pages
+common	ppmtopj	tldr-pages
+common	less-than	tldr-pages
+common	zeek	tldr-pages
+common	sfdk-maintain	tldr-pages
+common	exo-compute-block-storage	tldr-pages
+common	propelauth	tldr-pages
+common	hardhat	tldr-pages
+common	xorriso	tldr-pages
+common	createdb	tldr-pages
+common	plenv	tldr-pages
+common	bunx	tldr-pages
+common	vagrant-ssh-config	tldr-pages
+common	expo	tldr-pages
+common	mumble	tldr-pages
+common	zoxide	tldr-pages
+common	gcloud-sql-export-sql	tldr-pages
+common	gzip	tldr-pages
+common	hg-remove	tldr-pages
+common	idnits	tldr-pages
+common	tidy	tldr-pages
+common	zeroclaw-status	tldr-pages
+common	git-clone	tldr-pages
+common	steam	tldr-pages
+common	pbmreduce	tldr-pages
+common	jc.json	tldr-pages
+common	ppmwheel	tldr-pages
+common	pio-settings	tldr-pages
+common	sdcv	tldr-pages
+common	pamstretch	tldr-pages
+common	git-show-ref	tldr-pages
+common	aconnect	tldr-pages
+common	trunk.io	tldr-pages
+common	az-cognitiveservices	tldr-pages
+common	pnmhisteq	tldr-pages
+common	lspath	tldr-pages
+common	jira-me	tldr-pages
+common	jj-arrange	tldr-pages
+common	gh-agent-task	tldr-pages
+common	unity	tldr-pages
+common	helm-upgrade	tldr-pages
+common	dvc-unfreeze	tldr-pages
+common	yard	tldr-pages
+common	aws-secretsmanager	tldr-pages
+common	sc_warts2text	tldr-pages
+common	vboxmanage-cloud	tldr-pages
+common	fc-cache	tldr-pages
+common	vacuumdb	tldr-pages
+common	poetry-debug	tldr-pages
+common	exercism	tldr-pages
+common	ibmcloud-logout	tldr-pages
