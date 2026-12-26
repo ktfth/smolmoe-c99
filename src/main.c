@@ -141,9 +141,11 @@ static void usage(FILE *out) {
           "                       as the chat does after each reply; no weights needed\n"
           "  --version, --help\n"
           "\n"
-          "The chat keeps the system prompt's KV in the user cache directory and reloads it\n"
-          "on the next launch (SMOLMOE_KV_CACHE=0 disables it, SMOLMOE_KV_CACHE=DIR chooses\n"
-          "the directory).\n", out);
+          "SMOLMOE_KV_CACHE=DIR makes the chat keep each system prompt's KV in DIR and reload it on\n"
+          "the next launches; the first one with a model hashes the whole file to identify it. By\n"
+          "default the chat only reuses what is already valid in the user cache directory and writes\n"
+          "nothing there; SMOLMOE_KV_CACHE=0 ignores that too. --prefix-cache FILE keeps one prompt\n"
+          "in a file you name, without the hash.\n", out);
 }
 
 static void parse_value(Options *o, const char *opt, const char *value) {
@@ -822,6 +824,7 @@ static void run_chat(const Run *r) {
     engine.max_reply = r->o->tokens;
     engine.prefix_cache = r->o->prefix_cache;
     engine.checkpoint_stamp = r->stamp;
+    engine.user_cache = USER_CACHE_READ;
     cc.engine = &engine;
     cc.out = r->out;
     cc.line = (char *)r->prompt;
@@ -841,7 +844,8 @@ static void run_chat(const Run *r) {
     st->processed = cs->prompt_tokens + cs->generated;
     st->prefill_end = st->loaded + cs->prefill_seconds;
     st->ended = st->prefill_end + cs->decode_seconds;
-    st->first = cs->generated ? st->loaded + cs->first_token_seconds : 0;
+    /* The user waits for the system prompt (its cache key included) before the first message can be answered. */
+    st->first = cs->generated ? st->loaded + cs->system_seconds + cs->first_token_seconds : 0;
     st->tool_calls = cs->tool_calls;
     st->system_kv = cs->system_kv;
     st->prefix_cache = prefix_cache_state_name((PrefixCacheState)cs->prefix_cache);

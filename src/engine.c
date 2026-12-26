@@ -147,7 +147,7 @@ static const char *chosen_tool(const Engine *e) {
 /* Streams one reply; every generated token is fed back, it is history. With a
  * prefix, the reply starts inside a call the runtime opened (forced choice):
  * the prefix is the call text already in the context. */
-static uint32_t reply(Engine *e, double turn_start, Calls *calls, const char *prefix, uint32_t prefix_len) {
+static uint32_t reply(Engine *e, Calls *calls, const char *prefix, uint32_t prefix_len) {
     Model *m = e->model;
     uint32_t i, generated = 0, shown = 0;
     unsigned char last = 0;
@@ -193,7 +193,7 @@ static uint32_t reply(Engine *e, double turn_start, Calls *calls, const char *pr
             }
         }
         if (token == EOS_ID) break;
-        if (!e->stats.generated && !generated) e->stats.first_token_seconds = now_seconds() - turn_start;
+        if (!e->stats.generated && !generated) e->stats.first_token_seconds = now_seconds() - e->sent_at;
         if (e->tools && token == e->tool_open) open_call(calls);
         else if (e->tools && token == e->tool_close) calls->open = 0;
         else shown += emit(e, calls, token, &last);
@@ -228,7 +228,7 @@ static void assistant_turn(Engine *e, uint32_t n, Calls *calls, const char *pref
     if (sm_failed()) return;
     e->pos += n;
     t1 = now_seconds();
-    e->stats.generated += reply(e, t0, calls, prefix, prefix_len);
+    e->stats.generated += reply(e, calls, prefix, prefix_len);
     if (sm_failed()) return;
     e->stats.prefill_seconds += t1 - t0;
     e->stats.decode_seconds += now_seconds() - t1;
@@ -551,28 +551,32 @@ static int kv_read_u32(KvSource *src, uint32_t *x) {
     return 1;
 }
 
-/* 0 when the cache is off or the directory cannot be created. WebAssembly has
- * no environment in the browser host: calling getenv would pull WASI's
- * environ init, which exits if environ_sizes_get is missing. */
-static int kv_directory(char *buf, size_t cap) {
+/* The automatic cache's directory and what may be done in it: USER_CACHE_OFF
+ * when the cache is off or the directory cannot be created. A directory only
+ * read is not created, and may not exist. WebAssembly has no environment in
+ * the browser host: calling getenv would pull WASI's environ init, which exits
+ * if environ_sizes_get is missing. */
+static UserCache kv_directory(const Engine *e, char *buf, size_t cap) {
 #if defined(__wasm__)
+    (void)e;
     (void)buf;
     (void)cap;
-    return 0;
+    return USER_CACHE_OFF;
 #else
     const char *env = getenv("SMOLMOE_KV_CACHE");
     size_t n;
-    if (env && env[0] == '0' && !env[1]) return 0;
+    if (env && env[0] == '0' && !env[1]) return USER_CACHE_OFF;
     if (env && env[0]) {
-        if (strlen(env) + 1 > cap) return 0;
+        if (strlen(env) + 1 > cap) return USER_CACHE_OFF;
         memcpy(buf, env, strlen(env) + 1);
-        return ensure_directory(buf);
+        return ensure_directory(buf) ? USER_CACHE_WRITE : USER_CACHE_OFF;
     }
-    if (!user_cache_dir(buf, cap)) return 0;
+    if (e->user_cache == USER_CACHE_OFF || !user_cache_dir(buf, cap)) return USER_CACHE_OFF;
     n = strlen(buf);
-    if (n + 9 >= cap) return 0;
+    if (n + 9 >= cap) return USER_CACHE_OFF;
     memcpy(buf + n, "/smolmoe", 9);
-    return ensure_directory(buf);
+    if (e->user_cache == USER_CACHE_READ) return USER_CACHE_READ;
+    return ensure_directory(buf) ? USER_CACHE_WRITE : USER_CACHE_OFF;
 #endif
 }
 
@@ -639,7 +643,8 @@ static const unsigned char ID_MAGIC[8] = {'S', 'M', 'I', 'D', '0', '1', 0, 1};
 #define ID_EDGE ((uint64_t)64 << 10)
 #define ID_MEMO_BYTES (8u + 32u + 32u)
 
-static int identity_memo_path(const Engine *e, char *path, size_t cap, unsigned char name[32]) {
+/* What may be done with the memo at path; USER_CACHE_OFF: there is none. */
+static UserCache identity_memo_path(const Engine *e, char *path, size_t cap, unsigned char name[32]) {
     const Model *m = e->model;
     const uint64_t *stamp = e->checkpoint_stamp;
     uint64_t edge = m->checkpoint_bytes < ID_EDGE ? m->checkpoint_bytes : ID_EDGE;
@@ -647,7 +652,10 @@ static int identity_memo_path(const Engine *e, char *path, size_t cap, unsigned 
     Sha256 s;
     uint32_t i;
     int npath;
-    if (!stamp || !(stamp[0] | stamp[1] | stamp[2] | stamp[3]) || !kv_directory(dir, sizeof(dir))) return 0;
+    UserCache use;
+    if (!stamp || !(stamp[0] | stamp[1] | stamp[2] | stamp[3])) return USER_CACHE_OFF;
+    use = kv_directory(e, dir, sizeof(dir));
+    if (use == USER_CACHE_OFF) return USER_CACHE_OFF;
     sha256_init(&s);
     sha256_update(&s, ID_MAGIC, sizeof(ID_MAGIC));
     for (i = 0; i < 4; ++i) hash_mem(&s, &stamp[i], sizeof(stamp[i]));
@@ -657,7 +665,7 @@ static int identity_memo_path(const Engine *e, char *path, size_t cap, unsigned 
     sha256_final(&s, name);
     to_hex(name, hex);
     npath = snprintf(path, cap, "%s/id-%s", dir, hex);
-    return npath > 0 && (size_t)npath < cap;
+    return npath > 0 && (size_t)npath < cap ? use : USER_CACHE_OFF;
 }
 
 static int read_identity_memo(const char *path, const unsigned char name[32], unsigned char id[32]) {
@@ -682,29 +690,33 @@ static void write_identity_memo(const char *path, const unsigned char name[32], 
 }
 
 /* The model file's identity: the caller's (checkpoint_id), else the memo kept
- * under the file's stamp, else the hash of the whole file, then kept. */
-static void model_identity(const Engine *e, unsigned char id[32]) {
+ * under the file's stamp, else the hash of the whole file, then kept where
+ * the cache is written. Without hash_file that last one is not worked out: 0
+ * when the identity is not known yet. */
+static int model_identity(const Engine *e, int hash_file, unsigned char id[32]) {
     const Model *m = e->model;
     char path[CACHE_PATH];
     unsigned char name[32];
-    int memo;
+    UserCache memo;
     if (e->checkpoint_id) {
         memcpy(id, e->checkpoint_id, 32);
-        return;
+        return 1;
     }
     memo = identity_memo_path(e, path, sizeof(path), name);
-    if (memo && read_identity_memo(path, name, id)) return;
+    if (memo != USER_CACHE_OFF && read_identity_memo(path, name, id)) return 1;
+    if (!hash_file) return 0;
     engine_checkpoint_id(m->checkpoint, m->checkpoint_bytes, m->pool, id);
-    if (memo) write_identity_memo(path, name, id);
+    if (memo == USER_CACHE_WRITE) write_identity_memo(path, name, id);
+    return 1;
 }
 
-static int system_kv_key(const Engine *e, const uint32_t *ids, uint32_t n, unsigned char out[32]) {
+static int system_kv_key(const Engine *e, const uint32_t *ids, uint32_t n, int hash_file, unsigned char out[32]) {
     const Config *c = &e->model->c;
     const Model *m = e->model;
     Sha256 s;
     unsigned char dtype = (unsigned char)m->kv_f16, id[32];
     uint32_t i;
-    if (!m->checkpoint || m->checkpoint_bytes > SIZE_MAX) return 0;
+    if (!m->checkpoint || m->checkpoint_bytes > SIZE_MAX || !model_identity(e, hash_file, id)) return 0;
     sha256_init(&s);
     sha256_update(&s, SYSTEM_KV_EPOCH, sizeof(SYSTEM_KV_EPOCH) - 1);
     sha256_update(&s, SMOLMOE_VERSION, strlen(SMOLMOE_VERSION));
@@ -739,7 +751,6 @@ static int system_kv_key(const Engine *e, const uint32_t *ids, uint32_t n, unsig
     }
     hash_u32(&s, n);
     for (i = 0; i < n; ++i) hash_u32(&s, ids[i]);
-    model_identity(e, id);
     sha256_update(&s, id, 32);
     sha256_final(&s, out);
     return 1;
@@ -801,10 +812,11 @@ static int load_system_kv(Engine *e, const char *path, uint32_t n, const unsigne
 
 static uint32_t system_tokens(Engine *e);
 
-/* The system prompt's key, worked out once per engine and kept: without a
- * checkpoint id it hashes the whole model file. ids[0..n) is the prompt. */
-static int known_key(Engine *e, const uint32_t *ids, uint32_t n) {
-    if (!e->system_keyed) e->system_keyed = system_kv_key(e, ids, n, e->system_key);
+/* The system prompt's key, worked out once per engine and kept. ids[0..n) is
+ * the prompt; hash_file: hash the whole model file if its identity is not
+ * known yet (model_identity), else there is no key for now. */
+static int known_key(Engine *e, const uint32_t *ids, uint32_t n, int hash_file) {
+    if (!e->system_keyed) e->system_keyed = system_kv_key(e, ids, n, hash_file, e->system_key);
     return e->system_keyed;
 }
 
@@ -813,7 +825,7 @@ static int export_key(Engine *e) {
     uint32_t n;
     if (e->system_keyed) return 1;
     n = system_tokens(e);
-    return !sm_failed() && n == e->system_len && known_key(e, e->ids, n);
+    return !sm_failed() && n == e->system_len && known_key(e, e->ids, n, 1);
 }
 
 size_t engine_export_system_kv(Engine *e, unsigned char *out, size_t cap) {
@@ -892,18 +904,20 @@ static sm_status prefill_system(Engine *e, uint32_t n) {
 }
 
 /* The automatic cache of the system prompt's KV: the copy the caller kept
- * (Engine.system_kv), else the user cache directory (SMOLMOE_KV_CACHE), keyed
- * by the model, the prompt and this build. */
+ * (Engine.system_kv), else the directory SMOLMOE_KV_CACHE names, else the user
+ * cache directory as far as Engine.user_cache allows, keyed by the model, the
+ * prompt and this build. */
 static void auto_system_kv(Engine *e, uint32_t n) {
     char dir[CACHE_PATH];
     unsigned char *key = e->system_key;
-    int keyed, have_dir = kv_directory(dir, sizeof(dir));
+    UserCache use = kv_directory(e, dir, sizeof(dir));
+    int keyed;
     double t0;
-    /* The key is the whole model file's hash unless the caller brought it
-     * (checkpoint_id): work it out only when something will use it. */
-    if (have_dir || e->system_kv || e->checkpoint_id) {
+    /* The key may take hashing the whole model file: only for a record that
+     * will be written, or one the caller kept. */
+    if (use != USER_CACHE_OFF || e->system_kv || e->checkpoint_id) {
         double k0 = now_seconds();
-        known_key(e, e->ids, n);
+        known_key(e, e->ids, n, use == USER_CACHE_WRITE || e->system_kv != NULL);
         e->stats.key_seconds = now_seconds() - k0;
     }
     if (e->system_kv && e->system_keyed) {
@@ -916,7 +930,7 @@ static void auto_system_kv(Engine *e, uint32_t n) {
             return;
         }
     }
-    keyed = have_dir && e->system_keyed;
+    keyed = use != USER_CACHE_OFF && e->system_keyed;
     if (keyed) {
         char path[CACHE_PATH], hex[65];
         int npath;
@@ -931,7 +945,7 @@ static void auto_system_kv(Engine *e, uint32_t n) {
     e->stats.prompt_tokens = n;
     if (keyed) {
         e->stats.system_kv = 1;
-        save_system_kv(e, dir, key, n);
+        if (use == USER_CACHE_WRITE) save_system_kv(e, dir, key, n);
     }
 }
 
@@ -959,7 +973,7 @@ static uint32_t system_tokens(Engine *e) {
 
 int engine_system_kv_key(Engine *e, unsigned char key[32]) {
     uint32_t n = e->system_keyed ? 0 : system_tokens(e);
-    if (sm_failed() || !known_key(e, e->ids, n)) return 0;
+    if (sm_failed() || !known_key(e, e->ids, n, 1)) return 0;
     memcpy(key, e->system_key, 32);
     return 1;
 }
@@ -1001,7 +1015,9 @@ sm_status engine_start(Engine *e) {
 }
 
 static int engine_send_body(Engine *e, const char *text, uint32_t len, uint32_t prefix_len) {
-    uint32_t n = tokenizer_chat_turn(e->tok, "user", (const unsigned char *)text, len, 1, e->ids);
+    uint32_t n;
+    e->sent_at = now_seconds();
+    n = tokenizer_chat_turn(e->tok, "user", (const unsigned char *)text, len, 1, e->ids);
     e->stopped = e->cut = 0;
     /* Anything already committed may leave; the message about to be added may not. */
     e->anchor = e->hist_len;

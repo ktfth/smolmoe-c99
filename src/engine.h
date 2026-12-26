@@ -39,15 +39,29 @@ const char *engine_default_system(const Tokenizer *tok);
 
 typedef struct ChatStats {
     uint32_t turns, prompt_tokens, generated, tool_calls;
+    /* first_token_seconds: from the first answered message entering engine_send to its first token, a first try that
+     * was redone included. The system prompt is not in it: it is system_seconds. */
     double prefill_seconds, decode_seconds, first_token_seconds;
     /* Parts of the time, for the bench: the system prompt's cache key, the system prompt (prefilled or loaded,
      * key included), the history replayed after the context filled, and the first byte the user saw after a
      * message (set by the chat; tool calls and hidden thinking are not visible). */
     double key_seconds, system_seconds, replay_seconds, first_visible_seconds;
-    /* 0: no disk cache, 1: the system prompt was prefilled, 2: loaded from disk. */
+    /* 0: no disk cache, or one only read that does not know this model file; 1: the system prompt was prefilled,
+     * no valid record; 2: loaded from disk. */
     int system_kv;
     int prefix_cache; /* PrefixCacheState of the system prompt */
 } ChatStats;
+
+/* What the automatic cache may do in the user cache directory, where it lives
+ * when SMOLMOE_KV_CACHE is unset or empty. That variable wins over it: 0 turns
+ * the cache off, a directory is read and written. */
+typedef enum UserCache {
+    USER_CACHE_OFF = 0,
+    /* The terminal: a valid record is used, but nothing is created or written,
+     * and a model file whose identity is not kept there is not hashed. */
+    USER_CACHE_READ,
+    USER_CACHE_WRITE /* the window */
+} UserCache;
 
 typedef struct Engine {
     /* Set by the caller before engine_start(). */
@@ -75,9 +89,11 @@ typedef struct Engine {
      * mapped from: the identity worked out once is kept in the automatic
      * cache under it, so the next start does not hash the whole file again. */
     const uint64_t *checkpoint_stamp;
+    UserCache user_cache;
     EngineSink sink;
     Memory *mem; /* turn log; set before engine_start() */
     /* State. */
+    double sent_at; /* when the message being answered entered engine_send() */
     uint32_t pos, system_len;
     uint32_t *hist, *turns; /* tokens after the system prompt, and each committed turn's length */
     uint32_t hist_cap, hist_len, nturns;

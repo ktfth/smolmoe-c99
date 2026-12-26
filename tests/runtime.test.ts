@@ -3,11 +3,11 @@
  * batch sizes and kernels, routing accounting, sampling and stats.
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { type Fixture, type ModelConfig, configText, writeFixture } from "./support/fixture";
-import { BINARY, SCALAR_BINARY, runFails, runOk, tempDir } from "./support/run";
+import { BINARY, SCALAR_BINARY, runFails, runOk, tempDir, withEnv } from "./support/run";
 
 /** Minimal SMQBP1 ChatML vocabulary: byte tokens plus the two template markers. */
 function chatTokenizer(): Buffer {
@@ -31,18 +31,32 @@ function chatTokenizer(): Buffer {
   return Buffer.concat(body);
 }
 
-function chatRun(args: readonly string[], input: string, env: Record<string, string> = {}) {
+interface ChatStats {
+  readonly system_kv: string;
+  readonly generated_tokens: number;
+  readonly load_seconds: number;
+  readonly key_seconds: number;
+  readonly system_seconds: number;
+  readonly first_visible_seconds: number;
+  readonly ttft_seconds: number;
+}
+
+/** An undefined value in env removes the variable. */
+function chatRun(args: readonly string[], input: string, env: Record<string, string | undefined> = {}) {
   const proc = Bun.spawnSync([BINARY, ...args], {
     stdin: new TextEncoder().encode(input),
     stdout: "pipe",
     stderr: "pipe",
-    env: { ...process.env, SMOLMOE_KV_CACHE: "0", ...env },
+    env: withEnv(env),
   });
-  const stderr = proc.stderr.toString();
+  if (proc.exitCode !== 0) throw new Error(`chat failed (${proc.exitCode}): ${proc.stderr.toString()}`);
+  return chatResult(Buffer.from(proc.stdout).toString(), proc.stderr.toString());
+}
+
+function chatResult(stdout: string, stderr: string) {
   /* The stats follow the last prompt on its line; the prompt carries the machine's role ("[dev] > "). */
   const line = stderr.split("\n").map((l) => l.slice(Math.max(0, l.indexOf('{"version"')))).filter((l) => l.startsWith('{"version"')).at(-1) ?? "";
-  if (proc.exitCode !== 0) throw new Error(`chat failed (${proc.exitCode}): ${stderr}`);
-  return { stdout: Buffer.from(proc.stdout).toString(), stderr, stats: JSON.parse(line) as { system_kv: string } };
+  return { stdout, stderr, stats: JSON.parse(line) as ChatStats };
 }
 
 const work = tempDir("runtime");
@@ -276,6 +290,150 @@ describe("context window and KV cache", () => {
     const third = chatRun(args, "aa\n/sair\n", env);
     expect(third.stats.system_kv).toBe("miss");
     expect(third.stdout).toBe(first.stdout);
+  });
+
+  /* Without SMOLMOE_KV_CACHE the terminal only reads the user cache directory:
+   * what an earlier version, the window or an explicit SMOLMOE_KV_CACHE left
+   * valid there is used; anything else is a clean prefill, with no whole-file
+   * hash and nothing created or rewritten. system_kv is "off" when the model
+   * file's identity is not kept there, so no key was worked out, and "miss"
+   * when it is and the record is not valid. */
+  const userCache = (name: string, model = small.model) => {
+    const home = join(work.path, name);
+    const dir = join(home, "smolmoe");
+    mkdirSync(home, { recursive: true });
+    const user = { HOME: home, XDG_CACHE_HOME: home, LOCALAPPDATA: home, USERPROFILE: home };
+    const args = [...chatArgs(["--tokens", "4", "--context", "128"]), "--model", model];
+    const start = (value: string | undefined) => chatRun(args, "aa\n/sair\n", { ...user, SMOLMOE_KV_CACHE: value });
+    /* Every file with its content, inode and time: a rewrite with the same bytes shows too. */
+    const files = () => readdirSync(home, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => {
+      const path = join(e.parentPath, e.name), st = statSync(path, { bigint: true });
+      return [path, st.ino, st.mtimeNs, readFileSync(path).toString("hex")].join(" ");
+    }).sort();
+    const kept = () => {
+      const names = readdirSync(dir).sort();
+      expect(names.length).toBe(2);
+      const id = names.find((n) => n.startsWith("id-"))!;
+      return { memo: join(dir, id), record: join(dir, names.find((n) => n !== id)!) };
+    };
+    return { home, dir, start, files, kept };
+  };
+
+  test("by default creates nothing in the user cache directory", () => {
+    const c = userCache("ro-cold");
+    const off = c.start("0");
+    for (const unset of [undefined, ""]) {
+      const r = c.start(unset);
+      expect(r.stats.system_kv).toBe("off");
+      expect(r.stdout).toBe(off.stdout);
+      expect(readdirSync(c.home)).toEqual([]);
+    }
+  });
+
+  test("by default uses a valid record of the user cache directory; SMOLMOE_KV_CACHE=0 ignores it", () => {
+    const c = userCache("ro-warm");
+    const written = c.start(c.dir);
+    expect(written.stats.system_kv).toBe("miss");
+    c.kept();
+    const before = c.files();
+    for (const unset of [undefined, ""]) {
+      const r = c.start(unset);
+      expect(r.stats.system_kv).toBe("hit");
+      expect(r.stdout).toBe(written.stdout);
+    }
+    const off = c.start("0");
+    expect(off.stats.system_kv).toBe("off");
+    expect(off.stats.key_seconds).toBe(0);
+    expect(off.stdout).toBe(written.stdout);
+    expect(c.start(c.dir).stats.system_kv).toBe("hit");
+    expect(c.files()).toEqual(before);
+  });
+
+  test("by default a missing or damaged identity or record is a clean prefill, left as it is", () => {
+    const c = userCache("ro-bad");
+    const good = c.start(c.dir);
+    const { memo, record } = c.kept();
+    const flipped = (bytes: Buffer, at: number) => {
+      const out = Buffer.from(bytes);
+      out[at] ^= 0xff;
+      return out;
+    };
+    const id = readFileSync(memo), kv = readFileSync(record);
+    const cases: [string, string, Buffer | null, "off" | "miss"][] = [
+      ["no identity", memo, null, "off"],
+      ["empty identity", memo, Buffer.alloc(0), "off"],
+      ["short identity", memo, id.subarray(0, id.length - 1), "off"],
+      ["long identity", memo, Buffer.concat([id, Buffer.from([0])]), "off"],
+      ["identity's magic", memo, flipped(id, 0), "off"],
+      ["identity of another file", memo, flipped(id, 8), "off"],
+      ["wrong identity", memo, flipped(id, id.length - 1), "miss"],
+      ["no record", record, null, "miss"],
+      ["short record", record, kv.subarray(0, kv.length >> 1), "miss"],
+      ["record's key", record, flipped(kv, 8), "miss"],
+      ["record's values", record, flipped(kv, 100), "miss"],
+      ["record's digest", record, flipped(kv, kv.length - 1), "miss"],
+    ];
+    for (const [what, path, bytes, state] of cases) {
+      if (bytes) writeFileSync(path, bytes);
+      else rmSync(path);
+      const before = c.files();
+      const r = c.start(undefined);
+      expect([what, r.stats.system_kv]).toEqual([what, state]);
+      expect([what, r.stdout]).toEqual([what, good.stdout]);
+      expect(c.files()).toEqual(before);
+      writeFileSync(memo, id);
+      writeFileSync(record, kv);
+    }
+    expect(c.start(undefined).stats.system_kv).toBe("hit");
+    /* A named directory is still repaired. */
+    writeFileSync(record, flipped(kv, 100));
+    expect(c.start(c.dir).stats.system_kv).toBe("miss");
+    expect(readFileSync(record).equals(kv)).toBe(true);
+  });
+
+  test("by default a changed model file does not use the old file's record", () => {
+    const model = join(work.path, "ro-model.smoe");
+    copyFileSync(small.model, model);
+    const c = userCache("ro-changed", model);
+    c.start(c.dir);
+    expect(c.start(undefined).stats.system_kv).toBe("hit");
+    const before = c.files();
+    /* Same size and shapes, other weights, at the same path. */
+    const other = writeFixture(join(work.path, "ro-other"), { seed: 99 });
+    expect(statSync(other.model).size).toBe(statSync(model).size);
+    copyFileSync(other.model, model);
+    const changed = c.start(undefined);
+    expect(changed.stats.system_kv).toBe("off");
+    expect(changed.stdout).toBe(c.start("0").stdout);
+    expect(c.files()).toEqual(before);
+  });
+
+  /* ttft_seconds is what the user waits for: the open, the system prompt (its
+   * key included) and the first message up to its first token, which comes no
+   * later than the first visible byte. The time the user takes to type is not
+   * in it: counted, it would break the upper bound by the whole pause. */
+  test("the chat's time to first token has the system prompt in it, not the user's typing", async () => {
+    const cache = join(work.path, "kv-ttft");
+    mkdirSync(cache, { recursive: true });
+    const args = [...chatArgs(["--tokens", "4", "--context", "512"]), "--system", "ok ".repeat(120)];
+    const rounding = 4e-6; /* each value is printed with 6 decimals */
+    for (const [env, kv] of [["0", "off"], [cache, "miss"], [cache, "hit"]] as const) {
+      const proc = Bun.spawn([BINARY, ...args], { stdin: "pipe", stdout: "pipe", stderr: "pipe", env: withEnv({ SMOLMOE_KV_CACHE: env }) });
+      await Bun.sleep(300);
+      proc.stdin.write("aa\n/sair\n");
+      await proc.stdin.end();
+      const [stdout, stderr] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text()]);
+      expect(await proc.exited).toBe(0);
+      const { stats } = chatResult(stdout, stderr);
+      expect(stats.system_kv).toBe(kv);
+      expect(stats.generated_tokens).toBeGreaterThan(0);
+      expect(stats.system_seconds).toBeGreaterThanOrEqual(stats.key_seconds);
+      const before = stats.load_seconds + stats.system_seconds;
+      expect(stats.ttft_seconds).toBeGreaterThan(before - rounding);
+      expect(stats.ttft_seconds).toBeLessThan(before + stats.first_visible_seconds + rounding);
+    }
+    /* Nothing answered: no first token. */
+    expect(chatRun(args, "/sair\n").stats.ttft_seconds).toBe(0);
   });
 
   /* The model file's identity is hashed once and kept beside the records,
