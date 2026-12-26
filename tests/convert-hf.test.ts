@@ -5,16 +5,19 @@
  * the C runtime on the converted Qwen2-shaped model.
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import type { ConvertOptions } from "../scripts/hf/common";
-import { decodeRow } from "../scripts/hf/decode";
+import { decodeRow, decodeVector } from "../scripts/hf/decode";
+import { sha256File } from "../scripts/hf/hash";
 import { ropePairOrder } from "../scripts/hf/permute";
 import { convertPhi3, phi3Config } from "../scripts/hf/phi3";
-import { convertQwen2, qwen2Config } from "../scripts/hf/qwen2";
+import { convertQwen2, convertQwen2Custom, qwen2Config } from "../scripts/hf/qwen2";
 import { openCheckpoint, readTensorBytes } from "../scripts/hf/safetensors";
-import { PHI_SHAPE, QWEN_SHAPE, writePhi3Synthetic, writeQwen2Synthetic, writeSafetensors } from "../scripts/hf/synthetic";
+import {
+  PHI_SHAPE, QWEN_SHAPE, type SyntheticTensor, writePhi3Synthetic, writeQwen2Synthetic, writeSafetensors,
+} from "../scripts/hf/synthetic";
 import { bundleSingleFile } from "../scripts/smoe/bundle";
 import { checkFiles } from "../scripts/smoe/check";
 import { parseQbp } from "../scripts/smoe/qbp";
@@ -155,6 +158,159 @@ describe("Qwen2-shaped synthetic checkpoint", () => {
       num_attention_heads: 12, num_key_value_heads: 2, max_position_embeddings: 32768, sliding_window: 32768,
       max_window_layers: 21, use_sliding_window: false, rope_theta: 1000000.0, vocab_size: 151936 });
     expect(c).toMatchObject({ dim: 1536, hidden_dim: 8960, layers: 28, heads: 12, kv_heads: 2, max_context: 32768 });
+  });
+});
+
+describe("qwen2-custom (local, unpinned Qwen2)", () => {
+  const EMBED = "model.embed_tokens.weight", Q = "model.layers.0.self_attn.q_proj.weight", K = "model.layers.1.self_attn.k_proj.weight";
+  const BYTE_LEVEL = { type: "ByteLevel", add_prefix_space: false, trim_offsets: false, use_regex: false };
+  let count = 0;
+  /** A fresh parent directory per case, so leftovers next to the output are visible. */
+  const fresh = () => {
+    const dir = join(work.path, `custom-${count++}`), source = join(dir, "src"), parent = join(dir, "models");
+    writeQwen2Synthetic(source);
+    mkdirSync(parent);
+    return { source, parent, output: join(parent, "out") };
+  };
+  const editTensors = (source: string, edit: (tensors: SyntheticTensor[]) => SyntheticTensor[]) => {
+    const tensors = [...openCheckpoint(source).tensors.values()].map((t): SyntheticTensor =>
+      ({ name: t.name, dtype: t.dtype, shape: t.shape, values: decodeVector(t.dtype, readTensorBytes(t)) }));
+    writeSafetensors(join(source, "model.safetensors"), edit(tensors));
+  };
+  const editJson = (source: string, name: string, edit: (json: any) => void) => {
+    const path = join(source, name), json = JSON.parse(readFileSync(path, "utf8"));
+    edit(json);
+    writeFileSync(path, JSON.stringify(json));
+  };
+  const reshape = (name: string, shape: number[]) => (tensors: SyntheticTensor[]) => tensors.map((t) =>
+    (t.name === name ? { ...t, shape, values: new Float32Array(shape.reduce((a, b) => a * b, 1)) } : t));
+  const withHead = (change: (values: Float32Array) => void) => (tensors: SyntheticTensor[]) => {
+    const embed = tensors.find((t) => t.name === EMBED)!, values = embed.values.slice();
+    change(values);
+    return [...tensors, { ...embed, name: "lm_head.weight", values }];
+  };
+  const refused = async (c: ReturnType<typeof fresh>, error: RegExp) => {
+    await expect(convertQwen2Custom(options(c.source, c.output))).rejects.toThrow(error);
+    expect(readdirSync(c.parent)).toEqual([]);
+  };
+
+  test.each(["v2", "v3"] as const)("%s: same bytes as the qwen2 path, plus hashes of every input and output", async (container) => {
+    const c = fresh(), reference = join(work.path, `custom-reference-${container}`);
+    await convertQwen2(options(QWEN_SRC, reference, { container }));
+    const r = await convertQwen2Custom(options(c.source, c.output, { container }));
+    expect(readdirSync(c.parent)).toEqual(["out"]);
+    expect(r.files.map((f) => f.path)).toEqual(["config.ini", "tokenizer.qbp", "model.smoe", "provenance.json"].map((f) => join(c.output, f)));
+    const outputs = ["config.ini", "tokenizer.qbp", "model.smoe"];
+    for (const f of outputs) expect(readFileSync(join(c.output, f)).equals(readFileSync(join(reference, f)))).toBe(true);
+    expect(JSON.parse(readFileSync(join(c.output, "provenance.json"), "utf8"))).toMatchObject({
+      revision: "local", container, source_sha256: sha256File(join(c.source, "model.safetensors")),
+      tokenizer_sha256: sha256File(join(c.source, "tokenizer.json")), config_sha256: sha256File(join(c.source, "config.json")),
+      output_sha256: Object.fromEntries(outputs.map((f) => [f, sha256File(join(c.output, f))])) });
+  });
+
+  test("an lm_head identical to the embedding is dropped without changing the model", async () => {
+    const plain = fresh(), headed = fresh();
+    editTensors(headed.source, withHead(() => {}));
+    await convertQwen2Custom(options(plain.source, plain.output));
+    await convertQwen2Custom(options(headed.source, headed.output));
+    expect(readFileSync(join(headed.output, "model.smoe")).equals(readFileSync(join(plain.output, "model.smoe")))).toBe(true);
+  });
+
+  test("an lm_head that differs in the last value is refused, saying how to export", async () => {
+    const c = fresh();
+    editTensors(c.source, withHead((v) => { v[v.length - 1] = 3; }));
+    await refused(c, /lm_head\.weight differs from .*tie_weights\(\)/);
+  });
+
+  test.each([
+    ["surplus q rows", Q, [80, 64]], ["surplus k rows", K, [48, 64]], ["missing q rows", Q, [48, 64]],
+    ["surplus embedding rows", EMBED, [301, 64]], ["missing embedding rows", EMBED, [299, 64]],
+    ["a wrong embedding width", EMBED, [300, 32]], ["a wrong bias length", Q.replace("weight", "bias"), [80]],
+  ])("%s are refused", async (_what, name, shape) => {
+    const c = fresh();
+    editTensors(c.source, reshape(name, shape));
+    await refused(c, /has shape \[.*\], expected \[/);
+  });
+
+  test("a missing tensor, an F32 tensor and a non-finite weight are refused", async () => {
+    const missing = fresh(), f32 = fresh(), nan = fresh();
+    editTensors(missing.source, (tensors) => tensors.filter((t) => t.name !== K));
+    await refused(missing, /missing source tensor/);
+    editTensors(f32.source, (tensors) => tensors.map((t) => (t.name === K ? { ...t, dtype: "F32" } : t)));
+    await refused(f32, /is F32, expected BF16/);
+    editTensors(nan.source, (tensors) => tensors.map((t) =>
+      (t.name === K ? { ...t, values: t.values.map((v, i) => (i === 5 ? Infinity : v)) } : t)));
+    await refused(nan, /non-finite/);
+  });
+
+  test.each([
+    ["an untied head", "config.json", (j: any) => { j.tie_word_embeddings = false; }, /tie_word_embeddings must be true.*tie_weights/],
+    ["rope_parameters", "config.json", (j: any) => { j.rope_parameters = { rope_type: "yarn" }; }, /rope_parameters/],
+    ["another split regex", "tokenizer.json", (j: any) => { j.pre_tokenizer.pretokenizers[0].pattern.Regex = "\\s+"; }, /Split regex/],
+    ["another split behavior", "tokenizer.json", (j: any) => { j.pre_tokenizer.pretokenizers[0].behavior = "Removed"; }, /Isolated/],
+    ["ignore_merges", "tokenizer.json", (j: any) => { j.model.ignore_merges = true; }, /model\.ignore_merges/],
+    ["no <|im_start|>", "tokenizer.json", (j: any) => { j.added_tokens.splice(1, 1); }, /<\|im_start\|>/],
+    ["embedded padding", "tokenizer.json", (j: any) => { j.padding = { strategy: "BatchLongest" }; }, /embedded padding/],
+    ["embedded truncation", "tokenizer.json", (j: any) => { j.truncation = { max_length: 8 }; }, /embedded truncation/],
+    ["a template post_processor", "tokenizer.json", (j: any) => { j.post_processor = { type: "TemplateProcessing" }; }, /post_processor must be/],
+    ["a ByteLevel post_processor with an option on", "tokenizer.json",
+      (j: any) => { j.post_processor = { ...BYTE_LEVEL, add_prefix_space: true }; }, /post_processor must be/],
+    ["another decoder", "tokenizer.json", (j: any) => { j.decoder = { type: "Metaspace" }; }, /decoder must be/],
+    ["a single_word token", "tokenizer.json", (j: any) => { j.added_tokens[0].single_word = true; }, /has single_word set/],
+    ["an lstrip token", "tokenizer.json", (j: any) => { j.added_tokens[1].lstrip = true; }, /has lstrip set/],
+    ["an rstrip token", "tokenizer.json", (j: any) => { j.added_tokens[2].rstrip = true; }, /has rstrip set/],
+    ["a normalized token", "tokenizer.json", (j: any) => { j.added_tokens[2].normalized = true; }, /has normalized set/],
+    ["a non-special <|endoftext|>", "tokenizer.json", (j: any) => { j.added_tokens[0].special = false; }, /<\|endoftext\|> must be a special/],
+    ["a non-special <|im_start|>", "tokenizer.json", (j: any) => { j.added_tokens[1].special = false; }, /<\|im_start\|> must be a special/],
+    ["a non-special <|im_end|>", "tokenizer.json", (j: any) => { j.added_tokens[2].special = false; }, /<\|im_end\|> must be a special/],
+    ["another bos_token_id", "config.json", (j: any) => { j.bos_token_id = 263; }, /bos_token_id is 263, but <\|endoftext\|> is id 261/],
+    ["another eos_token_id", "config.json", (j: any) => { j.eos_token_id = 261; }, /eos_token_id is 261, but <\|im_end\|> is id 263/],
+    ["a list of eos ids", "config.json", (j: any) => { j.eos_token_id = [263, 261]; }, /eos_token_id is \[263,261\]/],
+  ])("%s is refused", async (_what, file, edit, error) => {
+    const c = fresh();
+    editJson(c.source, file, edit);
+    await refused(c, error);
+  });
+
+  test.each([["the official ByteLevel", BYTE_LEVEL, 261, 263], ["null", null, null, null]])(
+    "the official tokenizer fields are accepted, with %s post_processor and decoder", async (_what, step, bos, eos) => {
+      const c = fresh(), reference = join(c.source, "..", "reference");
+      const flags = { single_word: false, lstrip: false, rstrip: false, normalized: false };
+      editJson(c.source, "tokenizer.json", (j) => {
+        Object.assign(j, { padding: null, truncation: null, post_processor: step, decoder: step });
+        j.added_tokens = [...j.added_tokens, { id: 264, content: "<tool_call>", special: false }].map((a: object) => ({ ...a, ...flags }));
+      });
+      editJson(c.source, "config.json", (j) => { Object.assign(j, { bos_token_id: bos, eos_token_id: eos }); });
+      await convertQwen2(options(c.source, reference));
+      await convertQwen2Custom(options(c.source, c.output));
+      for (const f of ["config.ini", "tokenizer.qbp", "model.smoe"])
+        expect(readFileSync(join(c.output, f)).equals(readFileSync(join(reference, f)))).toBe(true);
+    });
+
+  test("staging is exclusive: another run's leftover is neither reused nor removed, and the output has the usual mode", async () => {
+    const c = fresh(), leftover = `out.partial-${process.pid}`;
+    mkdirSync(join(c.parent, leftover));
+    writeFileSync(join(c.parent, leftover, "model.smoe"), "keep");
+    await convertQwen2Custom(options(c.source, c.output));
+    expect(readdirSync(c.parent).sort()).toEqual(["out", leftover]);
+    expect(readFileSync(join(c.parent, leftover, "model.smoe"), "utf8")).toBe("keep");
+    expect(statSync(c.output).mode).toBe(statSync(c.parent).mode);
+  });
+
+  test("an existing output directory is refused and left alone", async () => {
+    const c = fresh();
+    mkdirSync(c.output);
+    writeFileSync(join(c.output, "model.smoe"), "keep");
+    await expect(convertQwen2Custom(options(c.source, c.output))).rejects.toThrow(/already exists/);
+    expect(readdirSync(c.parent)).toEqual(["out"]);
+    expect(readFileSync(join(c.output, "model.smoe"), "utf8")).toBe("keep");
+  });
+
+  test("a source that changes during the conversion publishes nothing", async () => {
+    const c = fresh(), config = join(c.source, "config.json");
+    const log = (line: string) => { if (line.startsWith("converting")) writeFileSync(config, `${readFileSync(config, "utf8")}\n`); };
+    await expect(convertQwen2Custom(options(c.source, c.output, { log }))).rejects.toThrow(/config\.json: changed during/);
+    expect(readdirSync(c.parent)).toEqual([]);
   });
 });
 

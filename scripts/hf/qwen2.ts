@@ -4,10 +4,10 @@
  * 0.5B files byte for byte: config.ini, tokenizer.qbp (v1), model.smoe (v2,
  * compact), provenance.json and LICENSE-Qwen.txt.
  */
-import { mkdirSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, renameSync, rmSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 
-import { type ModelConfig, formatConfig, parseConfig } from "../smoe/config";
+import { type ModelConfig, formatConfig, parseConfig, tensorSpecs } from "../smoe/config";
 import { encodeQbp, parseQbp } from "../smoe/qbp";
 import { buildTokenizer, readHfBpe } from "./bpe-tokenizer";
 import {
@@ -18,7 +18,7 @@ import type { PinnedFile } from "./fetch";
 import { sha256File, sha256Files } from "./hash";
 import { qkRows, rangeRows } from "./permute";
 import { type ModelPlan, type TensorSource, checkPlan, writeModel } from "./pipeline";
-import { type Checkpoint, type HfTensor, openCheckpoint } from "./safetensors";
+import { type Checkpoint, type HfTensor, openCheckpoint, readTensorBytes } from "./safetensors";
 
 export interface Qwen2Pin {
   readonly repo: string;
@@ -171,18 +171,28 @@ export function qwen2Plan(c: ModelConfig, ckpt: Checkpoint, oldIds: Uint32Array,
     s.set(`${n}router`, { kind: "zeros" });
     for (const m of ["gate", "up", "down"]) s.set(`${n}e.0.${m}`, rows(`${p}mlp.${m}_proj.weight`));
   }
+  /* checkPlan only bounds the row maps, so a q/k/embed source with surplus rows would pass it. */
+  for (const spec of tensorSpecs(c)) {
+    const source = s.get(spec.name);
+    if (!source || !("tensor" in source)) continue;
+    const { name, shape } = source.tensor, want = spec.kind === "vector" ? [spec.cols] : [spec.rows, spec.cols];
+    if (canonicalJson(shape) !== canonicalJson(want))
+      throw new Error(`source ${name} has shape [${shape.join(", ")}], expected [${want.join(", ")}]`);
+  }
   const plan = { config: c, sources: s };
   checkPlan(plan, ckpt);
   return plan;
 }
 
+const provenanceRecord = (modelSha256: string, tokenizerSha256: string, pin: Qwen2Pin) => ({
+  model: pin.repo, revision: pin.revision, source_sha256: modelSha256, tokenizer_sha256: tokenizerSha256,
+  quantization: "lossy Q8 block32", qk_permutation: "split-half rotary to adjacent-pair, including bias",
+  tied_lm_head: true, full_kimi_compatible: false,
+});
+
 /** The exact record import_qwen2.py writes (json.dumps(indent=2) + newline). */
 export function qwen2Provenance(modelSha256: string, tokenizerSha256: string, pin: Qwen2Pin = QWEN2): string {
-  return `${JSON.stringify({
-    model: pin.repo, revision: pin.revision, source_sha256: modelSha256, tokenizer_sha256: tokenizerSha256,
-    quantization: "lossy Q8 block32", qk_permutation: "split-half rotary to adjacent-pair, including bias",
-    tied_lm_head: true, full_kimi_compatible: false,
-  }, null, 2)}\n`;
+  return `${JSON.stringify(provenanceRecord(modelSha256, tokenizerSha256, pin), null, 2)}\n`;
 }
 
 export async function convertQwen2(o: ConvertOptions): Promise<ConvertReport> {
@@ -214,4 +224,135 @@ export async function convertQwen2(o: ConvertOptions): Promise<ConvertReport> {
   await writeModel(plan, { output: files[2]!, container: o.container, threads: o.threads, tokenizer: tokenizer.bytes,
     log: o.log, beforeRename });
   return report([...files, copyLicense(o.source, o.output, "LICENSE-Qwen.txt")], started);
+}
+
+/* ---- qwen2-custom: a local, unpinned Qwen2 checkpoint (e.g. a fine-tuned or distilled one) ---- */
+
+const LOCAL: Qwen2Pin = { ...UNPINNED, repo: "local qwen2 checkpoint", revision: "local" };
+const HEAD = "lm_head.weight", EMBED = "model.embed_tokens.weight";
+const HOW_TO_EXPORT = "Export with the head tied: set model.config.tie_word_embeddings = True, call model.tie_weights(), then " +
+  "model.to(torch.bfloat16).save_pretrained(DIR, safe_serialization=True). Tying discards a head trained separately, " +
+  "so such a model must be trained with the head tied";
+
+/** Beyond qwen2Config: settings it would ignore or report without saying how to fix the export. */
+function gateCustomConfig(json: unknown): void {
+  const raw = asObject(json, "config.json");
+  if (raw.tie_word_embeddings !== true) throw new Error(`config.json: tie_word_embeddings must be true. ${HOW_TO_EXPORT}`);
+  if (raw.rope_parameters)
+    throw new Error("config.json: rope_parameters is not supported; export plain RoPE as a top-level rope_theta");
+}
+
+/** The official post_processor and decoder. */
+const NEUTRAL_BYTE_LEVEL = { type: "ByteLevel", add_prefix_space: false, trim_offsets: false, use_regex: false };
+
+/** Beyond gateTokenizer: options that the pinned SHA-256 settles for the official files. */
+function gateCustomTokenizer(json: unknown): void {
+  const t = asObject(json, "tokenizer.json");
+  gateTokenizer(t);
+  const [split, bytes] = (t.pre_tokenizer as { pretokenizers: [Json, Json] }).pretokenizers;
+  if (split.behavior !== "Isolated" || split.invert || bytes.add_prefix_space)
+    throw new Error("tokenizer.json: pre_tokenizer must split as Isolated, not inverted, without add_prefix_space");
+  const model = asObject(t.model, "tokenizer.json model");
+  for (const key of ["dropout", "unk_token", "continuing_subword_prefix", "end_of_word_suffix", "byte_fallback", "ignore_merges"])
+    if (model[key]) throw new Error(`tokenizer.json: model.${key} is not supported; Qwen2 uses plain BPE`);
+  /* buildTokenizer reads none of the following, yet each can change the ids or text HF produces. */
+  for (const key of ["padding", "truncation"])
+    if (t[key] !== undefined && t[key] !== null) throw new Error(`tokenizer.json: embedded ${key} is not supported; save it as null`);
+  for (const key of ["post_processor", "decoder"])
+    if (t[key] !== undefined && t[key] !== null && canonicalJson(t[key]) !== canonicalJson(NEUTRAL_BYTE_LEVEL))
+      throw new Error(`tokenizer.json: ${key} must be null or Qwen2's ByteLevel with every option false`);
+  if (!Array.isArray(t.added_tokens)) throw new Error("tokenizer.json: added_tokens must be an array");
+  (t.added_tokens as unknown[]).forEach((x, i) => {
+    const a = asObject(x, `tokenizer.json added_tokens[${i}]`);
+    for (const key of ["single_word", "lstrip", "rstrip", "normalized"])
+      if (a[key]) throw new Error(`tokenizer.json: added token ${String(a.content)} has ${key} set, which is not supported`);
+    if (Object.hasOwn(QWEN2_SPECIAL_IDS, String(a.content)) && a.special !== undefined && a.special !== true)
+      throw new Error(`tokenizer.json: ${String(a.content)} must be a special token`);
+  });
+}
+
+/** bos/eos in config.json, when set, must name the source ids that became runtime ids 256/257. */
+function gateCustomTokenIds(json: unknown, config: ModelConfig, oldIds: Uint32Array): void {
+  const raw = asObject(json, "config.json");
+  for (const [key, content, id] of [["bos_token_id", "<|endoftext|>", oldIds[config.bos_id]],
+    ["eos_token_id", "<|im_end|>", oldIds[config.eos_id]]] as const) {
+    const value = raw[key];
+    if (value !== undefined && value !== null && value !== id)
+      throw new Error(`config.json: ${key} is ${JSON.stringify(value)}, but ${content} is id ${id} in tokenizer.json`);
+  }
+}
+
+function sameBytes(a: HfTensor, b: HfTensor): boolean {
+  const block = 4 << 20;
+  for (let at = 0; at < a.bytes; at += block) {
+    const part = (t: HfTensor) => readTensorBytes({ ...t, offset: t.offset + at, bytes: Math.min(block, a.bytes - at) });
+    if (Buffer.compare(part(a), part(b))) return false;
+  }
+  return true;
+}
+
+/** Drops an explicit lm_head only when it is bit-identical to the embedding the runtime will use instead. */
+function dropTiedHead(ckpt: Checkpoint): Checkpoint {
+  const head = ckpt.tensors.get(HEAD), embed = ckpt.tensors.get(EMBED);
+  if (!head || !embed) return ckpt; /* a missing embedding is reported by the plan */
+  if (head.dtype !== embed.dtype || canonicalJson(head.shape) !== canonicalJson(embed.shape) || !sameBytes(head, embed))
+    throw new Error(`${HEAD} differs from ${EMBED}. ${HOW_TO_EXPORT}`);
+  return { ...ckpt, tensors: new Map([...ckpt.tensors].filter(([name]) => name !== HEAD)) };
+}
+
+function refuseExisting(output: string): void {
+  if (lstatSync(output, { throwIfNoEntry: false })) throw new Error(`${output} already exists; choose a new output directory`);
+}
+
+/**
+ * Same mapping and bytes as convertQwen2, without the pins. Everything is written inside an exclusive sibling
+ * directory and renamed to `output` only once the model is checked and the sources still hash as they did before
+ * being read.
+ */
+export async function convertQwen2Custom(o: ConvertOptions): Promise<ConvertReport> {
+  const started = performance.now();
+  const output = resolve(o.output);
+  refuseExisting(output);
+  const configPath = join(o.source, "config.json"), tokenizerPath = join(o.source, "tokenizer.json");
+  const modelPath = join(o.source, "model.safetensors");
+  if (!existsSync(modelPath))
+    throw new Error(`${modelPath} not found: qwen2-custom expects a single file; raise max_shard_size in save_pretrained`);
+  const sources = [modelPath, tokenizerPath, configPath];
+  const before = await sha256Files(sources);
+  const configJson = readJsonFile(configPath), tokenizerJson = readJsonFile(tokenizerPath);
+  gateCustomConfig(configJson);
+  gateCustomTokenizer(tokenizerJson);
+  const config = qwen2Config(configJson);
+  const tokenizer = qwen2Tokenizer(tokenizerJson, config.vocab_size, false);
+  gateCustomTokenIds(configJson, config, tokenizer.oldIds);
+  const plan = qwen2Plan(config, dropTiedHead(openCheckpoint(o.source)), tokenizer.oldIds);
+
+  mkdirSync(dirname(output), { recursive: true });
+  const holder = mkdtempSync(`${output}.partial-`); /* a sibling, so the rename stays on one filesystem */
+  try {
+    const staging = join(holder, "out"); /* mkdtemp makes 0700; the published directory keeps the usual umask mode */
+    mkdirSync(staging);
+    const names = ["config.ini", "tokenizer.qbp", "model.smoe"], staged = names.map((name) => join(staging, name));
+    writeAtomic(staged[0]!, formatConfig(config));
+    writeAtomic(staged[1]!, tokenizer.bytes);
+    o.log(`converting ${config.layers} layers with ${o.threads} thread(s)`);
+    await writeModel(plan, { output: staged[2]!, container: o.container, threads: o.threads, tokenizer: tokenizer.bytes, log: o.log });
+    const after = await sha256Files([...sources, ...staged]);
+    for (const path of sources)
+      if (after.get(path) !== before.get(path)) throw new Error(`${path}: changed during the conversion`);
+    const provenance = { ...provenanceRecord(before.get(modelPath)!, before.get(tokenizerPath)!, LOCAL),
+      config_sha256: before.get(configPath)!, container: o.container,
+      output_sha256: Object.fromEntries(names.map((name, i) => [name, after.get(staged[i]!)!])) };
+    writeAtomic(join(staging, "provenance.json"), `${JSON.stringify(provenance, null, 2)}\n`);
+    const license = copyLicense(o.source, staging, "LICENSE-Qwen.txt");
+    refuseExisting(output); /* it may have appeared meanwhile */
+    renameSync(staging, output);
+    return report([...names, "provenance.json", ...(license ? ["LICENSE-Qwen.txt"] : [])].map((name) => join(output, name)), started);
+  } finally {
+    try {
+      rmSync(holder, { recursive: true, force: true });
+    } catch (cleanup) {
+      o.log(`could not remove ${holder}: ${cleanup instanceof Error ? cleanup.message : String(cleanup)}`);
+    }
+  }
 }
