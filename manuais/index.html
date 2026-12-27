@@ -1,0 +1,378 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Manuais offline | Documentação smolmoe-c99</title>
+  <meta name="description" content="Consulte os catálogos de comandos e português sem modelo ou forneça os exemplos como contexto para o chat."><link rel="canonical" href="https://smolmoe-c99.aldeia-viva.com.br/manuais/">
+  <link rel="alternate" type="text/markdown" href="https://smolmoe-c99.aldeia-viva.com.br/manuais/index.md">
+  <meta property="og:type" content="article"><meta property="og:site_name" content="smolmoe-c99">
+  <meta property="og:locale" content="pt_BR"><meta property="og:url" content="https://smolmoe-c99.aldeia-viva.com.br/manuais/">
+  <meta property="og:title" content="Manuais offline | Documentação smolmoe-c99"><meta property="og:description" content="Consulte os catálogos de comandos e português sem modelo ou forneça os exemplos como contexto para o chat.">
+  <meta property="og:image" content="https://smolmoe-c99.aldeia-viva.com.br/social.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="smolmoe-c99 · Inferência local de LLMs na CPU">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://smolmoe-c99.aldeia-viva.com.br/#site","url":"https://smolmoe-c99.aldeia-viva.com.br/","name":"smolmoe-c99","inLanguage":"pt-BR"},{"@type":"SoftwareSourceCode","@id":"https://smolmoe-c99.aldeia-viva.com.br/#software","name":"smolmoe-c99","alternateName":"smolmoe","programmingLanguage":"C99","codeRepository":"https://github.com/ktfth/smolmoe-c99","license":"https://github.com/ktfth/smolmoe-c99/blob/11f25e47e7d0b19dadd5e428c993ff56af73a6d7/LICENSE","description":"Execute modelos de linguagem localmente na CPU com o smolmoe em C99. Instalação, exemplos, modelos Qwen, CLI e WebAssembly em português."},{"@type":"TechArticle","name":"Manuais offline | Documentação smolmoe-c99","headline":"Manuais offline","description":"Consulte os catálogos de comandos e português sem modelo ou forneça os exemplos como contexto para o chat.","url":"https://smolmoe-c99.aldeia-viva.com.br/manuais/","inLanguage":"pt-BR","isPartOf":{"@id":"https://smolmoe-c99.aldeia-viva.com.br/#site"},"about":{"@id":"https://smolmoe-c99.aldeia-viva.com.br/#software"},"isBasedOn":"https://github.com/ktfth/smolmoe-c99/blob/11f25e47e7d0b19dadd5e428c993ff56af73a6d7/docs/MANUAIS.md"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Introdução","item":"https://smolmoe-c99.aldeia-viva.com.br/"},{"@type":"ListItem","position":2,"name":"Manuais offline","item":"https://smolmoe-c99.aldeia-viva.com.br/manuais/"}]}]}</script>
+  <link rel="icon" href="/logo.svg" type="image/svg+xml"><link rel="preload" href="/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <script>try{if(localStorage.theme==='light')document.documentElement.dataset.theme='light'}catch{}</script>
+  <link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script></head>
+  <body><a class="skip" href="#conteudo">Ir para o conteúdo</a>
+<header><div class="bar">
+<button id="menu" aria-label="Menu de navegação" aria-controls="sidebar" aria-expanded="false"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button>
+<a href="/" class="brand"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 36 36" width="34" height="34"><path fill="#16af9a" d="M1 24.5 18 34l17-9.5-5-2.8-12 6.7-12-6.7z"/><path fill="#30debc" d="M1 17.8 18 27l17-9.2-5-2.9-12 6.6-12-6.6z"/><path fill="#66f6d2" fill-rule="evenodd" d="M1 10.9 18 1.5l17 9.4-17 9.3zm10.2 0 6.8 3.7 6.8-3.7L18 7.2z"/></svg><strong>smolmoe<span>-c99</span></strong></a>
+<button id="search" aria-label="Buscar na documentação" aria-keyshortcuts="Control+K Meta+K"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg><span>Buscar na documentação...</span><kbd>Ctrl K</kbd></button>
+<div class="tools"><a href="https://github.com/ktfth/smolmoe-c99" aria-label="GitHub do smolmoe"><svg aria-hidden="true" fill="currentColor" width="20" height="20" viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg><span>GitHub <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></span></a><button id="theme" aria-label="Alternar tema"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg></button></div>
+</div></header><div class="shell"><div class="overlay"></div><nav id="sidebar" aria-label="Documentação"><section><h2>Primeiros passos</h2><a href="/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>Introdução</a><a href="/instalacao/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>Instalação</a><a href="/inicio-rapido/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z"/></svg>Início rápido</a><a href="/modelos/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3z"/><path d="m7 16.5-4.74-2.85"/><path d="m7 16.5 5-3"/><path d="M7 16.5v5.17"/><path d="M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5z"/><path d="m17 16.5-5-3"/><path d="m17 16.5 4.74-2.85"/><path d="M17 16.5v5.17"/><path d="M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0z"/><path d="M12 8 7.26 5.15"/><path d="m12 8 4.74-2.85"/><path d="M12 13.5V8"/></svg>Modelos</a></section><section><h2>Guias de uso</h2><a href="/execucao/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m10.586 5.414-5.172 5.172"/><path d="m18.586 13.414-5.172 5.172"/><path d="M6 12h12"/><circle cx="12" cy="20" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="20" cy="12" r="2"/><circle cx="4" cy="12" r="2"/></svg>Modos de execução</a><a href="/terminal/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19h8"/><path d="m4 17 6-6-6-6"/></svg>Linha de comando</a><a href="/desktop/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg>Interface desktop</a><a href="/webassembly/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>WebAssembly</a><a href="/manuais/" aria-current="page"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></svg>Manuais offline</a><a href="/portugues/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>Português do Brasil</a><a href="/inventario/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>Inventário local</a></section><section><h2>Referência</h2><a href="/cli/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m7 11 2-2-2-2"/><path d="M11 13h4"/><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/></svg>Opções da CLI</a><a href="/arquitetura/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20v2"/><path d="M12 2v2"/><path d="M17 20v2"/><path d="M17 2v2"/><path d="M2 12h2"/><path d="M2 17h2"/><path d="M2 7h2"/><path d="M20 12h2"/><path d="M20 17h2"/><path d="M20 7h2"/><path d="M7 20v2"/><path d="M7 2v2"/><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg>Arquitetura</a><a href="/formato/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 12.5 8 15l2 2.5"/><path d="m14 12.5 2 2.5-2 2.5"/></svg>Formato binário</a><a href="/compilacao/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"/></svg>Compilação</a><a href="/gentoo/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 7.7c0-.6-.4-1.2-.8-1.5l-6.3-3.9a1.72 1.72 0 0 0-1.7 0l-10.3 6c-.5.2-.9.8-.9 1.4v6.6c0 .5.4 1.2.8 1.5l6.3 3.9a1.72 1.72 0 0 0 1.7 0l10.3-6c.5-.3.9-1 .9-1.5Z"/><path d="M10 21.9V14L2.1 9.1"/><path d="m10 14 11.9-6.9"/><path d="M14 19.8v-8.1"/><path d="M18 17.5V9.4"/></svg>Gentoo e Podman</a></section><section><h2>Pesquisa e testes</h2><a href="/experimentos/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Testes locais</a><a href="/modos-de-busca/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Modos de busca</a><a href="/topicos/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Busca por tópico</a><a href="/carga/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Teste de carga</a><a href="/granite/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Granite e manuais</a><a href="/plano-destilacao/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Plano de destilação</a><a href="/destilacao/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Protocolo experimental</a><a href="/resultados/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Resultados</a><a href="/plano-defesa/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Plano de inventário</a></section><section><h2>Projeto</h2><a href="/decisoes/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6a9 9 0 0 0-9 9V3"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/></svg>Decisões técnicas</a><a href="/roadmap/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg>Roadmap</a><a href="/versoes/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>Histórico de versões</a><a href="/contribuir/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" x2="6" y1="9" y2="21"/></svg>Como contribuir</a><a href="/seguranca/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>Segurança</a><a href="/licencas/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="m19 8 3 8a5 5 0 0 1-6 0zV7"/><path d="M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1"/><path d="m5 8 3 8a5 5 0 0 1-6 0zV7"/><path d="M7 21h10"/></svg>Licenças</a></section></nav>
+  <main id="conteudo" tabindex="-1" class="doc">
+  <div class="reading"><article>
+  <div class="crumbs"><a href="/">Documentação</a> <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg> Guias de uso</div>
+  <h1>Manuais offline</h1><p class="summary">Consulte os catálogos de comandos e português sem modelo ou forneça os exemplos como contexto para o chat.</p>
+  <div class="meta"><a href="https://github.com/ktfth/smolmoe-c99/blob/11f25e47e7d0b19dadd5e428c993ff56af73a6d7/docs/MANUAIS.md"><svg aria-hidden="true" fill="currentColor" width="20" height="20" viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg> Fonte <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a><a href="/manuais/index.md"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg> Markdown</a></div>
+  <details class="local"><summary>Nesta página <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><a href="#português-do-brasil">Português do Brasil</a><a href="#manuais-de-comandos-tldr-pages">Manuais de comandos (tldr-pages)</a><a href="#como-usar">Como usar</a><a href="#todos-os-manuais-num-arquivo-só">Todos os manuais num arquivo só</a><a href="#o-que-vai-para-o-modelo">O que vai para o modelo</a><a href="#como-a-página-é-escolhida">Como a página é escolhida</a><a href="#o-eval-cego">O eval cego</a><a href="#cobertura-do-kali">Cobertura do Kali</a><a href="#arquivos">Arquivos</a></details>
+  <div class="prose" ><blockquote>
+<p><strong>Desenvolvimento e pesquisa</strong> · Esta página acompanha a branch main e pode incluir recursos posteriores à v0.6.0. <a href="/compilacao/">Como compilar</a></p>
+</blockquote>
+<h2 id="português-do-brasil">Português do Brasil<a class="anchor" aria-label="Link da seção" href="#português-do-brasil"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><p>O <a href="/portugues/">guia</a> é a fonte dos 58 verbetes. O Bun gera o catálogo sem baixar arquivos.
+Na raiz do projeto, use o executável recém-compilado. Leitores antigos desconhecem a plataforma <code>pt-br</code>.</p>
+<div class="sample"><div class="language"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19h8"/><path d="m4 17 6-6-6-6"/></svg>sh</div><button class="copy" aria-label="Copiar código" title="Copiar código"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button><pre tabindex="0"><code>make manuais-pt-br
+build/smolmoe <span class="hljs-attr">--buscar-manual</span> <span class="hljs-attr">--manuais</span> manuais/pt-br.smman <span class="hljs-attr">--prompt</span> <span class="hljs-string">&quot;Como usar os porquês?&quot;</span>
+build/smolmoe-gui <span class="hljs-attr">--manual</span> <span class="hljs-attr">--manuais</span> manuais/pt-br.smman
+build/smolmoe <span class="hljs-attr">--model</span> qwen-1.5b <span class="hljs-attr">--manuais</span> manuais/pt-br.smman</code></pre></div><p>As duas primeiras consultas mostram o verbete sem usar pesos. Na janela, use o catálogo separado para abrir o
+modo de português. No Windows, <code>kit\Portugues.cmd</code> abre essa janela após <code>make gui manuais-pt-br</code>.
+No chat com modelo, a busca acrescenta o verbete à pergunta e avisa qual foi usado. A resposta do modelo pode
+variar. O catálogo completo também traz os verbetes, com prioridade sobre as sugestões de comandos.</p>
+<p>Em ambos os modos de busca, a frase mais longa encontrada vence. A busca ignora maiúsculas, acentos e
+pontuação. Para editar, crie um título de nível três no guia, seguido de um comentário como
+<code>&lt;!-- crase | acento grave | =à noite --&gt;</code> e um parágrafo. A primeira expressão identifica o verbete.
+O sinal <code>=</code> restringe a expressão à consulta inteira. Assim, “por quê?” pode abrir o verbete sem que
+“por que o computador travou?” faça o mesmo. Gere novamente os catálogos depois de editar a fonte.</p>
+<h2 id="manuais-de-comandos-tldr-pages">Manuais de comandos (tldr-pages)<a class="anchor" aria-label="Link da seção" href="#manuais-de-comandos-tldr-pages"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><p>Os manuais dão ao modelo exemplos reais de linha de comando de 7143 páginas do tldr-pages (Linux, Windows e
+multiplataforma; 7055 nomes diferentes, porque um nome pode ter página em mais de uma plataforma). Das 80 ferramentas
+da lista local <code>scripts/manuais/kali.ts</code>, 65 têm página. Os manuais complementam o livro de comandos (<code>src/book.c</code>):
+o livro cobre as tarefas de manutenção com exemplos em português, e os manuais cobrem os comandos que a pergunta
+cita pelo nome. 6999 nomes podem ser achados assim. Os outros 56 só entram pela busca por tarefa: são palavras comuns
+(<code>file</code>, <code>top</code>, <code>date</code>), nomes de uma letra (<code>x</code>, <code>q</code>) e sinais (<code>[</code>, <code>%</code>).</p>
+<p>Os manuais estão <strong>desligados por padrão</strong> até o eval cego (abaixo) mostrar ganho.</p>
+<h2 id="como-usar">Como usar<a class="anchor" aria-label="Link da seção" href="#como-usar"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><div class="sample"><div class="language"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19h8"/><path d="m4 17 6-6-6-6"/></svg>sh</div><button class="copy" aria-label="Copiar código" title="Copiar código"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button><pre tabindex="0"><code>make manuais                                                   <span class="hljs-comment"># baixa o tldr-pages no commit fixo e gera manuais/tldr.smman</span>
+build/smolmoe <span class="hljs-attr">--model</span> qwen-1.5b <span class="hljs-attr">--manuais</span> manuais/tldr.smman   <span class="hljs-comment"># chat com os manuais (pesos: make qwen-1.5b-weights)</span></code></pre></div><p>O chat precisa de um modelo: <code>--model</code> aceita um apelido (<code>qwen</code>, <code>qwen-1.5b</code>, <code>granite</code>...), uma pasta ou um arquivo
+<code>.smoe</code>. Só um executável com os pesos dentro (<code>make qwen</code>) dispensa a opção.</p>
+<p>Também dá para ligar pela variável <code>SMOLMOE_MANUAIS=manuais/tldr.smman</code>. No chat, a linha <code>(manual: tar)</code> no
+stderr diz qual manual foi junto da mensagem. Com <code>--chat --prompt</code>, os manuais valem sem <code>--book</code>.</p>
+<h3 id="modo-preciso-e-modo-rápido">Modo preciso e modo rápido<a class="anchor" aria-label="Link da seção" href="#modo-preciso-e-modo-rápido"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><p><code>--modo-manuais preciso|rapido</code> escolhe a busca. Vale no chat do terminal, em <code>--chat --prompt</code>, em <code>--buscar-manual</code> e na
+janela desktop. Não tem relação com <code>--fast</code>, que muda as contas do modelo.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th></th>
+<th><code>preciso</code> (padrão)</th>
+<th><code>rapido</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>pelo nome, com nomes compostos e preferência de plataforma</td>
+<td>sim; um nome só de passagem cede a uma intenção clara</td>
+<td>sim, sem olhar a intenção</td>
+</tr>
+<tr>
+<td>vários comandos citados</td>
+<td>o que usa os outros nos exemplos</td>
+<td>o primeiro citado</td>
+</tr>
+<tr>
+<td>pela tarefa, sem citar um comando</td>
+<td>intenção clara ou busca por palavras com filtro de tópico quando houver evidência</td>
+<td>não</td>
+</tr>
+<tr>
+<td>exemplos</td>
+<td>até 3, os mais próximos da pergunta</td>
+<td>1, o mais próximo da pergunta; sem palavra em comum, o primeiro da página</td>
+</tr>
+</tbody></table></div>
+<p>O <code>preciso</code> reconhece intenções claras, uma ação com o seu objeto (&quot;listar arquivos ocultos&quot;, &quot;ver a memória livre&quot;), e
+escolhe a página do sistema em questão. Quando as regras apontam para páginas diferentes, nenhuma intenção vale. Sem
+intenção clara, sem comando citado e sem sinal de tarefa de computador, ele se abstém: não mostra trecho nenhum. As
+regras cobrem tarefas comuns, não todas, e a busca por palavras ainda pode errar.</p>
+<p>Quando a intenção não aponta para uma página direta, o <code>preciso</code> pode limitar a recuperação a arquivos e texto,
+armazenamento, compactação, processos e sistema, controle de versão ou bancos. As famílias de páginas e os sinais de
+cada tópico ficam em <code>src/tldr_topics.inc</code>. Um comando mencionado explicitamente e a plataforma solicitada continuam
+a orientar a escolha. Se um tópico está claro e não há evidência dentro dele, a busca pode devolver ausência de trecho.</p>
+<p>O <code>rapido</code> seleciona a página por nome e usa os radicais textuais para ordenar apenas os exemplos dela. O carregador
+mantém a validação de formato, contagens, ordem e exemplos exibidos e dispensa o índice global de busca por tarefa.
+O livro de comandos, quando ligado, também pode ser usado no chat.</p>
+<p>O <a href="/experimentos/">manual de experimentação local</a> descreve como executar o benchmark e adaptar o catálogo.
+A página <code>smolmoe-benchmark</code> leva os comandos do experimento para o catálogo ampliado. Os dados desta rodada estão
+no <a href="/topicos/">relatório de tópicos</a>.</p>
+<div class="sample"><div class="language"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19h8"/><path d="m4 17 6-6-6-6"/></svg>sh</div><button class="copy" aria-label="Copiar código" title="Copiar código"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button><pre tabindex="0"><code>build/smolmoe <span class="hljs-attr">--buscar-manual</span> <span class="hljs-attr">--modo-manuais</span> rapido <span class="hljs-attr">--manuais</span> manuais/tldr.smman <span class="hljs-attr">--prompt</span> <span class="hljs-string">&quot;como usar o tar?&quot;</span></code></pre></div><h3 id="consulta-sem-modelo">Consulta sem modelo<a class="anchor" aria-label="Link da seção" href="#consulta-sem-modelo"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><p><code>--buscar-manual</code> mostra o trecho que o chat poria antes da pergunta e termina. Não abre pesos (nem os de um executável
+que já os traz), não chama ferramentas e não executa os exemplos:</p>
+<div class="sample"><div class="language"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19h8"/><path d="m4 17 6-6-6-6"/></svg>sh</div><button class="copy" aria-label="Copiar código" title="Copiar código"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button><pre tabindex="0"><code>build/smolmoe <span class="hljs-attr">--buscar-manual</span> <span class="hljs-attr">--manuais</span> manuais/tldr.smman <span class="hljs-attr">--prompt</span> <span class="hljs-string">&quot;como usar o tar?&quot;</span>
+build/smolmoe <span class="hljs-attr">--buscar-manual</span> <span class="hljs-attr">--manuais</span> manuais/tldr.smman <span class="hljs-attr">--prompt</span> <span class="hljs-string">&quot;como listar todos os arquivos ocultos?&quot;</span>
+build/smolmoe <span class="hljs-attr">--buscar-manual</span> <span class="hljs-attr">--manuais</span> manuais/tldr.smman <span class="hljs-attr">--shell</span> pwsh <span class="hljs-attr">--prompt</span> <span class="hljs-string">&quot;como usar o tasklist?&quot;</span>
+SMOLMOE_MANUAIS=manuais/tldr.smman build/smolmoe <span class="hljs-attr">--buscar-manual</span> <span class="hljs-attr">--prompt</span> <span class="hljs-string">&quot;como fazer um git commit?&quot;</span></code></pre></div><ul>
+<li><strong>Entrada:</strong> <code>--prompt</code> com a pergunta, e o arquivo em <code>--manuais</code> ou <code>SMOLMOE_MANUAIS</code>. <code>--shell</code> escolhe a plataforma
+preferida, como no chat (sem ela, a do shell que abriu o programa ou a do sistema); o shell não é iniciado nem precisa
+estar instalado. <code>--modo-manuais</code> escolhe a busca (acima). Qualquer outra opção é recusada, inclusive as de outro modo, as de modelo e as que gravam arquivos.</li>
+<li><strong>Busca:</strong> a mesma do chat, sem o livro de comandos.</li>
+<li><strong>Saída:</strong> só o trecho, com o nome da página e a fonte, no stdout. Erros e avisos vão para o stderr.</li>
+</ul>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>código</th>
+<th>significado</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>0</td>
+<td>achou um trecho</td>
+</tr>
+<tr>
+<td>1</td>
+<td>uso errado, ou arquivo de manuais ausente ou inválido</td>
+</tr>
+<tr>
+<td>2</td>
+<td>nenhum trecho para a pergunta (stdout vazio)</td>
+</tr>
+</tbody></table></div>
+<p>Os dados vêm do <a href="https://github.com/tldr-pages/tldr">tldr-pages</a>, sob CC BY 4.0 (veja <code>THIRD_PARTY.md</code>). O arquivo
+gerado tem cerca de 4,5 MB e ocupa uns 6,4 MB de memória, contados à parte do orçamento do modelo. A latência
+da consulta está no <a href="/carga/">relatório de carga</a>, e a de cada modo, no
+<a href="/modos-de-busca/">relatório de modos</a>.</p>
+<p><strong>Confiança:</strong> o arquivo é lido como dado confiável, do mesmo jeito que o modelo. O carregador recusa arquivos
+malformados (contagens fora do intervalo, bytes de controle ou NUL, três crases seguidas, que fechariam o bloco do
+prompt, páginas fora de ordem), mas um arquivo bem formado com exemplos maliciosos passaria. Gere o seu com
+<code>make manuais</code>. Num clone, o gerador só lê os arquivos que o git versiona (um arquivo solto ou ignorado na pasta não
+entra) e para se o git falhar; o cabeçalho traz o commit do tldr-pages, com <code>+modificado</code> quando um arquivo versionado
+foi mudado, e <code>baixar.ts</code> se recusa a seguir nesse caso.</p>
+<h2 id="todos-os-manuais-num-arquivo-só">Todos os manuais num arquivo só<a class="anchor" aria-label="Link da seção" href="#todos-os-manuais-num-arquivo-só"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><div class="sample"><div class="language"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19h8"/><path d="m4 17 6-6-6-6"/></svg>sh</div><button class="copy" aria-label="Copiar código" title="Copiar código"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button><pre tabindex="0"><code>make manuais-todos                            <span class="hljs-comment"># baixa as fontes e gera manuais/todos.smman</span>
+build/smolmoe <span class="hljs-attr">--model</span> qwen-1.5b <span class="hljs-attr">--manuais</span> manuais/todos.smman</code></pre></div><p>O <code>todos.smman</code> reúne 10.163 páginas de comandos com 43.168 exemplos e 58 verbetes de português.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>fonte</th>
+<th>o que traz</th>
+<th>páginas</th>
+<th>licença</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>tldr-pages</td>
+<td>os mesmos do <code>tldr.smman</code>, mais Android, macOS, BSDs, SunOS, DOS e Cisco IOS</td>
+<td>7627</td>
+<td>CC BY 4.0</td>
+</tr>
+<tr>
+<td>Microsoft Learn</td>
+<td>comandos do Windows e cmdlets do PowerShell que o tldr não tem</td>
+<td>864</td>
+<td>CC BY 4.0</td>
+</tr>
+<tr>
+<td>Microsoft Learn</td>
+<td>Transact-SQL, DBCC, <code>sys.dm_*</code> e procedures <code>sp_*</code> com exemplo (SQL Server)</td>
+<td>1454</td>
+<td>CC BY 4.0</td>
+</tr>
+<tr>
+<td>PostgreSQL</td>
+<td>referência dos comandos SQL</td>
+<td>181</td>
+<td>licença PostgreSQL</td>
+</tr>
+<tr>
+<td>cheat/cheatsheets</td>
+<td>só o que nenhuma outra fonte tem (<code>nmcli</code>)</td>
+<td>14</td>
+<td>CC0</td>
+</tr>
+<tr>
+<td><code>scripts/manuais/proprios/</code></td>
+<td>comandos de manutenção e consulta do benchmark local</td>
+<td>23</td>
+<td>a do projeto</td>
+</tr>
+<tr>
+<td><code>docs/PORTUGUES-BR.md</code></td>
+<td>português brasileiro, exemplos e exercícios</td>
+<td>58</td>
+<td>a do projeto</td>
+</tr>
+</tbody></table></div>
+<ul>
+<li><strong>Uma fonte não substitui a outra:</strong> o tldr vem primeiro, depois as próprias, e as demais só preenchem o que falta.</li>
+<li><strong>Um comando por exemplo:</strong> o que não cabe numa linha sem mudar de sentido (scripts, lotes com <code>GO</code> que dependem da
+ordem, texto com quebra de linha) fica de fora. Uma página sem exemplo mostra a sintaxe, quando é curta.</li>
+<li><strong>SQL, Android, macOS, BSD, DOS e Cisco só entram quando a mensagem cita o sistema</strong> (&quot;no postgres&quot;, &quot;no SQL Server&quot;,
+&quot;no android&quot;). Sem isso, <code>update</code> ou <code>input</code> seriam palavras comuns, e não daria para saber de qual banco se fala.
+Com o sistema citado, a ordem é: nome entre as páginas dele, nome entre as outras (<code>pg_dump</code>), tarefa entre as dele.</li>
+<li><strong>As descrições da Microsoft e do Postgres estão em inglês.</strong> As do SQL Server usam os bancos de exemplo da Microsoft
+(<code>AdventureWorks</code>): o modelo precisa trocar os nomes.</li>
+<li><strong>A Gentoo Wiki ficou de fora:</strong> o <code>robots.txt</code> dela recusa agentes de IA e o download automático dá 403.</li>
+<li><strong>Não foi medido com modelo.</strong> A busca foi conferida com cerca de 40 perguntas, algumas usadas para ajustá-la: isso não
+é um teste cego. O ganho nas respostas ainda precisa de um eval próprio.</li>
+</ul>
+<h2 id="o-que-vai-para-o-modelo">O que vai para o modelo<a class="anchor" aria-label="Link da seção" href="#o-que-vai-para-o-modelo"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><p>Antes da mensagem vai um bloco como este, com no máximo 3 exemplos da página:</p>
+<div class="sample"><div class="language"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19h8"/><path d="m4 17 6-6-6-6"/></svg>text</div><button class="copy" aria-label="Copiar código" title="Copiar código"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button><pre tabindex="0"><code>Exemplos do manual de tar (tldr-pages): Ferramenta de compressão de arquivos
+```bash
+# Extrai arquivos de um arquivo (compactado)
+tar xvf &lt;path/to/source.tar.ext&gt;
+...
+```</code></pre></div><p>As descrições estão em português quando o exemplo tem par na tradução: o par é o exemplo com o mesmo comando, com
+as opções iguais (as do Linux, com <code>-</code>, e as do Windows, com <code>/</code>), as escolhas iguais, todas elas (<code>{{1|2|9}}</code>), os números iguais (<code>head -n {{10}}</code>) e só os valores a
+preencher trocados (<code>{{package}}</code> e <code>{{pacote}}</code>). Nunca vale a posição na página, porque as traduções ficam para trás e
+mudam a ordem. 473 páginas têm todos os exemplos em português; outras têm só os que acharam par.
+Páginas que só apontam para outra (<code>netexec</code> é apelido de <code>nxc</code>) levam os exemplos da original. Nas outras, as
+descrições ficam em inglês. Páginas do Windows vão num bloco <code>powershell</code>, as demais num bloco <code>bash</code>.</p>
+<h2 id="como-a-página-é-escolhida">Como a página é escolhida<a class="anchor" aria-label="Link da seção" href="#como-a-página-é-escolhida"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><p>No modo <code>preciso</code>, na ordem abaixo; a primeira regra que acha alguma coisa vale. O <code>rapido</code> usa só o nome e o livro.</p>
+<ol>
+<li><p><strong>Pelo nome.</strong> No <code>preciso</code>, um nome só de passagem (&quot;extrair um arquivo zip&quot;) cede à página da intenção clara. Uma palavra da mensagem que é o nome de uma página: &quot;como usar o <strong>nmap</strong>...&quot;. Duas palavras viram
+uma página composta (&quot;git commit&quot; é <code>git-commit</code>). Não contam como nome:</p>
+<ul>
+<li>palavras com acento (&quot;força&quot; não é <code>for</code>);</li>
+<li>opções (&quot;-sV&quot;);</li>
+<li>pedaços de um caminho (<code>/opt/lab</code>, <code>C:\Windows</code>);</li>
+<li>palavras em maiúsculas quando a mensagem tem duas ou mais (&quot;HTTP HEAD&quot;); uma sozinha conta (&quot;Rode o NMAP&quot;);</li>
+<li>nomes que também são palavras comuns, do português ou do inglês técnico (<code>date</code>, <code>time</code>, <code>host</code>, <code>hash</code>, <code>para</code>;
+lista em <code>scripts/manuais/gen.ts</code>), e os que as próprias descrições em português do tldr usam como palavra
+comum: pelo menos 5 vezes e, por palavra escrita, mais de 4 vezes o que aparecem nas inglesas (<code>nova</code>, <code>ex</code>).</li>
+</ul>
+<p>Quando a mensagem cita mais de um comando, ganha o comando cujos exemplos usam o outro: em &quot;força bruta no ssh com
+o hydra&quot;, os exemplos do <code>hydra</code> citam ssh, então vai o <code>hydra</code>. Num chat de Windows vale primeiro a página
+<code>windows/</code> de um nome, nos outros a <code>linux/</code>, e depois a comum. Um nome que só tem página da outra plataforma
+ainda vale, com o bloco da shell dela: quem pergunta pelo <code>ipconfig</code> num Linux quer saber do comando do Windows.
+O nome vem antes do livro: uma mensagem que cita um comando leva a página dele mesmo quando também casa uma tarefa
+do livro.</p>
+</li>
+<li><p><strong>O livro de comandos</strong>, quando está ligado e a mensagem casa uma tarefa dele.</p>
+</li>
+<li><p><strong>Pela tarefa.</strong> Primeiro a página da intenção clara. Sem ela, e só quando a mensagem trata de uma tarefa de
+computador, a busca por palavras, que não responde a uma pergunta de leitura com uma página que remove. Nos outros
+casos, nenhum trecho. Na busca por palavras, as palavras da mensagem, reduzidas ao radical pelo mesmo stemmer do livro, contra as descrições
+de cada exemplo. Um glossário de uns 200 termos leva o português ao inglês das descrições (senha → password,
+escanear → scan). Cada radical pesa pela raridade (idf). O exemplo precisa de pelo menos 12000 pontos, vindos de
+pelo menos 2 palavras diferentes da mensagem. Os limiares foram escolhidos testando perguntas do dia a dia e de
+manutenção: com 8000, entravam páginas sem relação (<code>bpftool</code> para &quot;dispositivos na minha rede&quot;).</p>
+</li>
+</ol>
+<p>Dentro da página vão os exemplos que mais casam com a mensagem, completados pelos primeiros da página até 3, na
+ordem da página.</p>
+<p><strong>Segurança:</strong> os manuais só põem exemplos no prompt e não mudam o que acontece com a resposta. No chat interativo,
+ela passa pela conferência de comandos e pelo classificador de risco como antes, nas mesmas condições (terminal,
+opções, blocos de código). Com <code>--chat --prompt</code> não há conferência nem aviso, com ou sem manuais: a resposta só é
+impressa.</p>
+<h2 id="o-eval-cego">O eval cego<a class="anchor" aria-label="Link da seção" href="#o-eval-cego"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><p><code>scripts/manuais/eval.ts</code> compara, nas mesmas perguntas, quatro braços:</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>braço</th>
+<th>o que vai no prompt</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A</td>
+<td>só a pergunta</td>
+</tr>
+<tr>
+<td>M</td>
+<td>a pergunta com <code>--manuais</code></td>
+</tr>
+<tr>
+<td>L</td>
+<td>a pergunta com o livro (<code>--book</code>)</td>
+</tr>
+<tr>
+<td>LM</td>
+<td>os dois</td>
+</tr>
+</tbody></table></div>
+<p>A regra para ligar os manuais por padrão, as duas condições juntas: M contra A, ou LM contra L, conserta mais do que
+quebra com p &lt; 0,05 no teste do sinal pareado unilateral, e a mediana do tempo por resposta fica em no máximo o dobro
+da do outro braço. O resumo dá uma decisão só, com esses dois contrastes. LM contra A aparece só como informação: ele
+contaria o ganho do livro como se fosse dos manuais.</p>
+<p>Só conta a resposta final, depois do último <code>&lt;/think&gt;</code>; um pensamento que não fechou (resposta cortada pelo limite de
+tokens) conta como resposta vazia. Um mesmo comando de um bloco de código (uma linha, com as continuações <code>\</code> do sh ou
+a crase do PowerShell) precisa casar todos os padrões obrigatórios. Os padrões não distinguem maiúsculas: <code>-L</code> e
+<code>-l</code> são iguais para eles.</p>
+<p>Os braços de uma pergunta rodam em seguida, numa das ordens que equilibram cada par (cada rotação e a inversa dela). As
+perguntas recebem as ordens embaralhadas pelo hash do id, não pela posição no conjunto, e cada resposta guarda a posição
+em que rodou. O tempo é o relógio de cada execução inteira. Cada resposta guarda o hash do conjunto (que inclui a
+rubrica), do binário, dos manuais, do modelo, da config e do tokenizador. O <code>gerar</code> não continua um arquivo de outra
+origem. O <code>resumo</code> recusa um braço que não tenha exatamente as perguntas do conjunto lido agora, uma vez cada, todas
+daquele braço e da mesma origem. Ele lista as perguntas consertadas e quebradas e repete cada comparação sem as cinco
+perguntas expostas na revisão (abaixo), só como análise de sensibilidade: a decisão usa o conjunto inteiro.</p>
+<p>O conjunto (<code>tests/evals/manuais/perguntas.json</code>, 120 perguntas, no formato do <code>tests/evals/livro-2</code>) foi escrito
+pelo painel adversário sem ler os manuais, a busca nem este documento. Cinco itens (man-028, 040, 085, 092 e 117)
+apareceram nos achados da revisão; as correções que eles motivaram são regras gerais, nunca ajustes para eles
+(<code>docs/DECISIONS.md</code>, iteração 15).</p>
+<div class="sample"><div class="language"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19h8"/><path d="m4 17 6-6-6-6"/></svg>sh</div><button class="copy" aria-label="Copiar código" title="Copiar código"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button><pre tabindex="0"><code>bun scripts/manuais/eval.ts gerar <span class="hljs-attr">--bracos</span> A,M,L,LM <span class="hljs-attr">--modelo</span> models/dolphin3.0-llama3.2-1b
+bun scripts/manuais/eval.ts resumo <span class="hljs-attr">--modelo</span> models/dolphin3.0-llama3.2-1b</code></pre></div><p>A bateria também tem dois casos de manual (<code>manual-nmap</code> e <code>manual-tar</code>). Eles só rodam com
+<code>bun scripts/bateria.ts --manuais manuais/tldr.smman</code>.</p>
+<h2 id="cobertura-do-kali">Cobertura do Kali<a class="anchor" aria-label="Link da seção" href="#cobertura-do-kali"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><p><code>make manuais</code> informa quantas ferramentas da lista local em <code>scripts/manuais/kali.ts</code> (80 escolhidas à mão, não a lista
+oficial do Kali) têm página. No commit fixo são 65
+de 80. Faltam: wireshark, ettercap, bettercap, responder, crackmapexec, dnsenum, fierce, sslyze, testssl.sh,
+zaproxy, ncrack, hash-identifier, volatility, ghidra e reaver. Algumas têm substitutos com página (<code>tshark</code> para o
+wireshark, <code>netexec</code> para o crackmapexec).</p>
+<h2 id="arquivos">Arquivos<a class="anchor" aria-label="Link da seção" href="#arquivos"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>arquivo</th>
+<th>papel</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>scripts/manuais/tldr.ts</code></td>
+<td>lê uma página do tldr e junta a tradução pt_BR</td>
+</tr>
+<tr>
+<td><code>scripts/manuais/glossario.ts</code></td>
+<td>glossário português → inglês e stopwords inglesas</td>
+</tr>
+<tr>
+<td><code>scripts/manuais/gen.ts</code></td>
+<td>gera o <code>.smman</code> (formato descrito no topo do arquivo)</td>
+</tr>
+<tr>
+<td><code>scripts/manuais/baixar.ts</code></td>
+<td>clona o tldr no commit fixo (<code>TLDR_COMMIT</code> no Makefile)</td>
+</tr>
+<tr>
+<td><code>scripts/manuais/eval.ts</code></td>
+<td>o eval cego</td>
+</tr>
+<tr>
+<td><code>scripts/manuais/todos.ts</code></td>
+<td>gera o <code>todos.smman</code> (formato SMMAN2: cada página diz a fonte)</td>
+</tr>
+<tr>
+<td><code>scripts/manuais/extrair.ts</code></td>
+<td>lê o Markdown da Microsoft, o SGML do PostgreSQL e o cheat</td>
+</tr>
+<tr>
+<td><code>scripts/manuais/fontes.ts</code></td>
+<td>repositórios e commits fixos, com download só das pastas usadas</td>
+</tr>
+<tr>
+<td><code>scripts/manuais/glossario-sql.ts</code></td>
+<td>glossário extra do <code>todos.smman</code></td>
+</tr>
+<tr>
+<td><code>scripts/manuais/proprios/</code></td>
+<td>páginas escritas aqui</td>
+</tr>
+<tr>
+<td><code>src/tldr.c</code>, <code>src/tldr.h</code></td>
+<td>carga e busca no runtime; <code>context_prefix</code> decide entre manual e livro</td>
+</tr>
+<tr>
+<td><code>src/main.c</code></td>
+<td><code>--manuais</code> e a consulta sem modelo, <code>--buscar-manual</code></td>
+</tr>
+<tr>
+<td><code>tests/test_tldr.c</code>, <code>tests/manuais.test.ts</code>, <code>tests/buscar-manual.test.ts</code></td>
+<td>testes, sobre um mini-tldr em <code>tests/fixtures/manuais</code></td>
+</tr>
+</tbody></table></div>
+<p>A janela desktop usa os manuais com <code>--manuais ARQUIVO</code> (ou <code>SMOLMOE_MANUAIS</code>), sem o livro de comandos e com as ferramentas desligadas: com as duas coisas ligadas, o Qwen2.5 1.5B respondeu com uma chamada de ferramenta para o <code>nmap</code> em vez do comando. A página web ainda não usa os manuais.</p>
+</div>
+  <nav class="pager" aria-label="Continuar lendo"><a href="/webassembly/"><small>Anterior</small>WebAssembly <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></a><a href="/portugues/"><small>Próxima</small>Português do Brasil <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a></nav>
+  </article>
+  <aside><b><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h.01"/><path d="M3 12h.01"/><path d="M3 19h.01"/><path d="M8 5h13"/><path d="M8 12h13"/><path d="M8 19h13"/></svg> Nesta página</b><a href="#português-do-brasil">Português do Brasil</a><a href="#manuais-de-comandos-tldr-pages">Manuais de comandos (tldr-pages)</a><a href="#como-usar">Como usar</a><a href="#todos-os-manuais-num-arquivo-só">Todos os manuais num arquivo só</a><a href="#o-que-vai-para-o-modelo">O que vai para o modelo</a><a href="#como-a-página-é-escolhida">Como a página é escolhida</a><a href="#o-eval-cego">O eval cego</a><a href="#cobertura-do-kali">Cobertura do Kali</a><a href="#arquivos">Arquivos</a><a href="#conteudo" class="top"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg> Voltar ao topo</a></aside></div>
+  <footer><a href="https://github.com/ktfth/smolmoe-c99/tree/11f25e47e7d0b19dadd5e428c993ff56af73a6d7">smolmoe-c99 · main @ 11f25e4</a><span>Revisão de 27/12/2026</span><a href="/licencas/">Licenças</a></footer>
+  </main></div><dialog aria-label="Buscar na documentação"><div class="entry"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg><input type="search" placeholder="Pesquisar guias, comandos e modelos..." aria-label="Termo de busca" autocomplete="off" autofocus><button aria-label="Fechar busca">Esc</button></div><div id="hits"></div><div class="hint">↑ ↓ Navegar · Enter Abrir · Esc Fechar</div></dialog><div role="status" id="toast"></div></body></html>

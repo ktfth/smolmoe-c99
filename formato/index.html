@@ -1,0 +1,510 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Formato binário | Documentação smolmoe-c99</title>
+  <meta name="description" content="Consulte a especificação original em inglês dos tensores, tokenizers, contêineres SMOEQ8 e SMOEQ5 e executáveis autocontidos."><link rel="canonical" href="https://smolmoe-c99.aldeia-viva.com.br/formato/">
+  <link rel="alternate" type="text/markdown" href="https://smolmoe-c99.aldeia-viva.com.br/formato/index.md">
+  <meta property="og:type" content="article"><meta property="og:site_name" content="smolmoe-c99">
+  <meta property="og:locale" content="pt_BR"><meta property="og:url" content="https://smolmoe-c99.aldeia-viva.com.br/formato/">
+  <meta property="og:title" content="Formato binário | Documentação smolmoe-c99"><meta property="og:description" content="Consulte a especificação original em inglês dos tensores, tokenizers, contêineres SMOEQ8 e SMOEQ5 e executáveis autocontidos.">
+  <meta property="og:image" content="https://smolmoe-c99.aldeia-viva.com.br/social.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="smolmoe-c99 · Inferência local de LLMs na CPU">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://smolmoe-c99.aldeia-viva.com.br/#site","url":"https://smolmoe-c99.aldeia-viva.com.br/","name":"smolmoe-c99","inLanguage":"pt-BR"},{"@type":"SoftwareSourceCode","@id":"https://smolmoe-c99.aldeia-viva.com.br/#software","name":"smolmoe-c99","alternateName":"smolmoe","programmingLanguage":"C99","codeRepository":"https://github.com/ktfth/smolmoe-c99","license":"https://github.com/ktfth/smolmoe-c99/blob/11f25e47e7d0b19dadd5e428c993ff56af73a6d7/LICENSE","description":"Execute modelos de linguagem localmente na CPU com o smolmoe em C99. Instalação, exemplos, modelos Qwen, CLI e WebAssembly em português."},{"@type":"TechArticle","name":"Formato binário | Documentação smolmoe-c99","headline":"Formato binário","description":"Consulte a especificação original em inglês dos tensores, tokenizers, contêineres SMOEQ8 e SMOEQ5 e executáveis autocontidos.","url":"https://smolmoe-c99.aldeia-viva.com.br/formato/","inLanguage":"pt-BR","isPartOf":{"@id":"https://smolmoe-c99.aldeia-viva.com.br/#site"},"about":{"@id":"https://smolmoe-c99.aldeia-viva.com.br/#software"},"isBasedOn":"https://github.com/ktfth/smolmoe-c99/blob/11f25e47e7d0b19dadd5e428c993ff56af73a6d7/docs/FORMAT.md"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Introdução","item":"https://smolmoe-c99.aldeia-viva.com.br/"},{"@type":"ListItem","position":2,"name":"Formato binário","item":"https://smolmoe-c99.aldeia-viva.com.br/formato/"}]}]}</script>
+  <link rel="icon" href="/logo.svg" type="image/svg+xml"><link rel="preload" href="/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <script>try{if(localStorage.theme==='light')document.documentElement.dataset.theme='light'}catch{}</script>
+  <link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script></head>
+  <body><a class="skip" href="#conteudo">Ir para o conteúdo</a>
+<header><div class="bar">
+<button id="menu" aria-label="Menu de navegação" aria-controls="sidebar" aria-expanded="false"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button>
+<a href="/" class="brand"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 36 36" width="34" height="34"><path fill="#16af9a" d="M1 24.5 18 34l17-9.5-5-2.8-12 6.7-12-6.7z"/><path fill="#30debc" d="M1 17.8 18 27l17-9.2-5-2.9-12 6.6-12-6.6z"/><path fill="#66f6d2" fill-rule="evenodd" d="M1 10.9 18 1.5l17 9.4-17 9.3zm10.2 0 6.8 3.7 6.8-3.7L18 7.2z"/></svg><strong>smolmoe<span>-c99</span></strong></a>
+<button id="search" aria-label="Buscar na documentação" aria-keyshortcuts="Control+K Meta+K"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg><span>Buscar na documentação...</span><kbd>Ctrl K</kbd></button>
+<div class="tools"><a href="https://github.com/ktfth/smolmoe-c99" aria-label="GitHub do smolmoe"><svg aria-hidden="true" fill="currentColor" width="20" height="20" viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg><span>GitHub <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></span></a><button id="theme" aria-label="Alternar tema"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg></button></div>
+</div></header><div class="shell"><div class="overlay"></div><nav id="sidebar" aria-label="Documentação"><section><h2>Primeiros passos</h2><a href="/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>Introdução</a><a href="/instalacao/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>Instalação</a><a href="/inicio-rapido/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z"/></svg>Início rápido</a><a href="/modelos/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3z"/><path d="m7 16.5-4.74-2.85"/><path d="m7 16.5 5-3"/><path d="M7 16.5v5.17"/><path d="M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5z"/><path d="m17 16.5-5-3"/><path d="m17 16.5 4.74-2.85"/><path d="M17 16.5v5.17"/><path d="M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0z"/><path d="M12 8 7.26 5.15"/><path d="m12 8 4.74-2.85"/><path d="M12 13.5V8"/></svg>Modelos</a></section><section><h2>Guias de uso</h2><a href="/execucao/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m10.586 5.414-5.172 5.172"/><path d="m18.586 13.414-5.172 5.172"/><path d="M6 12h12"/><circle cx="12" cy="20" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="20" cy="12" r="2"/><circle cx="4" cy="12" r="2"/></svg>Modos de execução</a><a href="/terminal/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19h8"/><path d="m4 17 6-6-6-6"/></svg>Linha de comando</a><a href="/desktop/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg>Interface desktop</a><a href="/webassembly/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>WebAssembly</a><a href="/manuais/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></svg>Manuais offline</a><a href="/portugues/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>Português do Brasil</a><a href="/inventario/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>Inventário local</a></section><section><h2>Referência</h2><a href="/cli/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m7 11 2-2-2-2"/><path d="M11 13h4"/><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/></svg>Opções da CLI</a><a href="/arquitetura/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20v2"/><path d="M12 2v2"/><path d="M17 20v2"/><path d="M17 2v2"/><path d="M2 12h2"/><path d="M2 17h2"/><path d="M2 7h2"/><path d="M20 12h2"/><path d="M20 17h2"/><path d="M20 7h2"/><path d="M7 20v2"/><path d="M7 2v2"/><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg>Arquitetura</a><a href="/formato/" aria-current="page"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 12.5 8 15l2 2.5"/><path d="m14 12.5 2 2.5-2 2.5"/></svg>Formato binário</a><a href="/compilacao/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"/></svg>Compilação</a><a href="/gentoo/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 7.7c0-.6-.4-1.2-.8-1.5l-6.3-3.9a1.72 1.72 0 0 0-1.7 0l-10.3 6c-.5.2-.9.8-.9 1.4v6.6c0 .5.4 1.2.8 1.5l6.3 3.9a1.72 1.72 0 0 0 1.7 0l10.3-6c.5-.3.9-1 .9-1.5Z"/><path d="M10 21.9V14L2.1 9.1"/><path d="m10 14 11.9-6.9"/><path d="M14 19.8v-8.1"/><path d="M18 17.5V9.4"/></svg>Gentoo e Podman</a></section><section><h2>Pesquisa e testes</h2><a href="/experimentos/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Testes locais</a><a href="/modos-de-busca/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Modos de busca</a><a href="/topicos/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Busca por tópico</a><a href="/carga/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Teste de carga</a><a href="/granite/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Granite e manuais</a><a href="/plano-destilacao/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Plano de destilação</a><a href="/destilacao/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Protocolo experimental</a><a href="/resultados/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Resultados</a><a href="/plano-defesa/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Plano de inventário</a></section><section><h2>Projeto</h2><a href="/decisoes/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6a9 9 0 0 0-9 9V3"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/></svg>Decisões técnicas</a><a href="/roadmap/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg>Roadmap</a><a href="/versoes/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>Histórico de versões</a><a href="/contribuir/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" x2="6" y1="9" y2="21"/></svg>Como contribuir</a><a href="/seguranca/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>Segurança</a><a href="/licencas/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="m19 8 3 8a5 5 0 0 1-6 0zV7"/><path d="M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1"/><path d="m5 8 3 8a5 5 0 0 1-6 0zV7"/><path d="M7 21h10"/></svg>Licenças</a></section></nav>
+  <main id="conteudo" tabindex="-1" class="doc">
+  <div class="reading"><article>
+  <div class="crumbs"><a href="/">Documentação</a> <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg> Referência</div>
+  <h1>Formato binário</h1><p class="summary">Consulte a especificação original em inglês dos tensores, tokenizers, contêineres SMOEQ8 e SMOEQ5 e executáveis autocontidos.</p>
+  <div class="meta"><a href="https://github.com/ktfth/smolmoe-c99/blob/11f25e47e7d0b19dadd5e428c993ff56af73a6d7/docs/FORMAT.md"><svg aria-hidden="true" fill="currentColor" width="20" height="20" viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg> Fonte <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a><a href="/formato/index.md"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg> Markdown</a></div>
+  <details class="local"><summary>Nesta página <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><a href="#tensor-names">Tensor names</a><a href="#forward-pass">Forward pass</a><a href="#checkpoint-container">Checkpoint container</a><a href="#config">Config</a><a href="#tokenizer">Tokenizer</a><a href="#version-3-single-file-models">Version 3: single-file models</a><a href="#self-contained-executables">Self-contained executables</a></details>
+  <div class="prose" lang="en"><p>This specification describes the implemented model architectures, not Kimi K3.
+<code>smolmoe_qwen2</code> extends the base architecture with F32 bias vectors
+<code>l.N.q_bias</code> (1 × QD), <code>l.N.k_bias</code> and <code>l.N.v_bias</code> (1 × KD), added before RoPE
+and KV storage. The importer permutes split-half Q/K rows and biases into this
+runtime&#39;s adjacent-pair RoPE order. Llama 3.x uses the base <code>smolmoe_v1</code>
+layout (no biases) plus the optional llama3 RoPE keys. <code>smolmoe_gemma3</code> adds the Gemma 3 norms,
+head dimensions, attention windows and activation described below. All matrix
+shapes are <code>(output rows, input columns)</code> and row-major. Let D = dim, H =
+hidden_dim, V = vocab_size, E = experts, S = shared_experts, A = heads, K =
+kv_heads, L = layers, HD = head_dim (default D/A), QD = A × HD, and KD = K × HD.</p>
+<h2 id="tensor-names">Tensor names<a class="anchor" aria-label="Link da seção" href="#tensor-names"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Shape</th>
+<th>Encoding</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>embed</code></td>
+<td>V × D</td>
+<td>Q8</td>
+</tr>
+<tr>
+<td><code>final_norm</code></td>
+<td>1 × D</td>
+<td>F32</td>
+</tr>
+<tr>
+<td><code>lm_head</code></td>
+<td>V × D</td>
+<td>Q8, separate from or aliased to <code>embed</code></td>
+</tr>
+<tr>
+<td><code>l.N.attn_norm</code>, <code>l.N.ffn_norm</code></td>
+<td>1 × D</td>
+<td>F32</td>
+</tr>
+<tr>
+<td><code>l.N.post_attn_norm</code>, <code>l.N.post_ffn_norm</code></td>
+<td>1 × D</td>
+<td>F32, Gemma 3 only</td>
+</tr>
+<tr>
+<td><code>l.N.q_norm</code>, <code>l.N.k_norm</code></td>
+<td>1 × HD</td>
+<td>F32, Gemma 3 only</td>
+</tr>
+<tr>
+<td><code>l.N.q</code></td>
+<td>QD × D</td>
+<td>Q8</td>
+</tr>
+<tr>
+<td><code>l.N.o</code></td>
+<td>D × QD</td>
+<td>Q8</td>
+</tr>
+<tr>
+<td><code>l.N.k</code>, <code>l.N.v</code></td>
+<td>KD × D</td>
+<td>Q8</td>
+</tr>
+<tr>
+<td><code>l.N.q_bias</code></td>
+<td>1 × QD</td>
+<td>F32, Qwen2 only</td>
+</tr>
+<tr>
+<td><code>l.N.k_bias</code>, <code>l.N.v_bias</code></td>
+<td>1 × KD</td>
+<td>F32, Qwen2 only</td>
+</tr>
+<tr>
+<td><code>l.N.router</code></td>
+<td>E × D</td>
+<td>Q8</td>
+</tr>
+<tr>
+<td><code>l.N.e.I.gate</code>, <code>l.N.e.I.up</code></td>
+<td>H × D</td>
+<td>Q8</td>
+</tr>
+<tr>
+<td><code>l.N.e.I.down</code></td>
+<td>D × H</td>
+<td>Q8</td>
+</tr>
+<tr>
+<td><code>l.N.s.I.gate</code>, <code>l.N.s.I.up</code></td>
+<td>H × D</td>
+<td>Q8</td>
+</tr>
+<tr>
+<td><code>l.N.s.I.down</code></td>
+<td>D × H</td>
+<td>Q8</td>
+</tr>
+</tbody></table></div>
+<p>N is the zero-based layer number, I the zero-based expert number. In the base
+MoE layout every layer is routed; there are no special dense-first layers.
+Qwen2 has the Q/K/V biases above and may alias its tied output head to <code>embed</code>.
+Gemma 3 uses one dense expert with a zero router and aliases <code>lm_head</code> to
+<code>embed</code>; it also uses the Gemma-only norm vectors above. The implemented layouts
+do not have output gates, latent projections, router bias/correction/grouping,
+or a shared-expert scalar gate. The Gemma converter stores each norm vector as
+<code>1 + source_weight</code>.</p>
+<h2 id="forward-pass">Forward pass<a class="anchor" aria-label="Link da seção" href="#forward-pass"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><p>All runtime activations and weight scales are F32. For each token:</p>
+<ol>
+<li><code>x = embed[token]</code>. Gemma 3 scales this vector by <code>sqrt(D)</code>.</li>
+<li>For each layer, <code>n = RMSNorm(x, attn_norm, rms_eps)</code>.</li>
+<li><code>q = Wq n</code>, <code>k = Wk n</code>, <code>v = Wv n</code>. Gemma 3 applies <code>q_norm</code> and <code>k_norm</code>
+to each head before adjacent-pair RoPE. Apply RoPE to q and k.
+Only the first R = <code>rotary_dim</code> coordinates of each head rotate (default R = head_dim);
+the rest pass through. For pair j = 0,2,…,R−2, <code>angle = position / rope_theta^(j/R)</code>,
+and the pair is rotated by <code>f·cos(angle)</code> and <code>f·sin(angle)</code> with f = <code>rope_attention_factor</code>
+(default 1; Phi-3 &quot;longrope&quot; uses it). The tables are computed in double and rounded to F32.
+This adjacent-pair convention matters when exporting trained checkpoints.</li>
+<li>Append k and v to the layer&#39;s unquantized KV cache. Query head h maps to
+KV head <code>floor(h / (heads / kv_heads))</code>.</li>
+<li><code>att = softmax(q K^T / sqrt(head_dim)) V</code>, causal through current position.
+Gemma 3 applies <code>post_attn_norm</code> to <code>Wo att</code> before adding it to x.</li>
+<li><code>n = RMSNorm(x, ffn_norm, rms_eps)</code>; compute all router logits <code>r = Wr n</code>.</li>
+<li>Select highest top_k logits, breaking exact ties by lower expert index.
+<code>p_i = sigmoid(r_i)</code>; <code>w_i = p_i / sum_selected(p)</code>. With <code>router_softmax=1</code> (and by default in
+<code>smolmoe_qwen3</code>) <code>p_i = exp(r_i - max_selected(r))</code> instead: a softmax of the selected logits.</li>
+<li>For each selected expert in descending logit order,
+<code>x += w_i * Wdown_i (activation(Wgate_i n) * Wup_i n)</code>; <code>activation</code> is
+SiLU except for Gemma 3, which uses tanh-approximate GELU.
+Then add each shared expert&#39;s same MLP output in ascending expert index,
+with coefficient 1. Gemma 3 applies <code>post_ffn_norm</code> to its single dense
+expert&#39;s output before the residual addition. All experts use the same n from step 6.</li>
+<li>After all layers, <code>logits = lm_head RMSNorm(x, final_norm, rms_eps)</code>.</li>
+</ol>
+<p>RMSNorm is <code>x_i / sqrt(mean(x*x) + eps) * weight_i</code>.
+SiLU is <code>z/(1+exp(-z))</code>. There are no residual scaling factors: the Granite converter folds its four multipliers into
+<code>embed</code>, <code>q</code>, <code>o</code>, every <code>down</code> and <code>final_norm</code>.
+The generic router steps above are bypassed for a one-expert model. For Gemma 3,
+every sixth layer (5, 11, 17, ...) uses global attention and <code>rope_theta</code>; the
+other layers use the trailing <code>sliding_window</code> positions and <code>rope_local_theta</code>.
+Model weights producing non-finite intermediates or a zero sum of selected
+sigmoid probabilities are rejected; numerically extreme checkpoints are outside
+the supported operating range.</p>
+<p>Greedy selection uses the lowest token ID on ties, excluding BOS. Positive
+temperature uses a full-vocabulary softmax and seeded xorshift32 sampling,
+excluding BOS and permitting EOS. No top-p, top-k vocabulary sampling,
+repetition penalty, or vocabulary masking is implemented.</p>
+<h2 id="checkpoint-container">Checkpoint container<a class="anchor" aria-label="Link da seção" href="#checkpoint-container"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><p>Every integer and IEEE F32 value on disk is <strong>little-endian</strong>. No packed C struct
+is read directly from disk. Offsets are unsigned 64-bit bytes, limited by the
+platform&#39;s signed 64-bit POSIX file-offset range. Sorted directory extents must
+be non-overlapping and in the same order as directory names.</p>
+<p>Header, 16 bytes:</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Offset</th>
+<th>Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>0</td>
+<td>8 bytes</td>
+<td><code>53 4d 4f 45 51 38 00 01</code> (<code>SMOEQ8</code>, NUL, version 1)</td>
+</tr>
+<tr>
+<td>8</td>
+<td>uint32</td>
+<td>tensor count</td>
+</tr>
+<tr>
+<td>12</td>
+<td>uint32</td>
+<td>zero, reserved</td>
+</tr>
+</tbody></table></div>
+<p>Then tensor_count × 72-byte directory records:</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Offset</th>
+<th>Type</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>0</td>
+<td>char[40]</td>
+<td>ASCII name, NUL terminated; writer zero pads</td>
+</tr>
+<tr>
+<td>40</td>
+<td>uint32</td>
+<td>rows</td>
+</tr>
+<tr>
+<td>44</td>
+<td>uint32</td>
+<td>columns</td>
+</tr>
+<tr>
+<td>48</td>
+<td>uint32</td>
+<td>dtype 0=F32, 1=Q8, 2=Q5 (runtime &gt;= 0.2)</td>
+</tr>
+<tr>
+<td>52</td>
+<td>uint32</td>
+<td>zero, reserved</td>
+</tr>
+<tr>
+<td>56</td>
+<td>uint64</td>
+<td>absolute file byte offset</td>
+</tr>
+<tr>
+<td>64</td>
+<td>uint64</td>
+<td>exact payload byte count</td>
+</tr>
+</tbody></table></div>
+<p>Records are lexicographically sorted by name and unique. Payloads follow the
+directory in the same order; gaps, including sparse gaps, are allowed. The tensor
+directory must match config shapes and tensor count exactly. There is no aliasing,
+compression, shard index, or stored executable code.</p>
+<p>Version 2 uses header magic <code>SMOEQ8</code>, NUL, byte <code>02</code>. Its record field at offset
+52 is a flag: 0 for ordinary extents, 1 only for <code>lm_head</code> aliasing <code>embed</code> with
+identical offset, byte count, shape and dtype. This is the sole exception to the
+version-1 no-alias/monotonically ordered payload rule. Other overlaps are rejected.
+The Qwen importer uses this to avoid duplicating its large tied output head.</p>
+<p>Q5 (dtype 2, written by <code>smolmoe-quantize</code>): blocks of 32 weights, 22 bytes each:</p>
+<div class="sample"><div class="language"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19h8"/><path d="m4 17 6-6-6-6"/></svg>text</div><button class="copy" aria-label="Copiar código" title="Copiar código"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button><pre tabindex="0"><code>float16_le scale          (signed; the block&#x27;s extreme value maps toward -16)
+uint32_le  high_bits      bit j = bit 4 of element j
+uint8[16]  low_nibbles    byte j: element j in bits 0-3, element j+16 in bits 4-7</code></pre></div><p>Weight = scale × (q − 16) with q in [0, 31]. Scales must be finite (checked at
+load). The converter picks each block scale from 21 candidates around
+<code>extreme / -16</code> to minimize squared error.</p>
+<p>F32: rows × cols × 4 bytes.</p>
+<p>Q8: independently quantized blocks of 32 weights within each row:</p>
+<div class="sample"><div class="language"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19h8"/><path d="m4 17 6-6-6-6"/></svg>text</div><button class="copy" aria-label="Copiar código" title="Copiar código"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button><pre tabindex="0"><code>float32_le scale
+int8[32] quantized</code></pre></div><p>Each block is 36 bytes; rows have <code>ceil(cols/32)</code> blocks, with zero padding in the
+last block. Padding never participates in computation. Weight = scale × signed
+int8. Scale is finite and nonnegative. The provided writer uses
+<code>scale = max(abs(block))/127</code>, F32-rounded before quantizing; <code>round</code> is ties-to-even,
+then clamps to [-127,127]. Zero blocks use zero scale. Finite input whose scale
+underflows to zero is encoded as zero. This is a lossy conversion.</p>
+<h3 id="runtime-arithmetic-contract-v02">Runtime arithmetic contract (v0.2)<a class="anchor" aria-label="Link da seção" href="#runtime-arithmetic-contract-v02"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><p>Weights are never dequantized in bulk. Before each matrix product the runtime
+quantizes the input activation vector into the same block-32 form:
+<code>scale = max(abs(block)) / 127</code> (F32), <code>q = lrintf(x * (1/scale))</code> clamped to
+[-127, 127], zero padding. Activation quantization costs +0.05% perplexity on
+Qwen2.5-0.5B (measured against the v0.1 F32-activation engine, see
+docs/DECISIONS.md) and enables exact integer dot products.</p>
+<p>For each block, the integer products are summed exactly into eight lanes, where
+lane <code>l</code> holds the products of elements <code>4l..4l+3</code>. Each lane accumulates
+<code>(weight_scale * activation_scale) * (float)lane_sum</code> across blocks in increasing
+block order, and the eight lanes are reduced as <code>((l0+l4)+(l2+l6)) + ((l1+l5)+(l3+l7))</code>. The scalar kernel and the AVX2 kernel (<code>maddubs</code>/<code>madd</code>,
+separate multiply and add, never FMA) implement this order bit for bit, so
+results do not depend on backend, thread count or prompt batch size.
+<code>--fast</code> keeps the integer lanes and the final reduction, but each lane
+update is one FMA, so those logits are not bit-identical to the default.
+Reproducibility across operating systems is not promised yet: <code>expf</code>, <code>cos</code>
+and <code>sin</code> come from the platform&#39;s libm.</p>
+<p>F32 vectors (norms, biases) are copied to the heap at load time. Every Q8 scale
+and F32 value is checked once at load (finite, scales non-negative), so the
+inference loop performs no per-access validation.</p>
+<h2 id="config">Config<a class="anchor" aria-label="Link da seção" href="#config"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><p>See <a href="https://github.com/ktfth/smolmoe-c99/blob/11f25e47e7d0b19dadd5e428c993ff56af73a6d7/models/qwen2.5-0.5b-instruct/config.ini">models/qwen2.5-0.5b-instruct/config.ini</a>. This is a strict, flat INI-like
+<code>key=value</code> file with optional <code>#</code> comments; no sections. Unknown, duplicate,
+missing, invalid, or out-of-range fields are errors. Model context is at most
+1,048,576; D and H at most 65,536; layers at most 1024; E at most 4096; S at most
+16. A divides D, K divides A, and D/A is positive and even. All tensors and
+activations, the KV cache and tokenizer tables must fit <code>--memory-mib</code>; mapped
+weights are not counted. Without the option the budget is 512 MiB plus the KV
+cache of min(context, 2048) positions.</p>
+<p>Optional keys are <code>rotary_dim</code> (even, 2 to <code>head_dim</code>; default <code>head_dim</code>),
+<code>rope_attention_factor</code> (in (0, 1000]; default 1), <code>head_dim</code> (default D/A),
+<code>sliding_window</code> (default 0, meaning full attention), and <code>rope_local_theta</code>
+(default <code>rope_theta</code>). Gemma 3 sets <code>head_dim</code>, <code>sliding_window</code> and
+<code>rope_local_theta</code> explicitly. Omitting an optional key gives the stated default.</p>
+<p>Llama 3 RoPE scaling (Hugging Face <code>rope_type: llama3</code>) takes four optional keys
+that must appear together: <code>rope_llama3_factor</code> (in [1, 1000]),
+<code>rope_llama3_low_freq_factor</code> (&gt; 0), <code>rope_llama3_high_freq_factor</code> (greater than
+the low factor) and <code>rope_llama3_original_context</code> (positive). With them, each
+global inverse frequency f = theta^(-2i/rotary_dim), of wavelength w = 2π/f, becomes
+f when w &lt; original/high, f/factor when w &gt; original/low, and otherwise
+(1 − s)·f/factor + s·f with s = (original/w − low)/(high − low). The local
+frequencies (<code>rope_local_theta</code>) are not scaled. Without the keys nothing changes.</p>
+<p><code>router_softmax</code> (0 or 1) names the routing rule of step 7. Without it the architecture decides: a softmax for
+<code>smolmoe_qwen3</code>, renormalized sigmoids for the others.</p>
+<h2 id="tokenizer">Tokenizer<a class="anchor" aria-label="Link da seção" href="#tokenizer"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><p><code>SMBPE1</code> newline, then exactly <code>V - 258</code> merge lines <code>left_id right_id</code>.
+Output of merge rank r is <code>258+r</code>. Inputs must be bytes or earlier merge tokens;
+special IDs 256 and 257 and forward references are forbidden. Pairs must be
+unique. Encode bytes, then repeatedly merge the available adjacent pair with
+lowest rank, choosing the leftmost occurrence on ties. BOS is prepended and is
+never merged. There is no text normalization or special token interpretation.
+Tokens expanding beyond 65,536 decoded bytes are rejected on tokenizer load.</p>
+<h3 id="legacy-llama2c-score-bpe-import">Legacy llama2.c score-BPE import<a class="anchor" aria-label="Link da seção" href="#legacy-llama2c-score-bpe-import"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><p>The additional binary tokenizer format starts with an 8-byte magic
+<code>53 4d 53 50 42 31 00 01</code> (<code>SMSPB1</code>, NUL, version 1). It has three little-endian
+uint32 header fields: vocabulary size, maximum piece length, and total piece
+bytes. Each vocabulary record is F32 score, uint32 byte length, and exactly that
+many piece bytes. All records are in the runtime&#39;s remapped token-ID order.
+Pieces are unique and nonempty; their total must match the header and no trailing
+bytes are allowed. Max piece length is 65,536; total piece data at most 64 MiB.</p>
+<p>The imported tokenizer stores original textual byte markers <code>&lt;0x00&gt;</code> through
+<code>&lt;0xFF&gt;</code> as piece strings for lookup/merging, and emits the corresponding raw
+byte for runtime IDs 0..255 when decoding. The ID permutation, applied to both
+embedding/output-head rows and tokenizer records, maps source byte IDs 3..258
+to 0..255, source BOS 1 to 256, source EOS 2 to 257, source UNK 0 to 258;
+IDs 259 and above are unchanged. No trained token is discarded.</p>
+<p>Nonempty prompts receive a dummy-space prefix after BOS. UTF-8 code points
+are looked up in the piece table, falling back to byte IDs when absent. Adjacent
+piece pairs are repeatedly concatenated and looked up; the available merge with
+highest output-piece score wins, with leftmost tie handling. BOS is never merged.
+<code>--tokenize-only</code> removes the leading dummy space when printing its round-trip.
+Normal generation prints continuation bytes directly, without echoing the prompt.</p>
+<p>Legacy dense FFNs are imported as <code>experts=1</code>, <code>top_k=1</code>, <code>shared_experts=0</code> with
+a zero router matrix, so the sole selected expert&#39;s normalized weight is exactly</p>
+<ol>
+<li>All other operations follow the main forward specification. The imported
+model is dense, not a learned sparse MoE model. This llama2.c importer supports
+the legacy 7-int header and F32 payload layout only; newer llama2.c formats and
+MXFP4 are unsupported by it. Hugging Face conversion is handled separately by
+<code>scripts/convert.ts</code> (see <a href="/modelos/">MODELS.md</a>); Kimi K3 is not supported.</li>
+</ol>
+<h3 id="byte-level-bpe-format-smqbp1">Byte-level BPE format (SMQBP1)<a class="anchor" aria-label="Link da seção" href="#byte-level-bpe-format-smqbp1"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><p>Used by Qwen2.5 (version 1) and Phi-4-mini, Gemma 3 and Llama 3 (version 2). All integers are
+little-endian uint32.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Offset</th>
+<th>Version 1 (24-byte header)</th>
+<th>Version 2 (32-byte header)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>0</td>
+<td><code>SMQBP1</code>, NUL, byte <code>01</code></td>
+<td><code>SMQBP1</code>, NUL, byte <code>02</code></td>
+</tr>
+<tr>
+<td>8</td>
+<td>vocabulary size (must equal the config&#39;s)</td>
+<td>same</td>
+</tr>
+<tr>
+<td>12</td>
+<td>merge count (at most 1,048,576)</td>
+<td>same</td>
+</tr>
+<tr>
+<td>16</td>
+<td>total piece bytes (at most 64 MiB)</td>
+<td>same</td>
+</tr>
+<tr>
+<td>20</td>
+<td>runtime <code>&lt;|im_start|&gt;</code> ID</td>
+<td>normalizer: 0 none, 1 NFC</td>
+</tr>
+<tr>
+<td>24</td>
+<td>(records start)</td>
+<td>pre-tokenizer: 1 Qwen2, 2 o200k, 3 Gemma, 4 Llama 3, 5 GPT-2</td>
+</tr>
+<tr>
+<td>28</td>
+<td></td>
+<td>chat template: 0 none, 1 ChatML, 2 Phi, 3 Gemma, 4 ChatML-BOS, 5 DeepSeek, 6 Granite</td>
+</tr>
+</tbody></table></div>
+<p>Version 1 means NFC, the Qwen2 pre-tokenizer and ChatML, so the published
+Qwen2.5 <code>tokenizer.qbp</code> loads unchanged. Version 1 files are now also held to
+the ChatML checks below (flagged 256 and 257, ID 257 = <code>&lt;|im_end|&gt;</code>, the
+header&#39;s im_start = <code>&lt;|im_start|&gt;</code>), which the published file meets. Other
+version bytes and enum values are rejected. The records follow the header:</p>
+<ul>
+<li>One piece record per ID: uint32 length (1..65,536), uint32 flag, then the raw
+bytes. Flag 1 marks special, added and unused entries (and untrained
+placeholders such as Phi-4&#39;s <code>&lt;|endoftextNN|&gt;</code>); they are never merged, print
+nothing and are never sampled, except EOS. IDs 0..255 are the single bytes
+0..255 with flag 0. The only bytes that may carry flag 1 are C0, C1, F1 and F5..FF, for a vocabulary that has no
+token for them (Granite): no assigned character uses them, and encoding drops them. ID 256 is BOS/end-of-text and ID 257 is EOS/end-of-turn,
+and both must have flag 1.</li>
+<li>One merge record per rank: uint32 left, right and output IDs. Inputs and
+output must be unflagged, the output&#39;s bytes must be the concatenation and no
+pair may repeat.</li>
+</ul>
+<p>The importer permutes source IDs so that bytes come first and the two control
+tokens land on 256 and 257; the same permutation reorders the embedding and the
+tied head. Qwen2.5 maps <code>&lt;|endoftext|&gt;</code> 151643 to 256 and <code>&lt;|im_end|&gt;</code> 151645 to
+257. Phi-4-mini maps the byte tokens (GPT-2 byte alphabet order) to their byte
+values, <code>&lt;|endoftext|&gt;</code> 199999 to 256, <code>&lt;|end|&gt;</code> 200020 to 257, IDs 256..199,998
+to +2, 200,000..200,019 to +1, and leaves 200,021 and above unchanged.
+Gemma 3 uses normalizer 0, pre-tokenizer 3 and chat template 3; its converter
+puts byte tokens at 0..255, <code>&lt;bos&gt;</code> at 256 and <code>&lt;end_of_turn&gt;</code> at 257. It requires
+<code>&lt;start_of_turn&gt;</code> and reuses available <code>&lt;unused:...&gt;</code> special-token slots for
+<code>&lt;tool_call&gt;</code> / <code>&lt;/tool_call&gt;</code> when they are absent from the source tokenizer.
+Llama 3 uses normalizer 0 and pre-tokenizer 4; its converter puts the byte tokens
+at 0..255, <code>&lt;|begin_of_text|&gt;</code> at 256 and the end-of-turn token at 257, every other
+ID following in ascending source order (Dolphin 3.0 Llama 3.2 1B: source IDs
+256..127,999 move by +2 minus the bytes they displace). With <code>&lt;|im_start|&gt;</code> and
+<code>&lt;|im_end|&gt;</code> (Dolphin 3.0) the template is 4 and ID 257 is <code>&lt;|im_end|&gt;</code>; without
+them (Meta&#39;s base and Instruct releases) the template is 0 and ID 257 is
+<code>&lt;|eot_id|&gt;</code>, or <code>&lt;|end_of_text|&gt;</code> when that is absent too. No base piece is
+flagged: with <code>ignore_merges</code> a piece no merge produces is still reachable.</p>
+<p><strong>Encoding.</strong> Text is normalized (NFC, Unicode 15.0.0 tables) only when the
+header says so; Phi-4-mini is not normalized. It is split into pre-tokens and each
+pre-token&#39;s UTF-8 bytes are merged by increasing pair rank, leftmost first. The
+Qwen2, Llama 3 and o200k pre-tokenizers are hand-written matchers equal to the published
+regexes run by Oniguruma (the engine of Hugging Face tokenizers), with no runtime
+regex or Unicode library. Gemma implements SentencePiece&#39;s
+<code>Split(&#39; &#39;, MergedWithNext)</code> behavior in a separate boundary matcher.</p>
+<ul>
+<li>Qwen2: <code>(?i:&#39;s|&#39;t|&#39;re|&#39;ve|&#39;m|&#39;ll|&#39;d)|[^\r\n\p{L}\p{N}]?\p{L}+|\p{N}| ?[^\s\p{L}\p{N}]+[\r\n]*|\s*[\r\n]+|\s+(?!\S)|\s+</code></li>
+<li>Llama 3: the Qwen2 regex with <code>\p{N}{1,3}</code> in place of <code>\p{N}</code> (runs of up to three digits).
+Pre-tokenizer 4 also means <code>ignore_merges</code>: a pre-token whose bytes are exactly an
+unflagged piece is that token, and only other pre-tokens go through the merges, as
+in tiktoken and the Llama 3 <code>tokenizer.json</code>.</li>
+<li>o200k (GPT-4o, Phi-4-mini): <code>[^\r\n\p{L}\p{N}]?[\p{Lu}\p{Lt}\p{Lm}\p{Lo}\p{M}]*[\p{Ll}\p{Lm}\p{Lo}\p{M}]+(?i:&#39;s|&#39;t|&#39;re|&#39;ve|&#39;m|&#39;ll|&#39;d)?|[^\r\n\p{L}\p{N}]?[\p{Lu}\p{Lt}\p{Lm}\p{Lo}\p{M}]+[\p{Ll}\p{Lm}\p{Lo}\p{M}]*(?i:&#39;s|&#39;t|&#39;re|&#39;ve|&#39;m|&#39;ll|&#39;d)?|\p{N}{1,3}| ?[^\s\p{L}\p{N}]+[\r\n/]*|\s*[\r\n]+|\s+(?!\S)|\s+</code></li>
+</ul>
+<p><code>\s</code> is Oniguruma&#39;s: U+0009..000D, 0020, 0085, 00A0, 1680, 2000..200A, 2028,
+2029, 202F, 205F and 3000 (JavaScript&#39;s differs: it has U+FEFF and lacks U+0085).
+<code>(?i)</code> folds U+017F (ſ) to <code>s</code>. Character classes come from Unicode 16.0.0, the
+version of Oniguruma 6.9.10 used by tokenizers 0.21 and 0.22. The tables are
+generated by <code>bun scripts/gen-unicode.ts</code> from pinned, SHA-256 verified UCD
+files: <code>src/unicode_class.h</code> (class bits, UnicodeData 16.0.0) and
+<code>src/unicode_nfc.h</code> (NFC, UnicodeData and CompositionExclusions 15.0.0, unchanged
+since the tables were first generated, matching the older NFC that Hugging Face
+uses for Qwen).</p>
+<p><strong>Chat templates.</strong> <code>--chat</code> and the interactive chat insert role and end
+markers as tokens and encode the user&#39;s text as plain text: marker strings typed
+by the user are never conversation control (Hugging Face would match them).</p>
+<ul>
+<li>ChatML (Qwen2.5): <code>&lt;|im_start|&gt;{role}\n{text}&lt;|im_end|&gt;\n</code> per message, then
+<code>&lt;|im_start|&gt;assistant\n</code>. A reply is closed with <code>&lt;|im_end|&gt;\n</code>. In system
+text, <code>&lt;tool_call&gt;</code> and <code>&lt;/tool_call&gt;</code> become their tokens and enable the
+chat&#39;s tools. Required: a flagged <code>&lt;|im_start|&gt;</code> (version 2) and ID 257 =
+<code>&lt;|im_end|&gt;</code>.</li>
+<li>Phi (Phi-4-mini): <code>&lt;|system|&gt;S&lt;|end|&gt;&lt;|user|&gt;U&lt;|end|&gt;&lt;|assistant|&gt;</code>, with no
+newlines. Every Phi marker has <code>rstrip</code>, so whitespace right after a role
+marker is dropped, as in the published template. A reply is closed with
+<code>&lt;|end|&gt;</code>. In system text, <code>&lt;|tool|&gt;</code>, <code>&lt;|/tool|&gt;</code>, <code>&lt;|tool_call|&gt;</code> and
+<code>&lt;|/tool_call|&gt;</code> become their tokens (with <code>rstrip</code>); the plain-text aliases
+<code>&lt;tool_call&gt;</code> and <code>&lt;/tool_call&gt;</code> map to the call marker pair. The runtime
+offers its built-in tools for this template. Required: flagged <code>&lt;|system|&gt;</code>,
+<code>&lt;|user|&gt;</code> and <code>&lt;|assistant|&gt;</code>, ID 256 = <code>&lt;|endoftext|&gt;</code> and ID 257 = <code>&lt;|end|&gt;</code>.</li>
+<li>Gemma 3: <code>&lt;start_of_turn&gt;{role}\n{text}&lt;end_of_turn&gt;\n</code> per message, with
+<code>assistant</code> mapped to <code>model</code> and the initial system message mapped to <code>user</code>
+after BOS. The open reply is <code>&lt;start_of_turn&gt;model\n</code>; a reply ends with
+<code>&lt;end_of_turn&gt;</code>. In system text, <code>&lt;tool_call&gt;</code> and <code>&lt;/tool_call&gt;</code> become their
+tokens and enable the chat&#39;s tools. Required: flagged <code>&lt;start_of_turn&gt;</code>, ID
+256 = <code>&lt;bos&gt;</code> and ID 257 = <code>&lt;end_of_turn&gt;</code>.</li>
+<li>ChatML-BOS (Dolphin 3.0 on Llama 3): ChatML as above, with BOS (256) before
+the system message that opens a conversation; plain prompts also start with
+BOS, as the Llama 3 tokenizer&#39;s post-processor adds it. The Llama 3 vocabulary
+has no <code>&lt;tool_call&gt;</code> token, so the chat runs without tools.</li>
+<li>Granite 3: <code>&lt;|start_of_role|&gt;{role}&lt;|end_of_role|&gt;{text}&lt;|end_of_text|&gt;\n</code> per message, then
+<code>&lt;|start_of_role|&gt;assistant&lt;|end_of_role|&gt;</code>. No BOS; an empty plain prompt starts from <code>&lt;|end_of_text|&gt;</code>. The chat
+runs without tools. Required: ID 256 = <code>&lt;|start_of_role|&gt;</code>, ID 257 = <code>&lt;|end_of_text|&gt;</code> and a flagged <code>&lt;|end_of_role|&gt;</code>.</li>
+<li>None: plain text only; <code>--chat</code> is refused.</li>
+</ul>
+<p>Generation stops at EOS (257). An empty plain prompt encodes as BOS.</p>
+<h2 id="version-3-single-file-models">Version 3: single-file models<a class="anchor" aria-label="Link da seção" href="#version-3-single-file-models"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><p>Version 3 adds dtype 3 (<strong>blob</strong>): opaque bytes with <code>rows = cols = 1</code>, <code>alias = 0</code> and a name starting with <code>__</code>.
+<code>smolmoe-bundle</code> stores the config text as <code>__config__</code> and the tokenizer file as <code>__tokenizer__</code>; the runtime uses
+them when <code>--config</code> / <code>--tokenizer</code> are omitted. Blobs are excluded from the tensor count check, and v1/v2 readers
+reject v3 files at the header. The tied-embedding alias is located by name, so blobs may sort before <code>embed</code>.</p>
+<h2 id="self-contained-executables">Self-contained executables<a class="anchor" aria-label="Link da seção" href="#self-contained-executables"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><div class="sample"><div class="language"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19h8"/><path d="m4 17 6-6-6-6"/></svg>text</div><button class="copy" aria-label="Copiar código" title="Copiar código"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button><pre tabindex="0"><code>[runtime executable][zero padding to a 64 KiB boundary][SMOEQ8 v3 container][trailer]
+trailer, 32 bytes: &quot;SMOEBDL1&quot; | u64 container offset | u64 container length | &quot;SMOEBDL1&quot;</code></pre></div><p>Without <code>--model</code>, the runtime maps its own executable (<code>/proc/self/exe</code>, <code>_NSGetExecutablePath</code>,
+<code>GetModuleFileNameW</code>) and looks for a model in this order:</p>
+<ol>
+<li>A valid trailer (both magics, 64 KiB-aligned offset, offset + length + 32 = file size). The container is parsed
+in place. A trailer with both magics but inconsistent fields is a hard error, not a fallback.</li>
+<li>Otherwise <code>&lt;stem&gt;.smoe</code> in the same directory. A trailing <code>.exe</code> (any case) is removed from the stem, so
+<code>phi-4-mini.exe</code> loads <code>phi-4-mini.smoe</code>. This is how Windows runs a model that does not fit in an executable:
+the loader rejects a PE image of 4 GiB or more. <code>make phi</code> and <code>make phi-gui</code> detect that and write the runtime
+unchanged plus that sibling file.</li>
+</ol>
+<p>Container offsets are relative to the container start, so the same container works as a file or appended.
+Code signing must happen after bundling (Authenticode covers the whole file).</p>
+</div>
+  <nav class="pager" aria-label="Continuar lendo"><a href="/arquitetura/"><small>Anterior</small>Arquitetura <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></a><a href="/compilacao/"><small>Próxima</small>Compilação <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a></nav>
+  </article>
+  <aside><b><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h.01"/><path d="M3 12h.01"/><path d="M3 19h.01"/><path d="M8 5h13"/><path d="M8 12h13"/><path d="M8 19h13"/></svg> Nesta página</b><a href="#tensor-names">Tensor names</a><a href="#forward-pass">Forward pass</a><a href="#checkpoint-container">Checkpoint container</a><a href="#config">Config</a><a href="#tokenizer">Tokenizer</a><a href="#version-3-single-file-models">Version 3: single-file models</a><a href="#self-contained-executables">Self-contained executables</a><a href="#conteudo" class="top"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg> Voltar ao topo</a></aside></div>
+  <footer><a href="https://github.com/ktfth/smolmoe-c99/tree/11f25e47e7d0b19dadd5e428c993ff56af73a6d7">smolmoe-c99 · main @ 11f25e4</a><span>Revisão de 27/12/2026</span><a href="/licencas/">Licenças</a></footer>
+  </main></div><dialog aria-label="Buscar na documentação"><div class="entry"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg><input type="search" placeholder="Pesquisar guias, comandos e modelos..." aria-label="Termo de busca" autocomplete="off" autofocus><button aria-label="Fechar busca">Esc</button></div><div id="hits"></div><div class="hint">↑ ↓ Navegar · Enter Abrir · Esc Fechar</div></dialog><div role="status" id="toast"></div></body></html>

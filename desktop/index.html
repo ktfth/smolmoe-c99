@@ -1,0 +1,277 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Interface desktop | Documentação smolmoe-c99</title>
+  <meta name="description" content="Abra um modelo em uma janela nativa, use os atalhos de conversa e compile a interface gráfica no Windows, Linux ou macOS."><link rel="canonical" href="https://smolmoe-c99.aldeia-viva.com.br/desktop/">
+  <link rel="alternate" type="text/markdown" href="https://smolmoe-c99.aldeia-viva.com.br/desktop/index.md">
+  <meta property="og:type" content="article"><meta property="og:site_name" content="smolmoe-c99">
+  <meta property="og:locale" content="pt_BR"><meta property="og:url" content="https://smolmoe-c99.aldeia-viva.com.br/desktop/">
+  <meta property="og:title" content="Interface desktop | Documentação smolmoe-c99"><meta property="og:description" content="Abra um modelo em uma janela nativa, use os atalhos de conversa e compile a interface gráfica no Windows, Linux ou macOS.">
+  <meta property="og:image" content="https://smolmoe-c99.aldeia-viva.com.br/social.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="smolmoe-c99 · Inferência local de LLMs na CPU">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://smolmoe-c99.aldeia-viva.com.br/#site","url":"https://smolmoe-c99.aldeia-viva.com.br/","name":"smolmoe-c99","inLanguage":"pt-BR"},{"@type":"SoftwareSourceCode","@id":"https://smolmoe-c99.aldeia-viva.com.br/#software","name":"smolmoe-c99","alternateName":"smolmoe","programmingLanguage":"C99","codeRepository":"https://github.com/ktfth/smolmoe-c99","license":"https://github.com/ktfth/smolmoe-c99/blob/11f25e47e7d0b19dadd5e428c993ff56af73a6d7/LICENSE","description":"Execute modelos de linguagem localmente na CPU com o smolmoe em C99. Instalação, exemplos, modelos Qwen, CLI e WebAssembly em português."},{"@type":"TechArticle","name":"Interface desktop | Documentação smolmoe-c99","headline":"Interface desktop","description":"Abra um modelo em uma janela nativa, use os atalhos de conversa e compile a interface gráfica no Windows, Linux ou macOS.","url":"https://smolmoe-c99.aldeia-viva.com.br/desktop/","inLanguage":"pt-BR","isPartOf":{"@id":"https://smolmoe-c99.aldeia-viva.com.br/#site"},"about":{"@id":"https://smolmoe-c99.aldeia-viva.com.br/#software"},"isBasedOn":"https://github.com/ktfth/smolmoe-c99/blob/11f25e47e7d0b19dadd5e428c993ff56af73a6d7/docs/DESKTOP.md"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Introdução","item":"https://smolmoe-c99.aldeia-viva.com.br/"},{"@type":"ListItem","position":2,"name":"Interface desktop","item":"https://smolmoe-c99.aldeia-viva.com.br/desktop/"}]}]}</script>
+  <link rel="icon" href="/logo.svg" type="image/svg+xml"><link rel="preload" href="/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <script>try{if(localStorage.theme==='light')document.documentElement.dataset.theme='light'}catch{}</script>
+  <link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script></head>
+  <body><a class="skip" href="#conteudo">Ir para o conteúdo</a>
+<header><div class="bar">
+<button id="menu" aria-label="Menu de navegação" aria-controls="sidebar" aria-expanded="false"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button>
+<a href="/" class="brand"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 36 36" width="34" height="34"><path fill="#16af9a" d="M1 24.5 18 34l17-9.5-5-2.8-12 6.7-12-6.7z"/><path fill="#30debc" d="M1 17.8 18 27l17-9.2-5-2.9-12 6.6-12-6.6z"/><path fill="#66f6d2" fill-rule="evenodd" d="M1 10.9 18 1.5l17 9.4-17 9.3zm10.2 0 6.8 3.7 6.8-3.7L18 7.2z"/></svg><strong>smolmoe<span>-c99</span></strong></a>
+<button id="search" aria-label="Buscar na documentação" aria-keyshortcuts="Control+K Meta+K"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg><span>Buscar na documentação...</span><kbd>Ctrl K</kbd></button>
+<div class="tools"><a href="https://github.com/ktfth/smolmoe-c99" aria-label="GitHub do smolmoe"><svg aria-hidden="true" fill="currentColor" width="20" height="20" viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg><span>GitHub <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></span></a><button id="theme" aria-label="Alternar tema"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg></button></div>
+</div></header><div class="shell"><div class="overlay"></div><nav id="sidebar" aria-label="Documentação"><section><h2>Primeiros passos</h2><a href="/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>Introdução</a><a href="/instalacao/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>Instalação</a><a href="/inicio-rapido/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z"/></svg>Início rápido</a><a href="/modelos/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3z"/><path d="m7 16.5-4.74-2.85"/><path d="m7 16.5 5-3"/><path d="M7 16.5v5.17"/><path d="M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5z"/><path d="m17 16.5-5-3"/><path d="m17 16.5 4.74-2.85"/><path d="M17 16.5v5.17"/><path d="M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0z"/><path d="M12 8 7.26 5.15"/><path d="m12 8 4.74-2.85"/><path d="M12 13.5V8"/></svg>Modelos</a></section><section><h2>Guias de uso</h2><a href="/execucao/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m10.586 5.414-5.172 5.172"/><path d="m18.586 13.414-5.172 5.172"/><path d="M6 12h12"/><circle cx="12" cy="20" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="20" cy="12" r="2"/><circle cx="4" cy="12" r="2"/></svg>Modos de execução</a><a href="/terminal/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19h8"/><path d="m4 17 6-6-6-6"/></svg>Linha de comando</a><a href="/desktop/" aria-current="page"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg>Interface desktop</a><a href="/webassembly/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>WebAssembly</a><a href="/manuais/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></svg>Manuais offline</a><a href="/portugues/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>Português do Brasil</a><a href="/inventario/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>Inventário local</a></section><section><h2>Referência</h2><a href="/cli/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m7 11 2-2-2-2"/><path d="M11 13h4"/><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/></svg>Opções da CLI</a><a href="/arquitetura/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20v2"/><path d="M12 2v2"/><path d="M17 20v2"/><path d="M17 2v2"/><path d="M2 12h2"/><path d="M2 17h2"/><path d="M2 7h2"/><path d="M20 12h2"/><path d="M20 17h2"/><path d="M20 7h2"/><path d="M7 20v2"/><path d="M7 2v2"/><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg>Arquitetura</a><a href="/formato/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 12.5 8 15l2 2.5"/><path d="m14 12.5 2 2.5-2 2.5"/></svg>Formato binário</a><a href="/compilacao/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"/></svg>Compilação</a><a href="/gentoo/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 7.7c0-.6-.4-1.2-.8-1.5l-6.3-3.9a1.72 1.72 0 0 0-1.7 0l-10.3 6c-.5.2-.9.8-.9 1.4v6.6c0 .5.4 1.2.8 1.5l6.3 3.9a1.72 1.72 0 0 0 1.7 0l10.3-6c.5-.3.9-1 .9-1.5Z"/><path d="M10 21.9V14L2.1 9.1"/><path d="m10 14 11.9-6.9"/><path d="M14 19.8v-8.1"/><path d="M18 17.5V9.4"/></svg>Gentoo e Podman</a></section><section><h2>Pesquisa e testes</h2><a href="/experimentos/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Testes locais</a><a href="/modos-de-busca/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Modos de busca</a><a href="/topicos/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Busca por tópico</a><a href="/carga/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Teste de carga</a><a href="/granite/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Granite e manuais</a><a href="/plano-destilacao/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Plano de destilação</a><a href="/destilacao/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Protocolo experimental</a><a href="/resultados/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Resultados</a><a href="/plano-defesa/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Plano de inventário</a></section><section><h2>Projeto</h2><a href="/decisoes/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6a9 9 0 0 0-9 9V3"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/></svg>Decisões técnicas</a><a href="/roadmap/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg>Roadmap</a><a href="/versoes/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>Histórico de versões</a><a href="/contribuir/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" x2="6" y1="9" y2="21"/></svg>Como contribuir</a><a href="/seguranca/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>Segurança</a><a href="/licencas/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="m19 8 3 8a5 5 0 0 1-6 0zV7"/><path d="M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1"/><path d="m5 8 3 8a5 5 0 0 1-6 0zV7"/><path d="M7 21h10"/></svg>Licenças</a></section></nav>
+  <main id="conteudo" tabindex="-1" class="doc">
+  <div class="reading"><article>
+  <div class="crumbs"><a href="/">Documentação</a> <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg> Guias de uso</div>
+  <h1>Interface desktop</h1><p class="summary">Abra um modelo em uma janela nativa, use os atalhos de conversa e compile a interface gráfica no Windows, Linux ou macOS.</p>
+  <div class="meta"><a href="https://github.com/ktfth/smolmoe-c99/blob/11f25e47e7d0b19dadd5e428c993ff56af73a6d7/docs/DESKTOP.md"><svg aria-hidden="true" fill="currentColor" width="20" height="20" viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg> Fonte <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a><a href="/desktop/index.md"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg> Markdown</a></div>
+  <details class="local"><summary>Nesta página <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><a href="#abrir">Abrir</a><a href="#usar">Usar</a><a href="#construir">Construir</a><a href="#como-funciona">Como funciona</a><a href="#testes">Testes</a><a href="#limites-atuais">Limites atuais</a></details>
+  <div class="prose" ><p><code>smolmoe-gui</code> é o chat numa janela. Com modelos que oferecem chat, usa o mesmo motor de conversa do terminal e da
+página web (<code>src/engine.c</code>), os mesmos padrões (menos o contexto, que aqui é 4096) e as mesmas cinco ferramentas locais:
+<code>data_atual</code>, <code>dias_ate</code>, <code>calcular</code>, <code>converter</code> e <code>contar</code>. Ela escreve quase
+na velocidade do terminal: 20 a 25 tokens/s com o Qwen no notebook de testes, contra 23 a 27 no terminal. Nada sai
+do computador.</p>
+<blockquote>
+<p>As consultas ao catálogo de português exigem a <a href="/compilacao/">compilação da versão em desenvolvimento</a>.</p>
+</blockquote>
+<p>Com <code>--manuais ARQUIVO</code> (ou a variável <code>SMOLMOE_MANUAIS</code>), o chat recebe o verbete ou os exemplos encontrados e mostra <code>(manual: nome)</code>. Nesse modo as ferramentas ficam desligadas. Para consultar <a href="/portugues/">português brasileiro</a> sem modelo, use <code>make gui manuais-pt-br</code> e abra <code>build/smolmoe-gui --manual --manuais manuais/pt-br.smman</code>.</p>
+<p><img src="/images/desktop-escuro.png" alt="A janela no tema escuro, respondendo &quot;Que dia é hoje?&quot; com a ferramenta de data"></p>
+<h2 id="abrir">Abrir<a class="anchor" aria-label="Link da seção" href="#abrir"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Sistema</th>
+<th>Como</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Windows</strong></td>
+<td>Baixe <code>qwen-pt-gui-windows-x64.exe</code> do Release e dê dois cliques: o programa e o Qwen estão no mesmo arquivo. Também há o <code>smolmoe-gui-windows-x64.exe</code> só com o programa, que abre um <code>.smoe</code> (veja abaixo). Os dois estão no Release desde a v0.4.0.</td>
+</tr>
+<tr>
+<td><strong>Linux</strong></td>
+<td>Compile: <code>sudo apt install g++ make pkg-config libglfw3-dev</code> (ou os pacotes equivalentes da sua distribuição) e depois <code>make gui</code>.</td>
+</tr>
+<tr>
+<td><strong>macOS</strong></td>
+<td>Compile: <code>brew install glfw</code> e depois <code>make gui</code>.</td>
+</tr>
+</tbody></table></div>
+<p>Os passos para baixar do Release estão em <a href="/instalacao/">INSTALL.md</a>. No Windows, como o
+binário não tem assinatura digital, o SmartScreen pode avisar na primeira vez. Confira a origem do arquivo e o SHA-256 antes de abrir.</p>
+<p>Para abrir diretamente com os pesos locais, <code>make run-gui</code> usa o Qwen e <code>make run-gui gemma</code> usa o Gemma 3 1B. Na
+primeira execução do Gemma, o Makefile baixa e converte o checkpoint; isso exige <code>HF_TOKEN</code> e o aceite dos termos do
+Gemma no Hugging Face.</p>
+<h3 id="de-onde-vem-o-modelo">De onde vem o modelo<a class="anchor" aria-label="Link da seção" href="#de-onde-vem-o-modelo"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><p>A janela procura o modelo nesta ordem:</p>
+<ol>
+<li><strong>Um arquivo na linha de comando:</strong> <code>smolmoe-gui modelo.smoe</code>. No Windows, também vale arrastar o <code>.smoe</code> para cima
+do <code>.exe</code>.</li>
+<li><strong>O modelo embutido no próprio executável</strong>, como no <code>qwen-pt-gui</code>. Para montar um com outro modelo:
+<code>smolmoe-bundle --model ... --config ... --tokenizer ... --exe smolmoe-gui.exe --out meu-chat.exe</code>.</li>
+<li><strong>Escolhido na janela:</strong><ul>
+<li>no Windows, pelo botão &quot;Abrir modelo (.smoe)…&quot;;</li>
+<li>no Linux e no macOS, digitando o caminho;</li>
+<li>em todos os sistemas, arrastando o arquivo para a janela.</li>
+</ul>
+</li>
+</ol>
+<p>Servem dois formatos de modelo:</p>
+<ul>
+<li>um <code>.smoe</code> autocontido, como os do Release (<code>qwen2.5-0.5b-instruct-q8.smoe</code>);</li>
+<li>um <code>model.smoe</code> com <code>config.ini</code> e <code>tokenizer.qbp</code> (ou <code>.spb</code>) na mesma pasta, o formato de <code>models/&lt;nome&gt;/</code>
+depois de <code>bun scripts/fetch-models.ts</code>.</li>
+</ul>
+<p>Um arquivo que não é modelo, ou um modelo sem chat, como o TinyStories, é recusado na primeira tela com o motivo, e
+dá para escolher outro.</p>
+<h2 id="usar">Usar<a class="anchor" aria-label="Link da seção" href="#usar"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><p><img src="/images/desktop-claro.png" alt="A janela no tema claro: duas ferramentas e uma resposta interrompida"></p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Tecla ou ação</th>
+<th>O que faz</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Enter</td>
+<td>Envia a mensagem</td>
+</tr>
+<tr>
+<td>Ctrl+Enter (Cmd+Enter no macOS)</td>
+<td>Quebra a linha</td>
+</tr>
+<tr>
+<td>Esc ou o botão <strong>Parar</strong></td>
+<td>Interrompe a resposta. O que já foi escrito fica na conversa e no histórico do modelo.</td>
+</tr>
+<tr>
+<td>Ctrl+N (Cmd+N no macOS) ou <strong>Nova conversa</strong></td>
+<td>Começa do zero, sem reprocessar as instruções do modelo</td>
+</tr>
+<tr>
+<td>Botão direito numa mensagem</td>
+<td>Copiar</td>
+</tr>
+</tbody></table></div>
+<ul>
+<li><strong>Dá para digitar enquanto o modelo responde.</strong> Nesse meio-tempo, o Enter não envia: o texto fica no campo. O Esc
+nunca apaga o rascunho.</li>
+<li><strong>Os avisos das ferramentas</strong> aparecem em cinza, já resumidos (&quot;ferramenta calcular: O resultado é 34,5.&quot;).</li>
+<li><strong>A barra de baixo</strong> mostra a velocidade da última resposta.</li>
+<li><strong>Parada no meio de uma ferramenta:</strong> se a resposta for interrompida enquanto o modelo escreve uma chamada de
+ferramenta, a mensagem inteira sai do histórico, e a janela avisa. Assim o histórico nunca guarda uma chamada sem
+resultado.</li>
+</ul>
+<p>O <code>!comando</code> do terminal não existe na janela.</p>
+<p><strong>Modo Manual (sem modelo):</strong> o botão <strong>Modo Manual (sem modelo)</strong> na primeira tela, ou <code>smolmoe-gui --manual</code>, abre uma conversa que responde na hora, sem pesos.</p>
+<ul>
+<li>Responde a cinco consultas de leitura: versão do kernel, versão do sistema, espaço livre, tamanho das pastas, processos por CPU ou memória.</li>
+<li>Cada resposta é um comando fixo, com explicação e fonte. Nada é executado.</li>
+<li>O mesmo roteador do terminal (<code>src/manual.c</code>) decide: pede esclarecimento quando a pergunta cabe em duas respostas, recusa pedidos de mudança e diz o escopo para o resto (README, &quot;Modo Manual&quot;).</li>
+<li><strong>Nova conversa</strong> limpa a conversa, e <strong>Sair do Manual</strong> volta à primeira tela para abrir um modelo.</li>
+</ul>
+<h3 id="opções">Opções<a class="anchor" aria-label="Link da seção" href="#opções"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><div class="sample"><div class="language"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19h8"/><path d="m4 17 6-6-6-6"/></svg>sh</div><button class="copy" aria-label="Copiar código" title="Copiar código"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button><pre tabindex="0"><code>smolmoe-gui [MODELO.smoe] [--context N] [--threads N]
+smolmoe-gui <span class="hljs-attr">--manual</span></code></pre></div><ul>
+<li><p><code>--manual</code>: abre no modo Manual, sem modelo (recusa um arquivo de modelo junto).</p>
+</li>
+<li><p><code>--context N</code>: posições do cache KV. O padrão é 4096 (o terminal usa 2048), limitado ao máximo do modelo.</p>
+</li>
+<li><p><code>--threads N</code>: threads de cálculo. O padrão são os núcleos físicos.</p>
+</li>
+<li><p><code>--version</code> e <code>--help</code> escrevem no terminal. No Windows, isso foi testado com a saída redirecionada.</p>
+</li>
+</ul>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Variável de ambiente</th>
+<th>Efeito</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>SMOLMOE_GUI_THEME=claro</code> ou <code>escuro</code> (ou <code>light</code>, <code>dark</code>)</td>
+<td>Força o tema. Sem ela, o Windows segue o tema escolhido para os apps; no Linux e no macOS o tema é escuro.</td>
+</tr>
+<tr>
+<td><code>SMOLMOE_GUI_FONT=/caminho/fonte.ttf</code></td>
+<td>Usa outra fonte TrueType. Por padrão: Segoe UI no Windows, DejaVu Sans, Noto Sans ou Liberation Sans no Linux, Arial no macOS.</td>
+</tr>
+<tr>
+<td><code>SMOLMOE_GUI_SCREENSHOT=arquivo.bmp</code></td>
+<td>Só no Windows: o F12 grava o próximo quadro nesse arquivo, lido direto do Direct3D, mesmo com a janela coberta ou a tela bloqueada. As imagens desta página saíram assim.</td>
+</tr>
+</tbody></table></div>
+<h2 id="construir">Construir<a class="anchor" aria-label="Link da seção" href="#construir"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><div class="sample"><div class="language"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19h8"/><path d="m4 17 6-6-6-6"/></svg>sh</div><button class="copy" aria-label="Copiar código" title="Copiar código"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button><pre tabindex="0"><code>make gui            <span class="hljs-comment"># build/smolmoe-gui[.exe]</span>
+make release-gui    <span class="hljs-comment"># build/release/smolmoe-gui[.exe]: otimizado e sem símbolos</span>
+make qwen-gui       <span class="hljs-comment"># dist/qwen-pt-gui[.exe]: a janela com o Qwen dentro (há um atalho por modelo: make help)</span></code></pre></div><p>No Windows, esses comandos funcionam no PowerShell e no cmd também (<a href="/execucao/#7-compilar-da-fonte">CAMINHOS.md</a>).</p>
+<ul>
+<li><strong>Requisitos:</strong> um compilador C++17 (g++ ou clang++) além do C99 do resto.<ul>
+<li><strong>Windows:</strong> o MSYS2 UCRT64 com <code>mingw-w64-ucrt-x86_64-gcc</code>, que já traz o g++ e os cabeçalhos do Direct3D 11.</li>
+<li><strong>Linux e macOS:</strong> a GLFW 3.3 ou mais nova e o <code>pkg-config</code> (no macOS, sem ele, o Makefile procura a GLFW do
+Homebrew).</li>
+</ul>
+</li>
+<li><strong>Windows:</strong> o <code>.exe</code> é sempre estático, também no build de desenvolvimento, e só depende de DLLs que vêm com o
+Windows 10 e 11, inclusive o <code>D3DCOMPILER_47.dll</code>. Com as DLLs do MinGW, a janela não abria quando outra pasta do
+PATH tinha um <code>libstdc++</code> mais antigo (erro 0xC0000139).</li>
+<li><strong>Linux e macOS:</strong> o binário usa a GLFW e o OpenGL do sistema, e por isso ainda não vai no Release (veja os limites).</li>
+</ul>
+<h2 id="como-funciona">Como funciona<a class="anchor" aria-label="Link da seção" href="#como-funciona"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Peça</th>
+<th>Arquivo</th>
+<th>Papel</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Motor</td>
+<td><code>src/engine.c</code></td>
+<td>A conversa: ferramentas, rollback de chamadas, limites de contexto e agora o &quot;parar&quot; (<code>sink.stop</code>).</td>
+</tr>
+<tr>
+<td>Modelo para a janela</td>
+<td><code>src/desktop.c</code></td>
+<td>Abre o modelo nos três formatos, devolve como mensagem os erros esperados e resume os avisos das ferramentas. C99, testado em <code>tests/test_desktop.c</code>.</td>
+</tr>
+<tr>
+<td>Sessão</td>
+<td><code>gui/session.cpp</code></td>
+<td>Uma thread de trabalho é dona do motor e atende a uma fila de pedidos. A janela lê a conversa sob um mutex e nunca trava esperando o modelo.</td>
+</tr>
+<tr>
+<td>Telas</td>
+<td><code>gui/view.cpp</code></td>
+<td>Escolha do modelo, abertura, conversa e erro, em Dear ImGui.</td>
+</tr>
+<tr>
+<td>Sistema</td>
+<td><code>gui/platform_win32.cpp</code>, <code>gui/platform_glfw.cpp</code></td>
+<td>Janela e desenho: Win32 + Direct3D 11, ou GLFW + OpenGL 3. Também o seletor de arquivo, arrastar e soltar, o DPI e o tema.</td>
+</tr>
+<tr>
+<td>Interface gráfica</td>
+<td><code>third_party/imgui/</code></td>
+<td>Dear ImGui 1.91.9b (MIT), copiado sem mudanças. A origem e o SHA-256 estão em <a href="/licencas/">THIRD_PARTY.md</a>.</td>
+</tr>
+</tbody></table></div>
+<ul>
+<li><strong>Parar sem estragar o histórico.</strong> O motor consulta o <code>sink.stop</code> antes de cada token. Se a parada cai dentro de uma
+chamada de ferramenta, o cache KV volta ao início da mensagem. O teste prova isso: depois de uma chamada
+interrompida, a mesma pergunta recebe exatamente a resposta de uma conversa nova.</li>
+<li><strong>Erro fatal sem fechar a janela.</strong> O runtime encerra com <code>die()</code> em erros que não deveriam acontecer, como um
+arquivo corrompido. Na janela, um gancho no <code>die()</code> estaciona a thread que falhou, e a janela mostra a mensagem com
+um botão &quot;Fechar&quot;. Os erros esperados (arquivo que não existe, que não é modelo, modelo sem chat) nem chegam ao
+<code>die()</code>: voltam como mensagem, e dá para escolher outro arquivo.</li>
+<li><strong>Sem gastar CPU à toa.</strong> Sem nada acontecendo, a janela dorme até chegar um evento, ou por até meio segundo (o cursor do campo pisca). Durante a abertura e as
+respostas, ela redesenha a cada quadro da tela.</li>
+</ul>
+<h2 id="testes">Testes<a class="anchor" aria-label="Link da seção" href="#testes"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><ul>
+<li><strong>Automáticos</strong> (<code>make test</code>, e no CI nos três sistemas):<ul>
+<li>em C: o resumo dos avisos, a leitura do resultado das ferramentas e os arquivos recusados;</li>
+<li>com o Qwen: parar no meio do texto, parar no meio de uma chamada de ferramenta com o histórico intacto, e a pasta
+com <code>config.ini</code>;</li>
+<li>no programa da janela: <code>--version</code>, <code>--help</code> e linha de comando inválida, que sai com erro no stderr sem abrir a
+janela.</li>
+</ul>
+</li>
+<li><strong>Compilação:</strong> o CI compila a janela no Windows (Win32 + Direct3D 11), no Linux (GLFW + OpenGL) e no macOS
+(GLFW + OpenGL).</li>
+<li><strong>À mão, no Windows 11, em 2026-11-07:</strong> com mensagens do Windows enviadas por script e capturas pelo F12. Foram
+conferidos:<ul>
+<li>as quatro telas;</li>
+<li>o chat com as três ferramentas;</li>
+<li>o Esc parando a resposta e preservando o rascunho;</li>
+<li>o Enter, que não envia enquanto a resposta é escrita;</li>
+<li>o tema claro e o escuro;</li>
+<li>o <code>qwen-pt-gui</code> abrindo o modelo embutido;</li>
+<li>o arquivo recusado e o arquivo corrompido.</li>
+</ul>
+</li>
+</ul>
+<h2 id="limites-atuais">Limites atuais<a class="anchor" aria-label="Link da seção" href="#limites-atuais"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><ul>
+<li><p><strong>Modo Manual:</strong></p>
+<ul>
+<li>Seu teste automático cobre a sessão e a linha de comando sem janela (<code>tests/test_gui_session.cpp</code>).</li>
+<li>O desenho foi conferido à mão num <code>.app</code> ARM64 no macOS: a pergunta &quot;versão do kernel no linux&quot;, digitada no teclado, mostrou <code>uname -r</code>, a explicação e a fonte. No Windows e no Linux, não foi aberto à mão.</li>
+</ul>
+</li>
+<li><p><strong>Linux e macOS:</strong> compilados no CI, mas ainda não abertos à mão, e fora do Release, porque dependem da GLFW do
+sistema.</p>
+</li>
+<li><p><strong>Mouse e Ctrl+N não testados à mão:</strong> a tela da máquina de teste estava bloqueada, e o Windows não entrega um
+cursor real a uma janela nessas condições. O teclado e o Esc foram testados.</p>
+</li>
+<li><p><strong>Mudança de DPI com a janela aberta</strong> (arrastar para outro monitor) reconstrói as fontes, mas não foi testada.</p>
+</li>
+<li><p><strong>Acessibilidade:</strong> o Dear ImGui desenha tudo sozinho, então leitores de tela não enxergam a janela. Para usar com
+leitor de tela, use o chat do terminal.</p>
+</li>
+<li><p><strong>Uma conversa por janela,</strong> que não fica salva ao fechar.</p>
+</li>
+<li><p><strong>Depois de um erro fatal</strong> é preciso fechar e abrir de novo.</p>
+</li>
+</ul>
+</div>
+  <nav class="pager" aria-label="Continuar lendo"><a href="/terminal/"><small>Anterior</small>Linha de comando <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></a><a href="/webassembly/"><small>Próxima</small>WebAssembly <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a></nav>
+  </article>
+  <aside><b><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h.01"/><path d="M3 12h.01"/><path d="M3 19h.01"/><path d="M8 5h13"/><path d="M8 12h13"/><path d="M8 19h13"/></svg> Nesta página</b><a href="#abrir">Abrir</a><a href="#usar">Usar</a><a href="#construir">Construir</a><a href="#como-funciona">Como funciona</a><a href="#testes">Testes</a><a href="#limites-atuais">Limites atuais</a><a href="#conteudo" class="top"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg> Voltar ao topo</a></aside></div>
+  <footer><a href="https://github.com/ktfth/smolmoe-c99/tree/11f25e47e7d0b19dadd5e428c993ff56af73a6d7">smolmoe-c99 · main @ 11f25e4</a><span>Revisão de 27/12/2026</span><a href="/licencas/">Licenças</a></footer>
+  </main></div><dialog aria-label="Buscar na documentação"><div class="entry"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg><input type="search" placeholder="Pesquisar guias, comandos e modelos..." aria-label="Termo de busca" autocomplete="off" autofocus><button aria-label="Fechar busca">Esc</button></div><div id="hits"></div><div class="hint">↑ ↓ Navegar · Enter Abrir · Esc Fechar</div></dialog><div role="status" id="toast"></div></body></html>

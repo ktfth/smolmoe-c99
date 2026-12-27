@@ -1,0 +1,427 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Histórico de versões | Documentação smolmoe-c99</title>
+  <meta name="description" content="Veja o que mudou em cada versão do smolmoe e quais recursos ainda aguardam lançamento."><link rel="canonical" href="https://smolmoe-c99.aldeia-viva.com.br/versoes/">
+  <link rel="alternate" type="text/markdown" href="https://smolmoe-c99.aldeia-viva.com.br/versoes/index.md">
+  <meta property="og:type" content="article"><meta property="og:site_name" content="smolmoe-c99">
+  <meta property="og:locale" content="pt_BR"><meta property="og:url" content="https://smolmoe-c99.aldeia-viva.com.br/versoes/">
+  <meta property="og:title" content="Histórico de versões | Documentação smolmoe-c99"><meta property="og:description" content="Veja o que mudou em cada versão do smolmoe e quais recursos ainda aguardam lançamento.">
+  <meta property="og:image" content="https://smolmoe-c99.aldeia-viva.com.br/social.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="smolmoe-c99 · Inferência local de LLMs na CPU">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://smolmoe-c99.aldeia-viva.com.br/#site","url":"https://smolmoe-c99.aldeia-viva.com.br/","name":"smolmoe-c99","inLanguage":"pt-BR"},{"@type":"SoftwareSourceCode","@id":"https://smolmoe-c99.aldeia-viva.com.br/#software","name":"smolmoe-c99","alternateName":"smolmoe","programmingLanguage":"C99","codeRepository":"https://github.com/ktfth/smolmoe-c99","license":"https://github.com/ktfth/smolmoe-c99/blob/11f25e47e7d0b19dadd5e428c993ff56af73a6d7/LICENSE","description":"Execute modelos de linguagem localmente na CPU com o smolmoe em C99. Instalação, exemplos, modelos Qwen, CLI e WebAssembly em português."},{"@type":"TechArticle","name":"Histórico de versões | Documentação smolmoe-c99","headline":"Histórico de versões","description":"Veja o que mudou em cada versão do smolmoe e quais recursos ainda aguardam lançamento.","url":"https://smolmoe-c99.aldeia-viva.com.br/versoes/","inLanguage":"pt-BR","isPartOf":{"@id":"https://smolmoe-c99.aldeia-viva.com.br/#site"},"about":{"@id":"https://smolmoe-c99.aldeia-viva.com.br/#software"},"isBasedOn":"https://github.com/ktfth/smolmoe-c99/blob/11f25e47e7d0b19dadd5e428c993ff56af73a6d7/CHANGELOG.md"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Introdução","item":"https://smolmoe-c99.aldeia-viva.com.br/"},{"@type":"ListItem","position":2,"name":"Histórico de versões","item":"https://smolmoe-c99.aldeia-viva.com.br/versoes/"}]}]}</script>
+  <link rel="icon" href="/logo.svg" type="image/svg+xml"><link rel="preload" href="/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <script>try{if(localStorage.theme==='light')document.documentElement.dataset.theme='light'}catch{}</script>
+  <link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script></head>
+  <body><a class="skip" href="#conteudo">Ir para o conteúdo</a>
+<header><div class="bar">
+<button id="menu" aria-label="Menu de navegação" aria-controls="sidebar" aria-expanded="false"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button>
+<a href="/" class="brand"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 36 36" width="34" height="34"><path fill="#16af9a" d="M1 24.5 18 34l17-9.5-5-2.8-12 6.7-12-6.7z"/><path fill="#30debc" d="M1 17.8 18 27l17-9.2-5-2.9-12 6.6-12-6.6z"/><path fill="#66f6d2" fill-rule="evenodd" d="M1 10.9 18 1.5l17 9.4-17 9.3zm10.2 0 6.8 3.7 6.8-3.7L18 7.2z"/></svg><strong>smolmoe<span>-c99</span></strong></a>
+<button id="search" aria-label="Buscar na documentação" aria-keyshortcuts="Control+K Meta+K"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg><span>Buscar na documentação...</span><kbd>Ctrl K</kbd></button>
+<div class="tools"><a href="https://github.com/ktfth/smolmoe-c99" aria-label="GitHub do smolmoe"><svg aria-hidden="true" fill="currentColor" width="20" height="20" viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg><span>GitHub <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></span></a><button id="theme" aria-label="Alternar tema"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg></button></div>
+</div></header><div class="shell"><div class="overlay"></div><nav id="sidebar" aria-label="Documentação"><section><h2>Primeiros passos</h2><a href="/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>Introdução</a><a href="/instalacao/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>Instalação</a><a href="/inicio-rapido/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z"/></svg>Início rápido</a><a href="/modelos/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3z"/><path d="m7 16.5-4.74-2.85"/><path d="m7 16.5 5-3"/><path d="M7 16.5v5.17"/><path d="M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5z"/><path d="m17 16.5-5-3"/><path d="m17 16.5 4.74-2.85"/><path d="M17 16.5v5.17"/><path d="M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0z"/><path d="M12 8 7.26 5.15"/><path d="m12 8 4.74-2.85"/><path d="M12 13.5V8"/></svg>Modelos</a></section><section><h2>Guias de uso</h2><a href="/execucao/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m10.586 5.414-5.172 5.172"/><path d="m18.586 13.414-5.172 5.172"/><path d="M6 12h12"/><circle cx="12" cy="20" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="20" cy="12" r="2"/><circle cx="4" cy="12" r="2"/></svg>Modos de execução</a><a href="/terminal/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19h8"/><path d="m4 17 6-6-6-6"/></svg>Linha de comando</a><a href="/desktop/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg>Interface desktop</a><a href="/webassembly/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>WebAssembly</a><a href="/manuais/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></svg>Manuais offline</a><a href="/portugues/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>Português do Brasil</a><a href="/inventario/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>Inventário local</a></section><section><h2>Referência</h2><a href="/cli/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m7 11 2-2-2-2"/><path d="M11 13h4"/><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/></svg>Opções da CLI</a><a href="/arquitetura/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20v2"/><path d="M12 2v2"/><path d="M17 20v2"/><path d="M17 2v2"/><path d="M2 12h2"/><path d="M2 17h2"/><path d="M2 7h2"/><path d="M20 12h2"/><path d="M20 17h2"/><path d="M20 7h2"/><path d="M7 20v2"/><path d="M7 2v2"/><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg>Arquitetura</a><a href="/formato/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 12.5 8 15l2 2.5"/><path d="m14 12.5 2 2.5-2 2.5"/></svg>Formato binário</a><a href="/compilacao/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"/></svg>Compilação</a><a href="/gentoo/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 7.7c0-.6-.4-1.2-.8-1.5l-6.3-3.9a1.72 1.72 0 0 0-1.7 0l-10.3 6c-.5.2-.9.8-.9 1.4v6.6c0 .5.4 1.2.8 1.5l6.3 3.9a1.72 1.72 0 0 0 1.7 0l10.3-6c.5-.3.9-1 .9-1.5Z"/><path d="M10 21.9V14L2.1 9.1"/><path d="m10 14 11.9-6.9"/><path d="M14 19.8v-8.1"/><path d="M18 17.5V9.4"/></svg>Gentoo e Podman</a></section><section><h2>Pesquisa e testes</h2><a href="/experimentos/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Testes locais</a><a href="/modos-de-busca/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Modos de busca</a><a href="/topicos/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Busca por tópico</a><a href="/carga/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Teste de carga</a><a href="/granite/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Granite e manuais</a><a href="/plano-destilacao/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Plano de destilação</a><a href="/destilacao/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Protocolo experimental</a><a href="/resultados/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Resultados</a><a href="/plano-defesa/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Plano de inventário</a></section><section><h2>Projeto</h2><a href="/decisoes/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6a9 9 0 0 0-9 9V3"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/></svg>Decisões técnicas</a><a href="/roadmap/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg>Roadmap</a><a href="/versoes/" aria-current="page"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>Histórico de versões</a><a href="/contribuir/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" x2="6" y1="9" y2="21"/></svg>Como contribuir</a><a href="/seguranca/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>Segurança</a><a href="/licencas/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="m19 8 3 8a5 5 0 0 1-6 0zV7"/><path d="M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1"/><path d="m5 8 3 8a5 5 0 0 1-6 0zV7"/><path d="M7 21h10"/></svg>Licenças</a></section></nav>
+  <main id="conteudo" tabindex="-1" class="doc">
+  <div class="reading"><article>
+  <div class="crumbs"><a href="/">Documentação</a> <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg> Projeto</div>
+  <h1>Histórico de versões</h1><p class="summary">Veja o que mudou em cada versão do smolmoe e quais recursos ainda aguardam lançamento.</p>
+  <div class="meta"><a href="https://github.com/ktfth/smolmoe-c99/blob/11f25e47e7d0b19dadd5e428c993ff56af73a6d7/CHANGELOG.md"><svg aria-hidden="true" fill="currentColor" width="20" height="20" viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg> Fonte <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a><a href="/versoes/index.md"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg> Markdown</a></div>
+  <details class="local"><summary>Nesta página <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><a href="#não-lançado">Não lançado</a><a href="#060--2026-12-22">0.6.0 — 2026-12-22</a><a href="#050--2026-11-08">0.5.0 — 2026-11-08</a><a href="#040--2026-11-07">0.4.0 — 2026-11-07</a><a href="#031--2026-11-07">0.3.1 — 2026-11-07</a><a href="#030--2026-11-07">0.3.0 — 2026-11-07</a><a href="#020--2026-11-06">0.2.0 — 2026-11-06</a><a href="#010--2026-11-05">0.1.0 — 2026-11-05</a></details>
+  <div class="prose" ><h2 id="não-lançado">Não lançado<a class="anchor" aria-label="Link da seção" href="#não-lançado"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><h3 id="mudado">Mudado<a class="anchor" aria-label="Link da seção" href="#mudado"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><ul>
+<li><strong>O chat do terminal só lê o cache automático do prompt de sistema, não o grava mais por conta própria:</strong> a primeira
+abertura com cada modelo calculava o SHA-256 do arquivo inteiro para identificá-lo. No Qwen 0,5B (M1 Pro, 4 threads,
+prompt curto) isso levava 0,67 s dos 0,76 s até o chat ficar pronto; agora são 0,08 s. O que já estiver válido na
+pasta de cache do usuário continua sendo usado (com 614 tokens de prompt, 0,10 s em vez de 2,0 s); sem isso, o prompt
+é processado de novo e nada é criado nem reescrito. Para gravar, use <code>SMOLMOE_KV_CACHE=PASTA</code> ou
+<code>--prefix-cache ARQUIVO</code>, que não mudaram; <code>SMOLMOE_KV_CACHE=0</code> ignora também o que já existe. A janela segue lendo e
+gravando. Os prompts guardados valem só para a versão do programa que os gravou, como antes: depois de atualizar, o
+terminal só volta a acertar se um dos três gravar de novo.</li>
+</ul>
+<h3 id="corrigido">Corrigido<a class="anchor" aria-label="Link da seção" href="#corrigido"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><ul>
+<li><strong><code>ttft_seconds</code> do chat contava só a mensagem:</strong> agora inclui o prompt de sistema (com a chave do cache) e a
+primeira tentativa de uma resposta refeita; a espera pelo usuário continua fora. Os tempos por etapa não mudaram.
+Não compare o <code>ttft_seconds</code> dos cenários <code>conversa</code> do <code>scripts/bench.ts</code> com o de versões anteriores.</li>
+</ul>
+<h2 id="060--2026-12-22">0.6.0 — 2026-12-22<a class="anchor" aria-label="Link da seção" href="#060--2026-12-22"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><h3 id="adicionado">Adicionado<a class="anchor" aria-label="Link da seção" href="#adicionado"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><ul>
+<li><strong>Executáveis com o Qwen2.5-1.5B no Release (<code>qwen-1.5b-&lt;sistema&gt;</code> e <code>qwen-1.5b-gui-windows-x64.exe</code>, 1,7 GB):</strong> nas
+90 dúvidas de manutenção ele acerta 35, contra 9 do 0,5B, que continua como opção leve (<code>qwen-pt</code>).</li>
+<li><strong><code>/ler ARQUIVO pergunta</code> no chat:</strong> o modelo lê um log. Aceita UTF-8, UTF-16, CP850 e CP1252, e arquivo aberto por
+outro programa. Um log maior que o contexto entra por partes: o fim e os registros que falam de erro ou aviso, com
+os repetidos juntados. Só no terminal, por enquanto.</li>
+<li><strong>O modelo vê a saída do <code>!comando</code></strong> (com <code>--shell-escape</code>). Se deu certo, ela vai junto da próxima pergunta. Se
+falhou, o modelo lê o erro e propõe a correção, até 3 vezes. As tentativas ocupam uma linha cada, só o resultado
+final aparece, e <code>/detalhes</code> mostra todas. Uma correção só roda sozinha quando apenas lê e fora de produção; nos
+outros casos o chat pede &quot;sim&quot;. <code>!!comando</code> roda direto no terminal, sem o modelo ver.</li>
+<li><strong><code>/analisar COMANDO</code>:</strong> roda o comando e pede ao modelo que explique a saída na hora.</li>
+<li><strong>Granite 3.1 1B A400M Instruct (<code>make granite-weights</code>, <code>granite</code>, <code>granite-gui</code>, apelido <code>granite</code>):</strong> a primeira
+mistura de experts que cabe na RAM de qualquer máquina. É mais rápido que o Qwen2.5-1.5B, mas acerta menos nas
+dúvidas de manutenção (21 contra 35 de 90), então o modelo padrão não muda. A config ganhou a chave opcional
+<code>router_softmax</code>, e o <code>.qbp</code>, o pré-tokenizador do GPT-2 e o template do Granite. Medidas em <code>docs/DECISIONS.md</code>.</li>
+<li><strong>Apelido <code>deepseek</code> na janela</strong>, que só existia no terminal.</li>
+<li><strong>Manuais de comandos (<code>--manuais</code>, <code>make manuais</code>, experimental):</strong> exemplos do tldr-pages para mais de 7 mil
+comandos. O manual vai junto da mensagem quando ela cita o comando pelo nome, ou, quando ela não casa com o livro
+de comandos, pela tarefa (com um glossário português → inglês). O arquivo de dados fica separado do binário.
+Ficam desligados até o eval cego (<code>scripts/manuais/eval.ts</code>) mostrar ganho. Veja <code>docs/MANUAIS.md</code>.</li>
+<li><strong><code>smolmoe-inventario</code> coleta no Windows:</strong> chaves <code>Run</code>/<code>RunOnce</code>, pastas Inicializar, serviços e drivers, tarefas agendadas, assinaturas do WMI, portas, contas locais e administradores, com SHA-256 e assinatura Authenticode (embutida ou por catálogo) de cada binário apontado. Só leitura, sem executar outro programa e sem abrir caminho de rede. <code>--saida</code> grava com acesso só para o usuário atual e Administradores, e recusa FAT32 e exFAT. O formato e o <code>--comparar</code> não mudaram. Limites e categorias voláteis em <code>docs/INVENTARIO.md</code>.</li>
+<li><strong>Modo Manual, sem modelo (<code>src/manual.c</code>):</strong> responde a cinco consultas de leitura com um comando fixo, uma explicação curta e a fonte, para o sistema citado na pergunta (macOS, Linux, Windows) ou o da máquina. As consultas são versão do kernel, versão do sistema, espaço livre, tamanho das pastas e processos por CPU ou memória.<ul>
+<li><strong>Entradas:</strong> <code>smolmoe --manual</code> (com <code>--prompt</code> para uma pergunta só), <code>/manual PERGUNTA</code> no chat comum, e o botão <strong>Modo Manual (sem modelo)</strong> ou <code>--manual</code> na janela.</li>
+<li><strong>Sem adivinhar:</strong> pergunta de volta quando há duas leituras, recusa pedidos de mudança e diz o escopo para o resto. Nunca executa nada.</li>
+<li><strong>Medição:</strong> no M1 Pro, 3 a 5 ms por pergunta, contra 3 a 15 s do Qwen 0.5B, que deu o comando certo em 0 de 8 sem o livro e em 3 de 8 com ele.</li>
+</ul>
+</li>
+<li><strong>Atalho do Qwen2.5-1.5B:</strong> <code>make chat qwen-1.5b</code>, <code>make run-gui MODEL=qwen-1.5b</code>, <code>make qwen-1.5b</code> e
+<code>make qwen-1.5b-gui</code> (em <code>dist/</code>), o apelido <code>qwen-1.5b</code> no programa e na janela, e <code>make qwen-1.5b-weights</code>
+(3,1 GB de download). Era o 2º no eval de manutenção e só rodava com os três caminhos à mão.</li>
+<li><strong>Testes do Qwen 1.5B, do Gemma 3 1B e do Phi-4-mini (<code>tests/more-models.test.ts</code>):</strong> logits iguais entre threads,
+lotes e kernels, e uma resposta em português; no 1.5B também o apelido e a ferramenta <code>calcular</code>. Cada bloco só roda
+quando os pesos estão em <code>models/</code> (~3 min os três). Antes nenhum teste gerava texto com esses pesos.</li>
+<li><strong>Comandos prontos no chat (<code>src/recipes.c</code>):</strong> perguntas sobre espaço em disco, memória RAM, processos, IP,
+tamanho de pasta, maiores arquivos e versão do sistema recebem um comando conferido para o shell e o sistema em
+uso (PowerShell no Windows ou fora dele, cmd, bash no Linux, no macOS e no Windows), sem passar pelo modelo.
+<code>/rodar</code> executa o último comando sugerido, só quando digitado. Motivo: o Gemma 3 1B respondia &quot;capacidade do
+disco&quot; com <code>Get-PSDrive | Select-Object Size, FreeSpace</code>, propriedades que não existem e saem como colunas vazias,
+sem erro; com exemplos no prompt ainda errou 3 de 5 perguntas. Onde a tabela não tem comando conferido (cmd para
+disco e memória, por exemplo), a pergunta segue para o modelo.</li>
+<li><strong>Conferência dos comandos das respostas:</strong> depois de cada resposta do chat, os comandos dela (blocos de código,
+código entre crases e <code>Verbo-Nome</code> no texto) são procurados no PowerShell da máquina, que só os analisa, sem
+executar. O aviso aponta cmdlets e parâmetros que não existem aqui, com nomes parecidos, e cmdlets reais que mudam o
+sistema (os que aceitam <code>-WhatIf</code>), e sempre diz que não confere se o comando faz o que foi pedido. Blocos de bash,
+sh e cmd são citados como não conferidos. Um PowerShell fica aberto em segundo plano: ~14 ms por resposta, ~90–190
+ms com nome inventado (i7-10610U). Liga no terminal; <code>--command-check</code>, <code>--no-command-check</code> e
+<code>--check-commands ARQUIVO</code> (sem modelo).</li>
+<li><strong>Conferência dos comandos de bash/sh:</strong> no Linux, no macOS e no Git Bash, os comandos das respostas são separados
+em C (pipes, <code>&amp;&amp;</code>, <code>sudo</code>, <code>VAR=valor</code>, redirecionamentos, here-documents, prompt <code>$ </code>) e o <code>sh</code> procura cada
+programa no PATH e cada opção e subcomando no manual da máquina, sem rodar nada da resposta. Aponta também os
+comandos que mudam o sistema (<code>rm</code>, <code>dd</code>, <code>systemctl restart</code>, <code>apt install</code>, <code>sed -i</code>, <code>find -delete</code>...). Sem
+manual (containers, instalações mínimas), vale um índice embutido com as opções e subcomandos de 178 programas,
+tirado dos manuais do Ubuntu 24.04 (<code>scripts/cmdcheck/</code>). Lê também as opções do <code>apt</code> no manual do <code>apt-get</code>,
+os manuais em mdoc (<code>ssh-keygen</code>), os manuais próprios de subcomando (<code>docker-ps</code>, <code>git-commit</code>) e reconhece os
+builtins do bash (<code>history</code>, <code>source</code>); cada aviso sai uma vez só. O chat avisa quando não há shell para conferir.
+Respostas sintéticas das duas conferências em <code>tests/goldens/cmdcheck-casos.json</code>.</li>
+<li><strong>Livro de comandos:</strong> 62 tarefas de manutenção em português com comandos reais de PowerShell e bash, embutidas no
+binário. Uma mensagem do chat com palavras em comum com uma tarefa chega ao modelo depois dos exemplos de até duas
+tarefas, e o chat diz quais. Em 120 pedidos escritos sem ver o livro, o Dolphin 1B acertou 58 contra 42 (p = 0,005).
+Liga no chat; <code>--no-book</code> desliga, <code>--book</code> liga também com <code>--chat --prompt</code>. As ferramentas decidem só pelas
+palavras do usuário. A busca em C (<code>src/book.c</code>) é a mesma do eval (<code>scripts/cmdcheck/livro.ts</code>), conferida em
+1.064 perguntas (<code>tests/goldens/livro-busca.tsv</code>).</li>
+<li><strong>Arquitetura Llama 3.x:</strong> <code>bun scripts/convert.ts llama</code> converte checkpoints <code>LlamaForCausalLM</code> (Dolphin 3.0 Llama
+3.2 1B/3B, Dolphin 3.0 Llama 3.1 8B, Llama 3.1/3.2 da Meta), com cabeça de saída ligada ao embedding ou separada.
+O runtime ganhou o escalonamento de RoPE <code>llama3</code> (quatro chaves opcionais <code>rope_llama3_*</code> na <code>config.ini</code>), o
+pré-tokenizer do Llama 3 (dígitos em grupos de até 3, com <code>ignore_merges</code>) e o template ChatML-BOS (ChatML com
+<code>&lt;|begin_of_text|&gt;</code> no início), que o Dolphin 3.0 usa. Atalhos <code>dolphin</code>, <code>dolphin-q5</code>, <code>make dolphin</code>,
+<code>make dolphin-gui</code>, <code>make dolphin-q5</code> e <code>make dolphin-weights</code> (download fixado por SHA-256 do Dolphin 3.0 Llama
+3.2 1B). Logits validados contra uma referência float32 independente (KL médio 0,0045 em Q8) e tokenizer contra o
+Hugging Face; detalhes em <code>docs/MODELS.md</code>.</li>
+<li><strong>Conversor do Qwen2.5-1.5B-Instruct</strong> (candidato ao kit de manutenção offline). <code>fetch-qwen2 --size 1.5b</code> baixa
+a revisão fixa e confere o SHA-256. O <code>qwen2</code> reconhece o tamanho pelo <code>config.json</code> e grava a revisão certa na
+proveniência; sem revisão fixa, grava <code>unpinned</code>. O teste confere que o 1,5B convertido lê um texto fixo em pt-BR
+com NLL menor que o 0,5B, porque carregar e gerar não provam que os pesos estão certos.</li>
+<li><strong>Eval de manutenção offline</strong> (<code>scripts/eval-manutencao.ts</code>): faz cada item do conjunto de decisão congelado
+(<code>tests/evals/manutencao/</code>, v1 com 60 pedidos de comando e 18 de papel da máquina) ao chat de verdade de cada
+modelo, como o kit pergunta (o prompt <code>kit/manutencao.txt</code>, a linha de papel, a linha de data <code>kit/linha-data.txt</code>
+e nenhuma ferramenta, escolha que veio de um piloto registrado no <code>docs/DECISIONS.md</code>), e dá a nota com o
+<code>nota.ts</code> do conjunto. Recusa rodar se o conjunto, o detector de português, o prompt ou a linha de data não forem
+os congelados por sha256 no <code>docs/DECISIONS.md</code>. Guarda o resultado em JSONL retomável e resume com o IC de Wilson e o teste de sinal pareado
+nos dois sentidos.</li>
+<li><strong><code>--tools LISTA</code>:</strong> o chat oferece só as ferramentas escolhidas (por exemplo, <code>--tools data_atual</code>, a do kit de
+manutenção). As outras não são declaradas, oferecidas, forçadas nem executadas, mesmo que o modelo as chame.</li>
+<li><strong><code>--prefix-cache ARQUIVO</code>:</strong> o chat guarda o prompt de sistema já processado (o cache KV dele) e, nas aberturas
+seguintes, pula o prefill desse prompt (com as ferramentas, 666 tokens no Qwen 0,5B). O ganho de tempo ainda não
+foi medido com <code>bench.ts --ab</code>: o cenário de abertura vem com o kit. O cache só é usado depois de conferido, pela
+identidade do modelo, pelo hash dos dados e pelos logits da última posição, recalculados sobre ele. Um arquivo
+danificado, outro prompt ou outro modelo de mesma forma fazem o cache ser refeito, com aviso. As respostas são
+idênticas com e sem cache. O arquivo tem 16,4 MB no Qwen 0,5B com as ferramentas e cerca de 180 MB no Phi-4-mini.
+Com <code>--prefix-cache</code>, o cache automático do <code>SMOLMOE_KV_CACHE</code> fica de fora naquele chat: o arquivo nomeado é
+conferido pelos logits a cada abertura, e o automático só pela chave. Funciona também com <code>--kv-f16</code>; um cache
+de float16 nunca é lido num chat de float32, e vice-versa (é refeito).</li>
+<li><strong><code>smolmoe-inventario</code>:</strong> inventário defensivo só leitura de máquinas Linux (portas em escuta com processo,
+usuários com login, grupos administrativos, binários SUID/SGID com hash, caminhos graváveis por todos, pontos de
+persistência, chaves SSH autorizadas, configurações de segurança e alertas) e <code>--comparar</code> entre dois relatórios,
+com código de saída para uso em cron. Lê só arquivos; não executa programas nem usa a rede. <code>--raiz</code> lê um disco
+montado. Detalhes em <code>docs/INVENTARIO.md</code>.</li>
+<li>Testes por fuzzing e por oráculo do inventário, e fuzzing das chamadas de ferramenta escritas pelo modelo no chat
+(resultado sempre limitado e em JSON; nenhuma chamada aceita para perguntas sem número, data, conversão ou contagem).
+<code>SM_FUZZ_ITERS</code> aumenta as baterias.</li>
+</ul>
+<h3 id="corrigido-1">Corrigido<a class="anchor" aria-label="Link da seção" href="#corrigido-1"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><ul>
+<li><strong>Aviso de produção em bloco de outra linguagem:</strong> numa máquina Linux ou macOS, um bloco <code>powershell</code> com um comando
+destrutivo aparecia sem aviso. O bloco agora é lido também na linguagem que declara, e vale o risco maior.</li>
+<li><strong>Qwen 0,5B no terminal respondia &quot;Meu nome é Ana&quot; com um comando.</strong> Com o livro ligado, os modelos pequenos voltam ao
+prompt de sistema curto.</li>
+<li><strong>Mistura de experts que cabe na memória escrevia até 2 vezes mais devagar:</strong> o motor pedia ao sistema a pré-carga
+de cada expert, a cada token, mesmo com os pesos já na RAM. Agora só pede quando eles passam da metade da memória;
+<code>SMOLMOE_PREFETCH</code> força um lado ou o outro.</li>
+<li><strong>Qwen 0,5B no chat com o livro de comandos:</strong> a pergunta de manutenção recebia o exemplo certo, mas a
+resposta listava as descrições das ferramentas, repetidas. Modelos com largura abaixo de 1024 agora conversam sem
+ferramentas quando o livro está ligado, com um aviso; <code>--tools LISTA</code> as religa e <code>--no-book</code> desliga o livro.
+O 1,5B, o Gemma 1B e o Phi não mudam (<code>docs/DECISIONS.md</code>, iteração 14).</li>
+<li><strong>Receitas do chat:</strong><ul>
+<li>&quot;Quais pastas ocupam mais espaço no disco?&quot; ia para <code>df -h</code>, porque só a palavra &quot;pasta&quot; no singular contava. Agora recebe o tamanho de cada pasta da pasta atual (<code>du ... | sort -h</code>, ou a linha da tarefa <code>pasta-grande</code> no PowerShell).</li>
+<li>&quot;Qual a versão do kernel do Linux?&quot; recebia <code>cat /etc/os-release</code>. Agora recebe <code>uname -r</code>, ou a versão e o build no PowerShell. &quot;Drivers do kernel&quot; continua indo para o modelo.</li>
+</ul>
+</li>
+<li>Chat: um log colado forçava uma ferramenta antes de o modelo ler. O fuso de um horário ISO (<code>11:07:48+03:00</code>)
+contava como conta e forçava <code>calcular</code>, e uma data <code>10/11/2026</code> do Event Log forçava <code>dias_ate</code>. Texto colado
+(o que o chat reconhece como colagem, ou uma mensagem com mais de uma linha) não força mais ferramenta. O modelo
+ainda pode chamar uma sozinho, e uma linha digitada segue como antes. Limite: no console do Windows, na janela e
+na página no navegador, uma linha colada sozinha não se distingue de uma digitada (<code>docs/DECISIONS.md</code>).</li>
+<li>Inventário: o teste unitário não compilava no Windows (funções só usadas no trecho POSIX).</li>
+<li>Inventário: itens que não existem não aparecem mais. Linhas longas de <code>/etc/passwd</code>, uid vazio ou não numérico,
+opções entre aspas em <code>authorized_keys</code> e portas fora do formato geravam contas, alertas de uid 0, chaves ou portas
+falsas.</li>
+<li>Inventário, a partir do review do PR: relatório gravado com <code>0600</code> por arquivo temporário exclusivo; <code>--raiz</code> não
+segue links que saem da imagem; raiz inexistente ou sem <code>/etc/passwd</code> é erro; membros de grupo administrativo por
+grupo primário; SHA-256 completo; modo e dono dos arquivos acompanhados; hash do destino dos links (serviços
+habilitados); opções das chaves SSH por extenso; dono de socket com todos os processos, em ordem fixa; portas
+lidas antes dos donos; endereços corretos em máquinas big-endian; mais pontos de persistência (<code>rc?.d</code>,
+<code>.bash_login</code>, <code>~/.local/share/systemd/user</code>); notas de cobertura comparadas pelo <code>--comparar</code>; montagens internas
+e erros de leitura registrados como nota; arquivo ilegível vira nota em vez de valor <code>?</code>; relatório cortado ou
+erro de escrita na comparação dão erro.</li>
+<li>Inventário: itens grandes demais (link com destino longo, centenas de sockets na mesma porta) tornavam o relatório
+ilegível para o próprio <code>--comparar</code>; agora são cortados e marcados. Detalhes repetidos na mesma chave aparecem uma
+vez só.</li>
+<li>Inventário: contas que a glibc trata como root sumiam do relatório. Uid <code>-0</code>, <code>+0</code>, <code> 0</code> ou <code>00000000000</code>, linha
+sem os últimos campos, espaço antes do nome, byte nulo depois de uma conta válida, nome, home ou shell grandes e
+linha de mais de 8 KB descartavam a conta. O <code>/etc/passwd</code> agora é lido como o <code>nss_files</code> da glibc lê, e a conta
+estranha vira alerta <code>conta_anormal</code> com nome, uid e linha. Um teste antigo exigia esconder <code>neg:x:-0:0</code>; ele foi
+invertido. Um comentário depois de espaços (<code>  #x:x:0:0...</code>) não vira mais uma conta.</li>
+<li>Inventário: o <code>--comparar</code> não acusava uma segunda linha ruim no <code>/etc/passwd</code>, porque todas recebiam a mesma nota e
+notas iguais viram uma só. Cada nota agora leva o número da linha.</li>
+<li>Inventário: um usuário comum travava a execução do root. Um FIFO no lugar de <code>authorized_keys</code> bloqueava na
+abertura, um FIFO com bytes nulos ou um link para <code>/dev/zero</code> faziam a leitura nunca acabar, e um arquivo esparso de
+terabytes era lido ou passado no hash inteiro. Só arquivo comum é lido, conferido no descritor aberto, com limite de
+bytes por arquivo (64 MiB de texto, 256 MiB de hash). O resto vira alerta <code>nao_regular</code> ou nota. Corrigidos por
+revisão, sem teste que falhe antes (reproduzir exigiria um ponto de injeção no código): a troca do arquivo por um
+FIFO entre o <code>lstat</code> e a abertura no hash, o link para <code>/dev/zero</code> na máquina viva e a leitura com o euid do dono
+(os testes não rodam como root).</li>
+<li>Inventário: linha longa de <code>authorized_keys</code> ou de grupo de admin escondia a chave ou o membro com uma nota
+genérica; agora é alerta. Falha de abertura que não seja &quot;não existe&quot; vira nota com o motivo.</li>
+<li>Inventário: milhares de brancos antes de uma linha escondiam uma conta root no <code>/etc/passwd</code> e uma senha vazia no
+<code>/etc/shadow</code>. Os brancos agora são pulados como a glibc pula, sem ocupar a linha. O shadow passa a seguir o
+parser da glibc: campos até <code>sp_max</code> e nome maior que a linha como alerta <code>shadow_anormal</code>. O <code>\r</code> final fica no
+último campo, e a última linha recuada e sem <code>\n</code> é lida como a glibc 2.30+ a lê (com os últimos bytes
+repetidos).</li>
+<li>Inventário: pertencer a um grupo de admin por gid passava batido (<code>sudo2:x:27:ana</code>, <code> sudo:x:27:bia</code>) e já existia
+antes deste trabalho. Agora vale o gid, como para o <code>initgroups</code> e o sudo, e um nome ou gid diferente do canônico
+vira alerta <code>grupo_anormal</code>.</li>
+<li>Inventário: o tipo do arquivo é conferido antes de abrir, e não só depois, porque abrir um dispositivo já tem
+efeito (<code>/dev/watchdog</code> arma na abertura). O hash abre com <code>O_NOFOLLOW</code>. Na máquina viva, os arquivos das homes
+são abertos como o dono (grupos, egid e euid), como o sshd faz, e não são abertos se a troca não pegar.</li>
+<li>Inventário: os membros de grupo de admin agora são lidos como o <code>initgroups</code> lê, que é quem dá o privilégio.
+Uma linha comentada (<code>#x:x:27:ana</code>) dá o sudo e não aparecia; um membro depois de <code>, </code> aparecia com o espaço; e a
+última linha recuada aparecia com o membro trocado (<code>anana</code>). O shadow segue o parser da glibc campo a campo, e uma
+linha com 10 campos não inventa mais <code>senha_vazia</code>. A cauda repetida da glibc vale também para linhas recuadas com
+byte nulo. Um membro com branco ou <code>\r</code> no fim (<code>ana </code>), que não é a conta <code>ana</code>, vem marcado no detalhe.</li>
+<li>Inventário: o <code>--comparar</code> aceita um pipe como relatório (<code>&lt;(ssh host ...)</code>). O <code>/etc/nsswitch.conf</code> entrou na
+lista de <code>config</code>.</li>
+<li>Inventário: na musl, uma linha <code>#evil:x:0:0::/root:/bin/sh</code> do <code>/etc/passwd</code> é conta uid 0, que o <code>getpwnam</code>
+acha, e o inventário a descartava em silêncio como comentário. Agora ela deixa uma nota com o número da linha e o
+uid que a musl lê (módulo 2^32), também quando a linha passa de 8 KB. Uma linha com uid vazio
+(<code>vazio:x::0:...</code>), que a glibc recusa e a musl lê como uid 0, também diz isso na nota.</li>
+<li>Inventário: um uid, gid ou número do shadow acima de 4294967295 (ou <code>-1</code>) era lido como 4294967295, e a linha
+virava conta. A glibc 2.39 recusa essas linhas (conferido com <code>fgetpwent</code>, <code>fgetgrent</code> e <code>fgetspent</code>), e a musl lê
+<code>4294967296</code> como uid 0: agora é nota, com o uid da musl. O fuzz confere também que todo <code>usuario</code> listado é uma
+conta que a <code>fgetpwent</code> lê, com o mesmo uid.</li>
+</ul>
+<h3 id="mudado-1">Mudado<a class="anchor" aria-label="Link da seção" href="#mudado-1"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><ul>
+<li><code>smolmoe-inventario</code> saiu de <code>make</code> e de <code>make test-unit</code>: <code>make inventario</code> compila e roda os testes dele. O CI
+roda esse alvo no Linux, ARM64, macOS e Windows, e o <code>make sanitize</code> também.</li>
+</ul>
+<h3 id="corrigido-2">Corrigido<a class="anchor" aria-label="Link da seção" href="#corrigido-2"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><ul>
+<li><strong>Comandos que apagam e passavam por leitura em produção,</strong> sem pedir o &quot;sim&quot;: <code>find -${x}delete</code>, <code>watch ls &#39;;&#39; rm</code>,
+<code>.ForEach(&#39;Delete&#39;)</code>, troca de propriedade (<code>.IsReadOnly = $true</code>) e aspas curvas no PowerShell.</li>
+</ul>
+<h3 id="mudou">Mudou<a class="anchor" aria-label="Link da seção" href="#mudou"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><ul>
+<li><strong>A página web lê o prompt 3,8 vezes mais rápido e escreve 3,4 vezes mais rápido</strong> (Qwen 0,5B Q8, medido no motor do
+Bun; no Q5 o ganho passa de 4 vezes). O produto de matrizes usava o código escalar; agora usa SIMD, com os mesmos bits.</li>
+</ul>
+<h2 id="050--2026-11-08">0.5.0 — 2026-11-08<a class="anchor" aria-label="Link da seção" href="#050--2026-11-08"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><h3 id="adicionado-1">Adicionado<a class="anchor" aria-label="Link da seção" href="#adicionado-1"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><ul>
+<li><strong>Gemma 3 1B Instruct:</strong> suporte ao runtime C, tokenizer e conversor do Hugging Face. O checkpoint usado pelo
+atalho <code>make gemma</code> tem revisão e hashes SHA-256 fixados; o modelo também pode ser aberto pelo chat, pela janela e
+pela interface web.</li>
+<li><strong>Cinco ferramentas locais no chat:</strong> <code>data_atual</code>, <code>dias_ate</code>, <code>calcular</code>, <code>converter</code> e <code>contar</code>. Para pedidos
+reconhecidos, o runtime recupera uma chamada de ferramenta quando o Gemma responde sem iniciá-la.</li>
+<li>Atalhos <code>make chat</code>, <code>make run-gui</code> e <code>make run-web</code> para abrir as interfaces diretamente com um modelo.</li>
+</ul>
+<h3 id="alterado">Alterado<a class="anchor" aria-label="Link da seção" href="#alterado"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><ul>
+<li>README, guia de modelos e roadmap atualizados para documentar o Gemma, as ferramentas e os comandos disponíveis.</li>
+<li>Dependências dos atalhos de modelos alinhadas aos arquivos que cada modo de chat precisa.</li>
+</ul>
+<h2 id="040--2026-11-07">0.4.0 — 2026-11-07<a class="anchor" aria-label="Link da seção" href="#040--2026-11-07"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><h3 id="adicionado-2">Adicionado<a class="anchor" aria-label="Link da seção" href="#adicionado-2"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><ul>
+<li><strong>Chat numa janela</strong> (<code>smolmoe-gui</code>, <code>make gui</code>), em C++17 com Dear ImGui: Win32 + Direct3D 11 no Windows,
+GLFW + OpenGL 3 no Linux e no macOS.<ul>
+<li>A resposta chega aos poucos, sem travar a janela.</li>
+<li>O botão &quot;Parar&quot; (ou Esc) interrompe uma resposta, e Ctrl+N começa outra conversa.</li>
+<li>Os avisos das ferramentas aparecem resumidos, e dá para copiar qualquer mensagem.</li>
+<li>O modelo vem de um <code>.smoe</code> (botão no Windows, caminho digitado no Linux e no macOS, arrastar ou linha de comando)
+ou de dentro do próprio executável.</li>
+<li>O Release do Windows passa a trazer <code>qwen-pt-gui-windows-x64.exe</code> (janela + Qwen, dois cliques) e
+<code>smolmoe-gui-windows-x64.exe</code>.</li>
+<li>Guia em <a href="/desktop/">docs/DESKTOP.md</a>.</li>
+</ul>
+</li>
+<li><strong>Parar uma resposta no meio</strong>, no motor (<code>EngineSink.stop</code>). O que já foi escrito fica no histórico. Uma parada
+dentro de uma chamada de ferramenta tira a mensagem do histórico. O teste prova isso: depois da parada, a mesma
+pergunta recebe exatamente a resposta de uma conversa nova.</li>
+<li><strong>Um atalho por modelo:</strong> <code>make qwen</code>, <code>qwen-gui</code>, <code>qwen-q5</code>, <code>qwen-q5-gui</code>, <code>phi</code>, <code>phi-gui</code>, <code>stories</code> e
+<code>all-models</code> geram em <code>dist/</code> o executável com o modelo dentro. Eles baixam os pesos que faltam, e o Q5 é gerado do
+Q8. <code>make help</code> lista tudo; <code>make qwen-pt</code> continua valendo.</li>
+<li><strong><code>make</code> no PowerShell e no cmd</strong>, sem outro gerenciador de build. O Makefile usa o shell que vem com o compilador
+e põe a pasta dele na frente do PATH durante o build.</li>
+<li><a href="/execucao/">docs/CAMINHOS.md</a>: todos os jeitos de rodar (janela, terminal, navegador, scripts, outro
+modelo, da fonte), em cada sistema, e qual modelo escolher.</li>
+<li><strong>Chat no navegador</strong> (<code>web/</code>, <code>make web</code>): o modelo roda inteiro no navegador, em WebAssembly com SIMD128 e
+threads. A página aceita um arquivo <code>.smoe</code> do computador ou baixa os pesos uma vez para o cache do navegador. A
+página inteira tem 254 KB, e no Chrome do notebook de testes o Qwen escreve a 11 tokens/s. Guia em
+<a href="/webassembly/">docs/WEB.md</a>.</li>
+<li>Build WebAssembly com WASI (<code>make wasi</code>, zig 0.13). O hash dos logits é o do binário nativo com 1, 2 e 4 threads, e
+um chat com ferramenta sai idêntico, byte a byte. Detalhes em <a href="/decisoes/">DECISIONS.md</a>, iteração 10.</li>
+</ul>
+<h3 id="alterado-1">Alterado<a class="anchor" aria-label="Link da seção" href="#alterado-1"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><ul>
+<li>A lógica da conversa saiu do chat do terminal para <code>src/engine.c</code>, que o terminal, o navegador e a janela usam. A
+saída do terminal é a mesma, byte a byte.</li>
+<li><code>die()</code> aceita um gancho (<code>die_set_handler</code>), que a janela usa para mostrar o erro em vez de sumir.</li>
+<li>A página do navegador fica para uso local; a publicação foi adiada.</li>
+</ul>
+<h2 id="031--2026-11-07">0.3.1 — 2026-11-07<a class="anchor" aria-label="Link da seção" href="#031--2026-11-07"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><h3 id="alterado-2">Alterado<a class="anchor" aria-label="Link da seção" href="#alterado-2"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><ul>
+<li><strong>ARM64 de 2,6× a 3,7× mais rápido</strong> (Apple Silicon, Linux ARM, Termux): kernels NEON para os produtos
+escalares Q8 e Q5, a quantização das ativações e a SwiGLU, com resultados idênticos bit a bit aos do código
+escalar. No Mac do CI, a escrita no chat foi de 17,3 para 64,3 tokens/s. Detalhes em
+<a href="/decisoes/">DECISIONS.md</a>, iteração 9.</li>
+<li>O CI roda os testes com o modelo real também no Windows e no macOS.</li>
+</ul>
+<h2 id="030--2026-11-07">0.3.0 — 2026-11-07<a class="anchor" aria-label="Link da seção" href="#030--2026-11-07"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><h3 id="adicionado-3">Adicionado<a class="anchor" aria-label="Link da seção" href="#adicionado-3"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><ul>
+<li><p><strong>Release com binários prontos</strong> para Windows x64, Linux x64, Linux ARM64 (também Termux, no Android) e macOS
+(Intel e Apple Silicon num binário só). Os binários de Linux são estáticos (musl).</p>
+<ul>
+<li>Executáveis de arquivo único para o Qwen (chat em português) e o TinyStories.</li>
+<li>Modelos num arquivo só: Qwen Q8 e Q5, TinyStories e Phi-4-mini. O Phi vai em partes, por causa do limite de
+2 GB do GitHub, e é convertido no CI e conferido byte a byte contra o <code>provenance.json</code>.</li>
+<li>Cada binário passa por um teste rápido no próprio sistema antes de publicar (no ARM64, emulado), e o Release
+traz <code>SHA256SUMS</code>. Instruções em <a href="/instalacao/">docs/INSTALL.md</a>.</li>
+</ul>
+</li>
+<li><p><strong><code>!comando</code> no chat:</strong> a linha roda no shell que abriu o smolmoe (PowerShell, pwsh, cmd, Git Bash, bash, zsh) e a
+saída vai direto para o terminal, sem passar pelo modelo.</p>
+<ul>
+<li><code>!cd</code> muda a pasta do chat, e Ctrl+C interrompe só o comando.</li>
+<li><code>--shell</code> escolhe o shell; <code>--no-shell-escape</code> desliga a função.</li>
+<li>Com entrada por pipe, a função fica desligada, a menos que se use <code>--shell-escape</code>.</li>
+<li>Texto colado com várias linhas vira uma mensagem só, e nenhuma linha dele roda como comando.</li>
+</ul>
+</li>
+<li><p>Texto colado com várias linhas agora vai ao modelo como <strong>uma</strong> mensagem; antes, cada linha virava uma pergunta.</p>
+</li>
+<li><p><strong>Chamada de funções no chat</strong> (template do Qwen2.5). Há duas ferramentas embutidas: <code>data_atual</code> e <code>dias_ate</code>, que
+aceita data em texto e feriados brasileiros, inclusive os móveis. O modelo escolhe a ferramenta, e as datas são
+calculadas em C.</p>
+<ul>
+<li>As ferramentas só são oferecidas quando a mensagem fala de data ou de tempo.</li>
+<li>A data escrita pelo usuário vale mais que o argumento do modelo.</li>
+<li>Uma chamada que não combina com a mensagem é descartada.</li>
+<li>Medição: 12 de 15 certas em perguntas novas, que não foram usadas no desenho. Os limites conhecidos estão em
+<a href="/decisoes/">DECISIONS.md</a>, iteração 4.</li>
+</ul>
+</li>
+<li><p><strong>Ferramenta <code>calcular</code>:</strong> o modelo escreve a conta e o programa a calcula, com símbolos ou palavras (&quot;15% de
+230&quot;, &quot;dois mil e quinhentos&quot;) e números no formato brasileiro.</p>
+<ul>
+<li>Todo número da conta precisa vir da mensagem.</li>
+<li>Quando a mensagem é só uma conta e o modelo escolhe outra ferramenta, o runtime abre a chamada de <code>calcular</code>.</li>
+<li><strong>Medição às cegas:</strong> 12 de 40 contas certas com ela e 11 de 40 sem ela. Ela também faz errar contas que o modelo
+acertava sozinho, quando ele monta a fórmula errada. Entrou por decisão do usuário; detalhes em
+<a href="/decisoes/">DECISIONS.md</a>, iteração 7.</li>
+</ul>
+</li>
+<li><p><code>scripts/eval-tools.ts</code>: conjuntos da calculadora (<code>--set calcdev</code> e <code>--set calc</code>, às cegas), linha de base sem
+ferramentas (<code>--no-tools</code>), intervalo de confiança de 95% e leitura de números só no formato brasileiro.</p>
+</li>
+<li><p><code>--no-tools</code> desliga as ferramentas. <code>--now AAAA-MM-DDTHH:MM</code> fixa o relógio, para execuções reproduzíveis.</p>
+</li>
+<li><p>Campo <code>tool_calls</code> nas estatísticas do chat.</p>
+</li>
+<li><p><code>scripts/eval-tools.ts</code>: mede a escolha de ferramenta e a resposta.</p>
+<ul>
+<li>Há três conjuntos: o de desenvolvimento e dois de perguntas novas.</li>
+<li><code>--session</code> mede a conversa longa.</li>
+</ul>
+</li>
+<li><p><code>scripts/fetch-models.ts</code> (<code>make models</code>): baixa os pesos do Release <code>models-v1</code> e confere o SHA-256.</p>
+</li>
+<li><p><code>--profile</code>: tempo de cada passada dividido por fase, nas estatísticas.</p>
+</li>
+<li><p><code>scripts/bench.ts</code> refeito como esteira de desempenho:</p>
+<ul>
+<li>cenários fixos, medianas e tempo por fase;</li>
+<li><code>--save</code> e <code>--compare</code> contra uma base, e <code>--ab</code> para comparar dois binários alternados na mesma sessão;</li>
+<li>sai com erro se alguma métrica piorar.</li>
+</ul>
+</li>
+<li><p><strong>Phi-4-mini-instruct (Microsoft, 3,8B)</strong>, o primeiro modelo fora da família Qwen: 17% melhor em português (bits
+por byte) e certo em contas e comandos em que o Qwen 0,5B errava; cerca de 4 tokens/s neste notebook. Detalhes
+e validação em <a href="/decisoes/">DECISIONS.md</a>, iteração 6.</p>
+<ul>
+<li>Chaves opcionais <code>rotary_dim</code> e <code>rope_attention_factor</code> na config (RoPE parcial e escalado).</li>
+<li>Tokenizer <code>o200k</code> (o do GPT-4o), <code>.qbp</code> v2 e template de chat do Phi; o v1 do Qwen segue idêntico.</li>
+</ul>
+</li>
+<li><p><code>scripts/convert.ts</code>: conversor em TypeScript (Qwen2 e Phi-3), no lugar do Python. Reproduz os arquivos do Qwen
+byte a byte. <code>fetch-qwen2</code> e <code>fetch-phi3</code> baixam os originais fixados e conferem o SHA-256.</p>
+</li>
+<li><p><code>scripts/ref/</code>: implementação de referência do Phi-4-mini em TypeScript (double), para validar o runtime.</p>
+</li>
+<li><p><code>scripts/gen-unicode.ts</code>: gerador das tabelas Unicode em TypeScript (classes no Unicode 16.0, NFC no 15.0).</p>
+</li>
+</ul>
+<h3 id="alterado-3">Alterado<a class="anchor" aria-label="Link da seção" href="#alterado-3"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><ul>
+<li>O limite de memória padrão passou a ser 512 MiB mais o cache de atenção de até 2048 posições, então modelos
+maiores abrem sem <code>--memory-mib</code>. Com a opção, o limite é exatamente o pedido.</li>
+<li><strong>Leitura do prompt de 21% a 39% mais rápida</strong>, e primeiro token de 17% a 26% mais cedo, em duas medições A/B.
+Quantização, ativação e normalização passaram a usar AVX2 e todas as threads; antes eram 23% do tempo numa thread só.
+Detalhes em <a href="/decisoes/">DECISIONS.md</a>, iteração 5.</li>
+<li>Exponencial própria (corretamente arredondada em mais de 99,99% das entradas), idêntica no escalar e no AVX2 e em
+qualquer sistema operacional. Os números mudam no último bit em casos raros. A perplexidade foi de 11,3885 para
+11,3681.</li>
+<li>Com as ferramentas ligadas, o chat leva cerca de 5,5 s a mais para abrir: o prompt de sistema vai de 31 para 397
+tokens (279 com as de data e mais 118 da <code>calcular</code>). <code>--no-tools</code> volta ao comportamento anterior.</li>
+<li><code>.env</code> e <code>.env.*</code> ficam fora do Git (o token do Hugging Face mora ali).</li>
+</ul>
+<h2 id="020--2026-11-06">0.2.0 — 2026-11-06<a class="anchor" aria-label="Link da seção" href="#020--2026-11-06"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><p>Reescrita do runtime para eficiência e para uso em produção. Números e justificativas em
+<a href="/decisoes/">docs/DECISIONS.md</a>.</p>
+<h3 id="adicionado-4">Adicionado<a class="anchor" aria-label="Link da seção" href="#adicionado-4"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><ul>
+<li><strong>Executável único estilo llamafile</strong>: <code>smolmoe-bundle</code> (contêiner v3 com config e tokenizer embutidos; <code>--exe</code> anexa ao
+runtime) e <code>make qwen-pt</code>. Sem <code>--model</code>, o runtime usa o modelo anexado a si mesmo.</li>
+<li><strong>Chat multi-turno</strong> (<code>-i</code>, padrão sem <code>--prompt</code>) com cache KV reaproveitado, <code>/limpar</code> e <code>/sair</code>; entrada UTF-8 correta
+no console do Windows.</li>
+<li>Mensagens de erro do Windows em UTF-8 (antes saíam na codepage local).</li>
+<li>Formato Q5 (dtype 2, 22 bytes por 32 pesos) e a ferramenta <code>smolmoe-quantize</code>: 39% menos memória por +1,7% de
+perplexidade. Opcional; não acelera no hardware medido.</li>
+<li><code>--perplexity</code>: NLL e perplexidade do prompt com teacher forcing; texto de avaliação em <code>tests/goldens/eval-pt.txt</code>.</li>
+<li>Kernels AVX2 agora exigem F16C (presente em todo CPU com AVX2 do mercado).</li>
+<li>Suporte nativo a Windows (MinGW-w64 GCC/Clang): argv em UTF-8, console em UTF-8 e build estático em <code>make release</code>.</li>
+<li>Pool de threads determinístico (<code>--threads</code>, padrão: núcleos físicos).</li>
+<li>Prefill em lote (<code>--batch</code>, padrão 32) com kernel AVX2 de 4 tokens por linha de pesos.</li>
+<li>Amostragem com <code>--top-k</code> (padrão 40) e <code>--top-p</code> (padrão 0,95).</li>
+<li><code>--version</code>, e os campos <code>version</code>, <code>threads</code>, <code>batch</code> e <code>mapped_bytes</code> nas estatísticas.</li>
+<li>Suíte de testes: unitários em C (kernels, f16, pool) e integração em TypeScript/Bun (55 testes).</li>
+<li>Scripts <code>bench.ts</code>, <code>compare-traces.ts</code> e <code>make-fixture.ts</code>. CI para Linux, Windows e macOS.</li>
+</ul>
+<h3 id="alterado-incompatível">Alterado (incompatível)<a class="anchor" aria-label="Link da seção" href="#alterado-incompatível"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><ul>
+<li>Os pesos agora são mapeados em memória. <code>--memory-mib</code> limita só o heap (KV, ativações, tokenizer); antes incluía um
+cache de pesos.</li>
+<li>As ativações são quantizadas em Q8 antes de cada produto matricial. Os logits diferem da v0.1 em +0,05% de
+perplexidade, e hashes antigos de <code>--hash-logits</code> não valem mais.</li>
+<li>O limite do prompt passou de <code>context-1</code> bytes para <code>4 × context</code> bytes; a checagem real é sobre os tokens.</li>
+<li>Os arquivos de saída (<code>--trace</code>, <code>--token-ids</code>, <code>--stats</code>) são escritos em modo binário (LF em todas as plataformas).</li>
+<li>Os modelos foram movidos de <code>examples/</code> para <code>models/</code> e saíram do controle de versão.</li>
+</ul>
+<h3 id="removido">Removido<a class="anchor" aria-label="Link da seção" href="#removido"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><ul>
+<li><code>--drop-cache</code> e os campos <code>cache_hits</code>, <code>cache_misses</code>, <code>read_bytes</code>, <code>expert_read_bytes</code> e <code>cache_bytes</code>, que só
+faziam sentido com o cache de tiles.</li>
+<li>O binário Linux pré-compilado, as evidências de validação da v0.1 e os testes em Python.</li>
+</ul>
+<h2 id="010--2026-11-05">0.1.0 — 2026-11-05<a class="anchor" aria-label="Link da seção" href="#010--2026-11-05"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><p>Versão inicial: runtime de uma thread com cache de tiles sobre <code>pread</code>, só Linux.</p>
+</div>
+  <nav class="pager" aria-label="Continuar lendo"><a href="/roadmap/"><small>Anterior</small>Roadmap <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></a><a href="/contribuir/"><small>Próxima</small>Como contribuir <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a></nav>
+  </article>
+  <aside><b><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h.01"/><path d="M3 12h.01"/><path d="M3 19h.01"/><path d="M8 5h13"/><path d="M8 12h13"/><path d="M8 19h13"/></svg> Nesta página</b><a href="#não-lançado">Não lançado</a><a href="#060--2026-12-22">0.6.0 — 2026-12-22</a><a href="#050--2026-11-08">0.5.0 — 2026-11-08</a><a href="#040--2026-11-07">0.4.0 — 2026-11-07</a><a href="#031--2026-11-07">0.3.1 — 2026-11-07</a><a href="#030--2026-11-07">0.3.0 — 2026-11-07</a><a href="#020--2026-11-06">0.2.0 — 2026-11-06</a><a href="#010--2026-11-05">0.1.0 — 2026-11-05</a><a href="#conteudo" class="top"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg> Voltar ao topo</a></aside></div>
+  <footer><a href="https://github.com/ktfth/smolmoe-c99/tree/11f25e47e7d0b19dadd5e428c993ff56af73a6d7">smolmoe-c99 · main @ 11f25e4</a><span>Revisão de 27/12/2026</span><a href="/licencas/">Licenças</a></footer>
+  </main></div><dialog aria-label="Buscar na documentação"><div class="entry"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg><input type="search" placeholder="Pesquisar guias, comandos e modelos..." aria-label="Termo de busca" autocomplete="off" autofocus><button aria-label="Fechar busca">Esc</button></div><div id="hits"></div><div class="hint">↑ ↓ Navegar · Enter Abrir · Esc Fechar</div></dialog><div role="status" id="toast"></div></body></html>

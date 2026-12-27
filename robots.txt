@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://smolmoe-c99.aldeia-viva.com.br/sitemap.xml

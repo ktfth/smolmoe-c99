@@ -1,0 +1,322 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Inventário local | Documentação smolmoe-c99</title>
+  <meta name="description" content="Entenda o que o smolmoe-inventario registra em máquinas Linux e Windows e como comparar dois relatórios."><link rel="canonical" href="https://smolmoe-c99.aldeia-viva.com.br/inventario/">
+  <link rel="alternate" type="text/markdown" href="https://smolmoe-c99.aldeia-viva.com.br/inventario/index.md">
+  <meta property="og:type" content="article"><meta property="og:site_name" content="smolmoe-c99">
+  <meta property="og:locale" content="pt_BR"><meta property="og:url" content="https://smolmoe-c99.aldeia-viva.com.br/inventario/">
+  <meta property="og:title" content="Inventário local | Documentação smolmoe-c99"><meta property="og:description" content="Entenda o que o smolmoe-inventario registra em máquinas Linux e Windows e como comparar dois relatórios.">
+  <meta property="og:image" content="https://smolmoe-c99.aldeia-viva.com.br/social.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="smolmoe-c99 · Inferência local de LLMs na CPU">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://smolmoe-c99.aldeia-viva.com.br/#site","url":"https://smolmoe-c99.aldeia-viva.com.br/","name":"smolmoe-c99","inLanguage":"pt-BR"},{"@type":"SoftwareSourceCode","@id":"https://smolmoe-c99.aldeia-viva.com.br/#software","name":"smolmoe-c99","alternateName":"smolmoe","programmingLanguage":"C99","codeRepository":"https://github.com/ktfth/smolmoe-c99","license":"https://github.com/ktfth/smolmoe-c99/blob/11f25e47e7d0b19dadd5e428c993ff56af73a6d7/LICENSE","description":"Execute modelos de linguagem localmente na CPU com o smolmoe em C99. Instalação, exemplos, modelos Qwen, CLI e WebAssembly em português."},{"@type":"TechArticle","name":"Inventário local | Documentação smolmoe-c99","headline":"Inventário local","description":"Entenda o que o smolmoe-inventario registra em máquinas Linux e Windows e como comparar dois relatórios.","url":"https://smolmoe-c99.aldeia-viva.com.br/inventario/","inLanguage":"pt-BR","isPartOf":{"@id":"https://smolmoe-c99.aldeia-viva.com.br/#site"},"about":{"@id":"https://smolmoe-c99.aldeia-viva.com.br/#software"},"isBasedOn":"https://github.com/ktfth/smolmoe-c99/blob/11f25e47e7d0b19dadd5e428c993ff56af73a6d7/docs/INVENTARIO.md"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Introdução","item":"https://smolmoe-c99.aldeia-viva.com.br/"},{"@type":"ListItem","position":2,"name":"Inventário local","item":"https://smolmoe-c99.aldeia-viva.com.br/inventario/"}]}]}</script>
+  <link rel="icon" href="/logo.svg" type="image/svg+xml"><link rel="preload" href="/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <script>try{if(localStorage.theme==='light')document.documentElement.dataset.theme='light'}catch{}</script>
+  <link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script></head>
+  <body><a class="skip" href="#conteudo">Ir para o conteúdo</a>
+<header><div class="bar">
+<button id="menu" aria-label="Menu de navegação" aria-controls="sidebar" aria-expanded="false"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button>
+<a href="/" class="brand"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 36 36" width="34" height="34"><path fill="#16af9a" d="M1 24.5 18 34l17-9.5-5-2.8-12 6.7-12-6.7z"/><path fill="#30debc" d="M1 17.8 18 27l17-9.2-5-2.9-12 6.6-12-6.6z"/><path fill="#66f6d2" fill-rule="evenodd" d="M1 10.9 18 1.5l17 9.4-17 9.3zm10.2 0 6.8 3.7 6.8-3.7L18 7.2z"/></svg><strong>smolmoe<span>-c99</span></strong></a>
+<button id="search" aria-label="Buscar na documentação" aria-keyshortcuts="Control+K Meta+K"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg><span>Buscar na documentação...</span><kbd>Ctrl K</kbd></button>
+<div class="tools"><a href="https://github.com/ktfth/smolmoe-c99" aria-label="GitHub do smolmoe"><svg aria-hidden="true" fill="currentColor" width="20" height="20" viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg><span>GitHub <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></span></a><button id="theme" aria-label="Alternar tema"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg></button></div>
+</div></header><div class="shell"><div class="overlay"></div><nav id="sidebar" aria-label="Documentação"><section><h2>Primeiros passos</h2><a href="/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>Introdução</a><a href="/instalacao/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>Instalação</a><a href="/inicio-rapido/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z"/></svg>Início rápido</a><a href="/modelos/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3z"/><path d="m7 16.5-4.74-2.85"/><path d="m7 16.5 5-3"/><path d="M7 16.5v5.17"/><path d="M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5z"/><path d="m17 16.5-5-3"/><path d="m17 16.5 4.74-2.85"/><path d="M17 16.5v5.17"/><path d="M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0z"/><path d="M12 8 7.26 5.15"/><path d="m12 8 4.74-2.85"/><path d="M12 13.5V8"/></svg>Modelos</a></section><section><h2>Guias de uso</h2><a href="/execucao/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m10.586 5.414-5.172 5.172"/><path d="m18.586 13.414-5.172 5.172"/><path d="M6 12h12"/><circle cx="12" cy="20" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="20" cy="12" r="2"/><circle cx="4" cy="12" r="2"/></svg>Modos de execução</a><a href="/terminal/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19h8"/><path d="m4 17 6-6-6-6"/></svg>Linha de comando</a><a href="/desktop/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg>Interface desktop</a><a href="/webassembly/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>WebAssembly</a><a href="/manuais/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></svg>Manuais offline</a><a href="/portugues/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>Português do Brasil</a><a href="/inventario/" aria-current="page"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>Inventário local</a></section><section><h2>Referência</h2><a href="/cli/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m7 11 2-2-2-2"/><path d="M11 13h4"/><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/></svg>Opções da CLI</a><a href="/arquitetura/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20v2"/><path d="M12 2v2"/><path d="M17 20v2"/><path d="M17 2v2"/><path d="M2 12h2"/><path d="M2 17h2"/><path d="M2 7h2"/><path d="M20 12h2"/><path d="M20 17h2"/><path d="M20 7h2"/><path d="M7 20v2"/><path d="M7 2v2"/><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg>Arquitetura</a><a href="/formato/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 12.5 8 15l2 2.5"/><path d="m14 12.5 2 2.5-2 2.5"/></svg>Formato binário</a><a href="/compilacao/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"/></svg>Compilação</a><a href="/gentoo/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 7.7c0-.6-.4-1.2-.8-1.5l-6.3-3.9a1.72 1.72 0 0 0-1.7 0l-10.3 6c-.5.2-.9.8-.9 1.4v6.6c0 .5.4 1.2.8 1.5l6.3 3.9a1.72 1.72 0 0 0 1.7 0l10.3-6c.5-.3.9-1 .9-1.5Z"/><path d="M10 21.9V14L2.1 9.1"/><path d="m10 14 11.9-6.9"/><path d="M14 19.8v-8.1"/><path d="M18 17.5V9.4"/></svg>Gentoo e Podman</a></section><section><h2>Pesquisa e testes</h2><a href="/experimentos/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Testes locais</a><a href="/modos-de-busca/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Modos de busca</a><a href="/topicos/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Busca por tópico</a><a href="/carga/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Teste de carga</a><a href="/granite/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Granite e manuais</a><a href="/plano-destilacao/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Plano de destilação</a><a href="/destilacao/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Protocolo experimental</a><a href="/resultados/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Resultados</a><a href="/plano-defesa/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Plano de inventário</a></section><section><h2>Projeto</h2><a href="/decisoes/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6a9 9 0 0 0-9 9V3"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/></svg>Decisões técnicas</a><a href="/roadmap/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg>Roadmap</a><a href="/versoes/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>Histórico de versões</a><a href="/contribuir/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" x2="6" y1="9" y2="21"/></svg>Como contribuir</a><a href="/seguranca/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>Segurança</a><a href="/licencas/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="m19 8 3 8a5 5 0 0 1-6 0zV7"/><path d="M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1"/><path d="m5 8 3 8a5 5 0 0 1-6 0zV7"/><path d="M7 21h10"/></svg>Licenças</a></section></nav>
+  <main id="conteudo" tabindex="-1" class="doc">
+  <div class="reading"><article>
+  <div class="crumbs"><a href="/">Documentação</a> <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg> Guias de uso</div>
+  <h1>Inventário local</h1><p class="summary">Entenda o que o smolmoe-inventario registra em máquinas Linux e Windows e como comparar dois relatórios.</p>
+  <div class="meta"><a href="https://github.com/ktfth/smolmoe-c99/blob/11f25e47e7d0b19dadd5e428c993ff56af73a6d7/docs/INVENTARIO.md"><svg aria-hidden="true" fill="currentColor" width="20" height="20" viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg> Fonte <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a><a href="/inventario/index.md"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg> Markdown</a></div>
+  <details class="local"><summary>Nesta página <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><a href="#o-que-entra-no-relatório">O que entra no relatório</a><a href="#uso-diário-com-cron">Uso diário com cron</a><a href="#disco-de-outra-máquina">Disco de outra máquina</a><a href="#o-que-o-relatório-garante">O que o relatório garante</a><a href="#limites">Limites</a><a href="#windows">Windows</a></details>
+  <div class="prose" ><p>Fotografa, só lendo, o que importa para a defesa de uma máquina Linux ou Windows, e mostra o que mudou desde a última
+fotografia. O que segue vale para o Linux; o Windows tem <a href="#windows">a sua seção</a>. Não usa modelo, não executa outros programas, não acessa a rede e não altera nada.</p>
+<div class="sample"><div class="language"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19h8"/><path d="m4 17 6-6-6-6"/></svg>sh</div><button class="copy" aria-label="Copiar código" title="Copiar código"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button><pre tabindex="0"><code>make inventario                                        <span class="hljs-comment"># o programa e os testes dele (fora de `make`)</span>
+<span class="hljs-built_in">sudo</span> build/smolmoe-inventario <span class="hljs-attr">--saida</span> base.txt         <span class="hljs-comment"># fotografia de referência</span>
+<span class="hljs-built_in">sudo</span> build/smolmoe-inventario <span class="hljs-attr">--saida</span> hoje.txt
+build/smolmoe-inventario <span class="hljs-attr">--comparar</span> base.txt hoje.txt  <span class="hljs-comment"># 0: nada mudou, 1: mudou, 2: erro</span></code></pre></div><p>O relatório é gravado com permissão <code>0600</code> (é a visão de root sobre a máquina), por um arquivo temporário exclusivo
+renomeado no fim.</p>
+<p>Saída de <code>--comparar</code>:</p>
+<div class="sample"><div class="language"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19h8"/><path d="m4 17 6-6-6-6"/></svg>text</div><button class="copy" aria-label="Copiar código" title="Copiar código"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button><pre tabindex="0"><code>+	porta	tcp 0.0.0.0:4444	processo=nc uid=1000 exposta=sim
++	inicio	/etc/cron.d/miner	sha256=3f1c...
+~	config	/etc/ssh/sshd_config	modo=0644 dono=0 sha256=aaaa... -&gt; modo=0644 dono=0 sha256=bbbb...
++	nota	sem acesso: /etc/sudoers.d	
+-	usuario	bob	uid=1001 shell=/bin/bash</code></pre></div><h2 id="o-que-entra-no-relatório">O que entra no relatório<a class="anchor" aria-label="Link da seção" href="#o-que-entra-no-relatório"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Categoria</th>
+<th>Fonte</th>
+<th>Por quê</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>porta</code></td>
+<td><code>/proc/net/{tcp,tcp6,udp,udp6}</code> + <code>/proc/*/fd</code></td>
+<td>Serviço novo escutando; <code>exposta=sim</code> quando não é só loopback</td>
+</tr>
+<tr>
+<td><code>usuario</code></td>
+<td><code>/etc/passwd</code></td>
+<td>Contas com shell de login ou uid 0</td>
+</tr>
+<tr>
+<td><code>admin</code></td>
+<td><code>/etc/group</code> + gid de <code>/etc/passwd</code></td>
+<td>Membros de <code>root</code>, <code>sudo</code>, <code>wheel</code>, <code>admin</code>, <code>docker</code>, <code>lxd</code>, <code>libvirt</code>, <code>disk</code> (todos equivalem a root ou leem discos), listados no grupo ou com ele como grupo primário</td>
+</tr>
+<tr>
+<td><code>suid</code></td>
+<td><code>/usr</code>, <code>/bin</code>, <code>/sbin</code>, <code>/opt</code>, <code>/etc</code></td>
+<td>Binários SUID/SGID com modo, dono e SHA-256 completo: um novo, ou um trocado, é sinal forte</td>
+</tr>
+<tr>
+<td><code>gravavel</code></td>
+<td>as mesmas pastas</td>
+<td>Arquivos e pastas graváveis por todos (sem sticky bit)</td>
+</tr>
+<tr>
+<td><code>inicio</code></td>
+<td>cron, systemd (<code>/etc</code> e <code>~/.config</code>, <code>~/.local/share</code>), <code>rc.local</code>, <code>init.d</code>, <code>rc?.d</code>, <code>profile.d</code>, autostart, <code>.bashrc</code>/<code>.bash_profile</code>/<code>.bash_login</code>/<code>.profile</code>/<code>.zshrc</code> dos usuários, <code>ld.so.preload</code></td>
+<td>Onde persistência costuma ser plantada; arquivos com modo, dono e hash; links com o destino e o hash do arquivo de destino (um serviço habilitado por link muda no destino)</td>
+</tr>
+<tr>
+<td><code>config</code></td>
+<td><code>sshd_config</code>, <code>sudoers</code>, <code>pam.d</code>, <code>hosts</code>, <code>ld.so.conf</code>, <code>nsswitch.conf</code></td>
+<td>Mudança em configuração de segurança</td>
+</tr>
+<tr>
+<td><code>chave_ssh</code></td>
+<td><code>~/.ssh/authorized_keys</code> de cada usuário</td>
+<td>Quem entra sem senha e com que opções (<code>command=</code>, <code>from=</code> por extenso); chave nova é o primeiro lugar a olhar</td>
+</tr>
+<tr>
+<td><code>alerta</code></td>
+<td>—</td>
+<td>Outro usuário com uid 0, conta sem senha (<code>/etc/shadow</code>), <code>ld.so.preload</code> presente; <code>conta_anormal</code> (conta que a glibc aceita mas que está escrita fora do padrão ou não cabe no relatório), <code>grupo_anormal</code> (grupo de admin com outro nome ou outro gid, ou cuja linha não pôde ser lida), <code>shadow_anormal</code> e <code>chave_anormal</code> (linha do shadow ou de <code>authorized_keys</code> que não pôde ser lida), <code>nao_regular</code> (FIFO, socket, dispositivo ou pasta no lugar de um arquivo esperado)</td>
+</tr>
+</tbody></table></div>
+<p>Linhas começando com <code>#</code> (host, data) não entram na comparação, com uma exceção: as <strong>notas</strong> (<code># nota:</code>, caminhos
+sem acesso, sistemas de arquivos montados dentro das pastas verificadas, erros de leitura) entram, como itens
+<code>nota</code>. Perder cobertura é uma mudança, e o <code>--comparar</code> também avisa quando o relatório novo tem notas.</p>
+<h2 id="uso-diário-com-cron">Uso diário com cron<a class="anchor" aria-label="Link da seção" href="#uso-diário-com-cron"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><div class="sample"><div class="language"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19h8"/><path d="m4 17 6-6-6-6"/></svg>sh</div><button class="copy" aria-label="Copiar código" title="Copiar código"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button><pre tabindex="0"><code><span class="hljs-comment"># /etc/cron.d/inventario  (como root)</span>
+15 6 * * * root /usr/local/bin/smolmoe-inventario <span class="hljs-attr">--saida</span> /var/lib/inventario/hoje.txt &amp;&amp; /usr/local/bin/smolmoe-inventario <span class="hljs-attr">--comparar</span> /var/lib/inventario/base.txt /var/lib/inventario/hoje.txt &gt; /var/lib/inventario/mudancas.txt</code></pre></div><p>Quando uma mudança for sua (atualização de pacote, porta nova de propósito), confira e promova: <code>cp hoje.txt base.txt</code>.</p>
+<h2 id="disco-de-outra-máquina">Disco de outra máquina<a class="anchor" aria-label="Link da seção" href="#disco-de-outra-máquina"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><p><code>--raiz /mnt/disco</code> lê um sistema montado, por exemplo o disco de uma máquina suspeita, sem iniciá-la. Portas
+ficam de fora (não há <code>/proc</code>), e o relatório registra isso como nota. Links simbólicos da imagem que levam para
+fora dela (<code>/home -&gt; /home</code>, <code>/etc/passwd -&gt; /etc/passwd</code>) não são seguidos: viram nota <code>fora da raiz</code>, para o
+relatório não descrever a máquina que faz a análise. Uma raiz inexistente ou sem <code>/etc/passwd</code> é erro (código 2) e
+nenhum relatório é gravado.</p>
+<h2 id="o-que-o-relatório-garante">O que o relatório garante<a class="anchor" aria-label="Link da seção" href="#o-que-o-relatório-garante"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><ul>
+<li><p><strong>Nenhuma conta que a glibc aceita some</strong> (nos arquivos locais; veja os limites). <code>/etc/passwd</code>, <code>/etc/shadow</code> e
+<code>/etc/group</code> são lidos como o <code>nss_files</code> da glibc lê:</p>
+<ul>
+<li>os brancos antes da linha são pulados, quantos forem, e comentários também;</li>
+<li>campos que faltam ficam vazios, e a linha termina no primeiro byte nulo;</li>
+<li>o <code>\r</code> final fica no último campo;</li>
+<li>o uid, o gid e os números do shadow passam pelo <code>strtoul</code> e precisam caber em 32 bits (<code>-0</code>, <code>+0</code>, <code> 0</code> e
+<code>000</code> são 0; <code>4294967296</code> e <code>-1</code>, que dá a volta para além de 32 bits, fazem a glibc recusar a linha);</li>
+<li>o shadow segue o parser da glibc (de 5 a 9 campos, conferido campo a campo com a <code>fgetspent</code>);</li>
+<li>até um defeito da glibc 2.30+ é reproduzido: uma linha recuada que termina sem <code>\n</code> (a última) ou que tem byte
+nulo é lida com os últimos bytes repetidos, como o PAM a lê.</li>
+</ul>
+<p>Conta escrita fora do padrão, com campo grande demais, em linha de mais de 8 KB ou sem nome vira alerta
+<code>conta_anormal</code> com o nome (cortado e marcado se preciso), o uid e o número da linha. Linha que a glibc recusa vira
+nota com o número da linha, uma por linha, para duas nunca virarem uma só no <code>--comparar</code>.</p>
+</li>
+<li><p><strong>Grupo de admin é pelo gid, não só pelo nome.</strong> O <code>initgroups</code> junta todo gid em que o usuário aparece, e o sudo
+casa <code>%sudo</code> pelo gid do <code>getgrnam</code> e pelo nome do <code>getgrgid</code>. Por isso conta como grupo de admin toda linha com o
+nome de um, ou com o gid de uma linha que tem esse nome. Outro nome com esse gid, ou outro gid com esse nome, vira
+alerta <code>grupo_anormal</code>, e os membros aparecem como <code>admin</code> do grupo canônico. Os membros são lidos como o
+<code>initgroups</code> lê, porque é ele que dá o privilégio ao login, ao sshd e ao sudo:</p>
+<ul>
+<li>linha inteira, sem a cauda repetida;</li>
+<li>brancos antes de cada membro pulados;</li>
+<li>linhas comentadas também: <code>#x:x:27:ana</code> dá o sudo à ana, embora o <code>getent</code> não mostre a linha, e vira alerta.</li>
+</ul>
+</li>
+<li><p><strong>Nada inventado.</strong> Uma linha longa nunca é partida: o resto dela não vira outra conta. Linha de <code>authorized_keys</code>
+ou de grupo de admin que não dá para ler inteira vira alerta; opções entre aspas em <code>authorized_keys</code> são lidas
+como o sshd lê; portas em <code>/proc/net</code> precisam ter exatamente 4 dígitos hex.</p>
+</li>
+<li><p><strong>Não trava e não abre o que não é arquivo.</strong> Abrir já é um ato: o <code>/dev/watchdog</code> arma na abertura, uma fita
+rebobina. Por isso o tipo é conferido antes de abrir e de novo no descritor aberto (o mesmo arquivo).</p>
+<ul>
+<li>FIFO, socket, dispositivo (um link para <code>/dev/zero</code>) ou pasta no lugar de um arquivo esperado vira alerta
+<code>nao_regular</code>, sem ser aberto. O sshd também recusa esses tipos.</li>
+<li>O hash abre com <code>O_NOFOLLOW</code>.</li>
+<li>Na máquina viva, rodando como root, os arquivos das homes (<code>authorized_keys</code>, <code>.bashrc</code> etc.) são abertos como o
+dono (grupos, egid e euid), como o sshd faz. Um link trocado depois da conferência não faz o root abrir o que só
+o root pode. Se a troca não pega, o arquivo não é aberto.</li>
+<li>Cada arquivo de texto é lido até 64 MiB e cada hash cobre até 256 MiB: um arquivo esparso de 1 TB no <code>$HOME</code> de
+um usuário vira nota, em vez de prender a execução do root.</li>
+<li>Com <code>--raiz</code>, o arquivo aberto é o caminho que o <code>realpath</code> confirmou dentro da imagem.</li>
+<li>O <code>--comparar</code> aceita arquivo comum ou pipe (<code>--comparar base.txt &lt;(ssh host smolmoe-inventario)</code>).</li>
+</ul>
+</li>
+<li><p><strong>Linhas limitadas.</strong> Nenhum item passa de 8191 bytes: campos enormes são cortados sem partir caractere UTF-8 e
+marcados com <code> [cortado]</code>; muitos detalhes na mesma chave terminam em <code>, ...</code>. Todo relatório que o programa
+escreve, o <code>--comparar</code> lê.</p>
+</li>
+<li><p><strong>Relatório danificado é recusado</strong>, nunca lido pela metade: linha sem dois tabs, com byte de controle ou longa
+demais, ou um número de itens diferente do declarado no cabeçalho (arquivo cortado).</p>
+</li>
+</ul>
+<p>Como é testado (<code>tests/test_inventory.c</code>, roda em <code>make inventario</code> e sob ASan/UBSan no CI, pelo <code>make sanitize</code>):
+sistemas aleatórios com o resultado esperado calculado à parte no teste (oráculo: nem item a mais nem a menos);
+fuzz dos arquivos do sistema (passwd, group, shadow, <code>/proc/net</code>, <code>authorized_keys</code>) com checagem de que cada item
+aponta para algo que está na entrada e, onde há glibc, de que toda conta com uid 0 que a própria <code>fgetpwent</code> lê e
+toda senha vazia que a <code>fgetspent</code> lê aparecem no relatório; FIFOs (sem escritor e com um escritor de bytes nulos sem fim) e arquivos esparsos de 4 GiB,
+coletados num processo filho com 5 s de limite; fuzz do leitor de relatórios e do diff (aplicar o diff ao relatório
+antigo precisa dar o novo). <code>SM_FUZZ_ITERS=20000 build/test-inventory</code> roda uma bateria maior.</p>
+<h2 id="limites">Limites<a class="anchor" aria-label="Link da seção" href="#limites"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><ul>
+<li><strong>Como usuário comum</strong> não lê <code>/etc/shadow</code>, crontabs de outros usuários nem o dono de sockets de outros processos;
+esses caminhos aparecem como notas. Rode como root.</li>
+<li><strong>Não detecta rootkit de kernel:</strong> um kernel comprometido pode mentir em <code>/proc</code> e no sistema de arquivos. Para isso,
+rode <code>--raiz</code> a partir de um sistema limpo (pendrive) contra o disco montado.</li>
+<li><strong>Binário comum trocado passa batido.</strong> Só os SUID/SGID têm hash: um <code>sshd</code>, <code>pam_unix.so</code> ou libc substituído
+(o trojan de userland clássico) não aparece no <code>--comparar</code>. Também ficam de fora <code>modprobe.d</code>, <code>udev/rules.d</code>,
+<code>update-motd.d</code>, <code>apt.conf.d</code>, <code>NetworkManager/dispatcher.d</code> e <code>~/.ssh/rc</code>. Para verificar pacotes, use o
+gerenciador da distribuição (<code>debsums</code>, <code>rpm -Va</code>) a partir de um sistema limpo.</li>
+<li><strong>A leitura reproduz a glibc 2.30 em diante</strong> (conferida na 2.39). Em musl (Alpine) ou numa glibc mais antiga, a
+própria máquina pode ler uma linha fora do padrão de outro jeito: a cauda repetida de uma linha recuada, por
+exemplo, só existe na glibc 2.30+. Uma conta assim pode sair como nota em vez de alerta, ou o contrário. A musl
+não tem comentário no <code>/etc/passwd</code>: para ela, <code>#evil:x:0:0::/root:/bin/sh</code> (sete campos, uid e gid só com
+dígitos ou vazios) é uma conta que o <code>getpwnam</code> acha, de qualquer comprimento, com o uid módulo 2^32. O inventário
+a registra como nota (<code>comentário para a glibc, mas conta uid=0 para a musl</code>, com o uid que a musl lê), não como
+alerta nem como <code>usuario</code>, e não confere a senha dela no shadow. O mesmo vale para uma linha com uid ou gid vazio
+(<code>vazio:x::0::/root:/bin/sh</code>), que a glibc recusa e a musl lê como 0: a nota diz <code>não é conta para a glibc, mas conta uid=0 para a musl</code>.</li>
+<li><strong>Só os arquivos locais.</strong> Contas vindas de outro módulo NSS (LDAP, SSSD, um <code>libnss_*.so</code> plantado) não aparecem;
+o <code>/etc/nsswitch.conf</code> é acompanhado em <code>config</code>, então uma mudança nele aparece no <code>--comparar</code>. Linhas <code>+</code>/<code>-</code>
+do nss_compat em <code>/etc/passwd</code> são lidas como contas comuns; o que elas incluem do NIS/LDAP não é consultado.</li>
+<li><strong>Atualizações de pacote mudam hashes</strong> (<code>~</code> em <code>suid</code>, <code>inicio</code>, <code>config</code>). Isso é esperado: confira e promova a base.</li>
+<li><strong>Portas UDP efêmeras</strong> de alguns programas (clientes mDNS, navegadores) podem aparecer e sumir entre execuções.</li>
+<li>O <strong>número</strong> de itens não tem teto: uma máquina com milhares de binários SUID gera um relatório grande. Cada linha é
+limitada; o arquivo inteiro, não.</li>
+<li><strong>Guarde a base fora da máquina</strong> (ou assinada): quem tem root pode reescrever <code>base.txt</code>.</li>
+<li>Em macOS lê o que existe e deixa o resto de fora.</li>
+</ul>
+<h2 id="windows">Windows<a class="anchor" aria-label="Link da seção" href="#windows"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><div class="sample"><div class="language"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19h8"/><path d="m4 17 6-6-6-6"/></svg>powershell</div><button class="copy" aria-label="Copiar código" title="Copiar código"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button><pre tabindex="0"><code>make inventario                                                  <span class="hljs-comment"># o programa e as duas suítes de teste</span>
+build\smolmoe<span class="hljs-literal">-inventario</span>.exe <span class="hljs-literal">--saida</span> base.txt                    <span class="hljs-comment"># num terminal de administrador, para ver mais</span>
+build\smolmoe<span class="hljs-literal">-inventario</span>.exe <span class="hljs-literal">--saida</span> hoje.txt
+build\smolmoe<span class="hljs-literal">-inventario</span>.exe <span class="hljs-literal">--comparar</span> base.txt hoje.txt        <span class="hljs-comment"># os mesmos códigos: 0, 1 e 2</span></code></pre></div><p>O formato do relatório e o <code>--comparar</code> são os mesmos do Linux. A coleta usa só APIs nativas de leitura (Registro,
+gerenciador de serviços, Agendador e WMI por COM, IP Helper, NetAPI, WinVerifyTrust) e não executa nenhum programa.
+Precisa do Windows 8 ou mais novo, em 64 bits.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Categoria</th>
+<th>Fonte</th>
+<th>O que traz</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>inicio</code></td>
+<td><code>Run</code> e <code>RunOnce</code> em <code>HKLM</code> e em cada hive de usuário carregado, nas visões de 64 e de 32 bits (<code>WOW6432Node</code>); pasta Inicializar de todos e de cada perfil</td>
+<td>Tipo e texto do valor; atalho com hash, destino e argumentos</td>
+</tr>
+<tr>
+<td><code>servico</code></td>
+<td>Gerenciador de serviços, cruzado com a chave <code>Services</code></td>
+<td>Início, conta, comando, <code>servicedll</code> (o código real de quem roda no <code>svchost</code>) e comando em caso de falha, com <code>usado=não</code> quando nenhuma ação o chama</td>
+</tr>
+<tr>
+<td><code>driver</code></td>
+<td>idem</td>
+<td>Início, tipo e imagem. Driver não tem conta</td>
+</tr>
+<tr>
+<td><code>tarefa</code></td>
+<td>Agendador, com pastas e tarefas ocultas</td>
+<td>Habilitada, conta, gatilhos, cada ação na ordem, a DLL dos handlers COM (inclusive a registrada por um usuário) e o hash da definição</td>
+</tr>
+<tr>
+<td><code>wmi_filtro</code>, <code>wmi_consumidor</code>, <code>wmi_vinculo</code></td>
+<td><code>ROOT\subscription</code></td>
+<td>Quando dispara, o que roda e a ligação entre os dois</td>
+</tr>
+<tr>
+<td><code>usuario</code></td>
+<td>Contas locais</td>
+<td>SID, ativa, exigência e validade de senha</td>
+</tr>
+<tr>
+<td><code>admin</code></td>
+<td>Grupo <code>S-1-5-32-544</code>, com qualquer nome</td>
+<td>SID de cada membro; o nome só quando a conta é local</td>
+</tr>
+<tr>
+<td><code>binario</code></td>
+<td>Todo arquivo apontado pelos itens acima</td>
+<td>SHA-256, assinatura Authenticode (embutida ou por catálogo) e assinante; ou <code>arquivo=ausente</code>, <code>sem-acesso</code> ou <code>não-aberto</code></td>
+</tr>
+<tr>
+<td><code>porta</code> (volátil)</td>
+<td>IP Helper, TCP em escuta e UDP vinculado, IPv4 e IPv6</td>
+<td>Processo, caminho, serviços do processo e <code>exposta</code></td>
+</tr>
+<tr>
+<td><code>servico_usuario</code> (volátil)</td>
+<td>Cópias de serviço criadas a cada logon (<code>CDPUserSvc_2cdc32</code>)</td>
+<td>Como <code>servico</code>; o modelo, estável, fica em <code>servico</code></td>
+</tr>
+<tr>
+<td><code>tarefa_estado</code> (volátil)</td>
+<td>Agendador</td>
+<td>Pronta, em execução, na fila ou desabilitada</td>
+</tr>
+</tbody></table></div>
+<p>Os outros itens apontam para o <code>binario</code> pelo caminho. Um <code>svchost.exe</code> atualizado é um <code>~</code>, não duzentos.</p>
+<h3 id="o-que-muda-sozinho">O que muda sozinho<a class="anchor" aria-label="Link da seção" href="#o-que-muda-sozinho"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><p>As três categorias marcadas como voláteis mudam sem que ninguém mexa na máquina: portas UDP efêmeras e de RPC, sufixo
+dos serviços a cada logon, tarefa em execução. As outras não mudam entre duas execuções seguidas (o teste confere).
+Entre dias, também mudam sem ataque: atualizações (<code>binario</code>, tarefas do Windows Update), notas de usuário com ou sem
+sessão aberta, e a diferença entre rodar como administrador ou não. <strong>Compare sempre relatórios feitos do mesmo jeito.</strong></p>
+<h3 id="o-que-o-relatório-garante-no-windows">O que o relatório garante no Windows<a class="anchor" aria-label="Link da seção" href="#o-que-o-relatório-garante-no-windows"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><ul>
+<li><strong>Fatos, não veredito.</strong> <code>assinatura=ausente</code> ou <code>inválida</code> diz o que a verificação local respondeu. Muito programa
+legítimo não é assinado, e há malware assinado.</li>
+<li><strong>Nenhum caminho de rede encontrado no sistema é aberto.</strong> Abrir <code>\\servidor\x.exe</code> já envia as credenciais NTLM de quem roda. Por isso
+caminhos UNC, dispositivos, unidades de rede e arquivos sob demanda (OneDrive) são recusados antes de qualquer
+abertura e viram nota. Junções e links são seguidos à mão, uma pasta por vez, e o destino passa pela mesma regra; as
+pastas do caminho ficam presas enquanto o arquivo é lido, para ninguém trocá-las por um link, e uma pasta que não
+pode ser presa é recusada. (Os arquivos que você mesmo passa ao <code>--comparar</code> são abertos como estão.)</li>
+<li><strong>Assinatura sem consulta à internet:</strong> sem revogação, e só com o que já está em cache nesta máquina. Um certificado
+intermediário que ela nunca viu sai como <code>cadeia incompleta sem rede</code>.</li>
+<li><strong>Atalho não é resolvido.</strong> O destino é lido do arquivo; <code>IShellLink::Resolve</code> procuraria na rede e poderia
+regravar o atalho.</li>
+<li><strong>O programa que o Windows provavelmente abriria.</strong> Caminho com espaço e sem aspas é testado na ordem do
+<code>CreateProcess</code> (<code>C:\Program.exe</code> antes de <code>C:\Program Files\...</code>) e marcado <code>sem_aspas=sim</code>. Nome sem pasta é
+procurado em <code>System32</code>, na pasta do Windows e no PATH da máquina. A linha original vai sempre junto. As variáveis são as da máquina ou do
+dono da chave, nunca as de quem roda o inventário.</li>
+<li><strong>Texto estranho não se confunde.</strong> Caractere de controle vira <code>?</code> e valor longo é cortado, sempre com o SHA-256 do
+original ao lado. Um item que não cabe na linha começa com <code>sha256_detalhe=</code>, do detalhe inteiro. Valor de Registro sem terminador nulo é lido até o fim dos dados.</li>
+<li><strong><code>--saida</code></strong> cria um temporário exclusivo com acesso só para o usuário atual e Administradores, e o renomeia pelo
+próprio arquivo aberto. Se falhar, o relatório antigo continua como estava. O SYSTEM não está na lista: um backup que
+roda como SYSTEM pode precisar do privilégio de backup para lê-lo.</li>
+</ul>
+<h3 id="limites-do-windows">Limites do Windows<a class="anchor" aria-label="Link da seção" href="#limites-do-windows"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><ul>
+<li><strong>Sem administrador, há perda que não dá para enumerar.</strong> O gerenciador de serviços e o Agendador omitem, sem erro, o
+que o usuário não pode ver. O relatório abre com uma nota dizendo isso; serviço que aparece no Registro e não na lista
+ganha nota própria.</li>
+<li><strong><code>--saida</code> recusa FAT32 e exFAT</strong> (a maioria dos pendrives), que não guardam permissões. Grave num disco NTFS e copie
+depois, sabendo que a cópia fica sem proteção. Também recusa pasta de rede.</li>
+<li><strong><code>exposta=sim</code> quer dizer &quot;fora do loopback&quot;</strong>, não que o firewall deixe chegar até lá. UDP não tem &quot;escuta&quot;: entra
+toda porta vinculada, inclusive de quem só envia.</li>
+<li><strong>Só hives carregados.</strong> As chaves <code>Run</code> de um usuário sem sessão ficam de fora, com nota. Dele, é lida a pasta
+Inicializar padrão; se ele a mudou de lugar, só o hive diria.</li>
+<li><strong>Outros pontos de início ficam de fora:</strong> <code>Winlogon</code>, <code>AppInit_DLLs</code>, <code>Image File Execution Options</code>, pacotes LSA,
+extensões do Explorer e do navegador, perfis do PowerShell, políticas de grupo e outros namespaces do WMI. O argumento
+de um <code>rundll32</code> ou <code>powershell</code> aparece no comando, mas a DLL ou o script dele não ganha hash.</li>
+<li><strong>Unidades virtuais</strong> de programas de nuvem que se apresentam como disco local (Google Drive em modo de unidade) não
+se distinguem de um disco, e abrir um arquivo nelas pode baixá-lo.</li>
+<li><strong>Atualização da lista de raízes:</strong> a verificação pede ao Windows que use só o cache, mas o programa não mede se a
+biblioteca de certificados obedece em todos os casos.</li>
+<li><strong>Rootkit de kernel</strong> pode mentir para todas essas APIs. O <code>--raiz</code>, que lê um disco montado, só existe no Linux.</li>
+<li><strong>Arquivo maior que 256 MiB</strong>, ou que muda durante a leitura, fica sem hash e sem assinatura, com nota.</li>
+<li>Redirecionar a saída com <code>&gt;</code> no Windows PowerShell 5.1 grava UTF-16, que o <code>--comparar</code> recusa. Use <code>--saida</code>.</li>
+</ul>
+<p>Como é testado (<code>tests/test_inventory_win.c</code>): textos hostis (sem terminador, bytes ímpares, Unicode, variáveis de outro
+usuário, caminho com espaço sem aspas), links e junções reais para a rede e em círculo, arquivo e chave com acesso
+negado, assinatura embutida, por catálogo e adulterada, a ACL do relatório, e duas coletas da máquina inteira. A
+integração cria um valor de nome aleatório em <code>HKCU\...\Run</code> que aponta para um arquivo inexistente, exige a linha
+<code>+</code> exata no <code>--comparar</code> de verdade e o apaga num processo pai, mesmo quando o filho morre no meio. Se o próprio pai for interrompido, ou a
+máquina cair, o valor <code>smolmoe-teste-...</code> pode sobrar; ele aponta para um arquivo que não existe.</p>
+</div>
+  <nav class="pager" aria-label="Continuar lendo"><a href="/portugues/"><small>Anterior</small>Português do Brasil <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></a><a href="/cli/"><small>Próxima</small>Opções da CLI <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a></nav>
+  </article>
+  <aside><b><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h.01"/><path d="M3 12h.01"/><path d="M3 19h.01"/><path d="M8 5h13"/><path d="M8 12h13"/><path d="M8 19h13"/></svg> Nesta página</b><a href="#o-que-entra-no-relatório">O que entra no relatório</a><a href="#uso-diário-com-cron">Uso diário com cron</a><a href="#disco-de-outra-máquina">Disco de outra máquina</a><a href="#o-que-o-relatório-garante">O que o relatório garante</a><a href="#limites">Limites</a><a href="#windows">Windows</a><a href="#conteudo" class="top"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg> Voltar ao topo</a></aside></div>
+  <footer><a href="https://github.com/ktfth/smolmoe-c99/tree/11f25e47e7d0b19dadd5e428c993ff56af73a6d7">smolmoe-c99 · main @ 11f25e4</a><span>Revisão de 27/12/2026</span><a href="/licencas/">Licenças</a></footer>
+  </main></div><dialog aria-label="Buscar na documentação"><div class="entry"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg><input type="search" placeholder="Pesquisar guias, comandos e modelos..." aria-label="Termo de busca" autocomplete="off" autofocus><button aria-label="Fechar busca">Esc</button></div><div id="hits"></div><div class="hint">↑ ↓ Navegar · Enter Abrir · Esc Fechar</div></dialog><div role="status" id="toast"></div></body></html>

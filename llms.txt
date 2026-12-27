@@ -1,0 +1,57 @@
+# smolmoe-c99
+
+> O smolmoe é um motor de inferência local para modelos de linguagem pequenos. Escrito em C99 com extensões de GCC e Clang, reúne o programa, os pesos, o tokenizer e a configuração em um executável.
+
+[Documentação](https://smolmoe-c99.aldeia-viva.com.br/) · [Código-fonte](https://github.com/ktfth/smolmoe-c99) · [Chat no navegador](https://smolmoe.aldeia-viva.com.br/)
+
+A versão estável é v0.6.0. A documentação inclui pesquisa e desenvolvimento na [revisão 11f25e4](https://github.com/ktfth/smolmoe-c99/tree/11f25e47e7d0b19dadd5e428c993ff56af73a6d7).
+
+## Primeiros passos
+
+- [Introdução](https://smolmoe-c99.aldeia-viva.com.br/index.md): Execute modelos de linguagem localmente na CPU com o smolmoe em C99. Instalação, exemplos, modelos Qwen, CLI e WebAssembly em português.
+- [Instalação](https://smolmoe-c99.aldeia-viva.com.br/instalacao/index.md): Baixe os executáveis do smolmoe para Windows, Linux, macOS ou Termux e confira a integridade dos arquivos com SHA-256.
+- [Início rápido](https://smolmoe-c99.aldeia-viva.com.br/inicio-rapido/index.md): Abra seu primeiro chat local em português com o Qwen2.5 em um executável único, sem instalar Python nem configurar uma GPU.
+- [Modelos](https://smolmoe-c99.aldeia-viva.com.br/modelos/index.md): Compare os modelos, baixe os pesos e converta checkpoints para o formato .smoe. Veja como escolher entre Q8 e Q5.
+
+## Guias de uso
+
+- [Modos de execução](https://smolmoe-c99.aldeia-viva.com.br/execucao/index.md): Escolha entre chat, geração para scripts, navegador e empacotamento de um executável próprio para o seu sistema.
+- [Linha de comando](https://smolmoe-c99.aldeia-viva.com.br/terminal/index.md): Use o chat no terminal, envie prompts em scripts, configure as ferramentas locais e entenda os limites da execução de comandos.
+- [Interface desktop](https://smolmoe-c99.aldeia-viva.com.br/desktop/index.md): Abra um modelo em uma janela nativa, use os atalhos de conversa e compile a interface gráfica no Windows, Linux ou macOS.
+- [WebAssembly](https://smolmoe-c99.aldeia-viva.com.br/webassembly/index.md): Converse pelo navegador com o smolmoe, carregue modelos locais e aprenda a compilar e servir a aplicação web.
+- [Manuais offline](https://smolmoe-c99.aldeia-viva.com.br/manuais/index.md): Consulte os catálogos de comandos e português sem modelo ou forneça os exemplos como contexto para o chat.
+- [Português do Brasil](https://smolmoe-c99.aldeia-viva.com.br/portugues/index.md): Consulte regras e exemplos de ortografia, regência, crase, concordância e pontuação, com exercícios e respostas.
+- [Inventário local](https://smolmoe-c99.aldeia-viva.com.br/inventario/index.md): Entenda o que o smolmoe-inventario registra em máquinas Linux e Windows e como comparar dois relatórios.
+
+## Referência
+
+- [Opções da CLI](https://smolmoe-c99.aldeia-viva.com.br/cli/index.md): Veja os parâmetros de entrada, geração, memória e diagnóstico do smolmoe, com valores padrão e a ajuda extraída do código.
+- [Arquitetura](https://smolmoe-c99.aldeia-viva.com.br/arquitetura/index.md): Acompanhe o fluxo de inferência em CPU e compare as medições de tempo até o primeiro token, velocidade e memória.
+- [Formato binário](https://smolmoe-c99.aldeia-viva.com.br/formato/index.md): Consulte a especificação original em inglês dos tensores, tokenizers, contêineres SMOEQ8 e SMOEQ5 e executáveis autocontidos.
+- [Compilação](https://smolmoe-c99.aldeia-viva.com.br/compilacao/index.md): Prepare as dependências, compile o runtime e rode os testes com os alvos do Makefile.
+- [Gentoo e Podman](https://smolmoe-c99.aldeia-viva.com.br/gentoo/index.md): Isole a compilação com uma imagem Gentoo e selecione os componentes de destino no Podman.
+
+## Pesquisa e testes
+
+- [Testes locais](https://smolmoe-c99.aldeia-viva.com.br/experimentos/index.md): Reproduza o benchmark de consulta dos manuais e compare mudanças de recuperação sem carregar os pesos.
+- [Modos de busca](https://smolmoe-c99.aldeia-viva.com.br/modos-de-busca/index.md): Compare a precisão e a latência dos modos rápido e preciso na busca por exemplos.
+- [Busca por tópico](https://smolmoe-c99.aldeia-viva.com.br/topicos/index.md): Veja como a recuperação de manuais por assunto foi avaliada com perguntas em português.
+- [Teste de carga](https://smolmoe-c99.aldeia-viva.com.br/carga/index.md): Examine tempos, consumo de recursos e regressões no teste de carga dos catálogos.
+- [Granite e manuais](https://smolmoe-c99.aldeia-viva.com.br/granite/index.md): Entenda os resultados da avaliação do Granite com e sem apoio dos manuais.
+- [Plano de destilação](https://smolmoe-c99.aldeia-viva.com.br/plano-destilacao/index.md): Leia a proposta de pesquisa sobre destilação de modelos para manutenção em português.
+- [Protocolo experimental](https://smolmoe-c99.aldeia-viva.com.br/destilacao/index.md): Consulte as etapas, controles e critérios do protocolo experimental de destilação.
+- [Resultados](https://smolmoe-c99.aldeia-viva.com.br/resultados/index.md): Acompanhe as medições disponíveis e as limitações dos experimentos de destilação.
+- [Plano de inventário](https://smolmoe-c99.aldeia-viva.com.br/plano-defesa/index.md): Conheça o escopo e as etapas planejadas para o inventário defensivo de equipamentos próprios.
+
+## Projeto
+
+- [Decisões técnicas](https://smolmoe-c99.aldeia-viva.com.br/decisoes/index.md): Acompanhe as iterações de engenharia, medições comparativas e ideias descartadas durante a evolução do motor.
+- [Roadmap](https://smolmoe-c99.aldeia-viva.com.br/roadmap/index.md): Consulte o histórico dos planos de otimização, interfaces e suporte a modelos. Algumas etapas já foram concluídas.
+- [Histórico de versões](https://smolmoe-c99.aldeia-viva.com.br/versoes/index.md): Veja o que mudou em cada versão do smolmoe e quais recursos ainda aguardam lançamento.
+- [Como contribuir](https://smolmoe-c99.aldeia-viva.com.br/contribuir/index.md): Prepare uma contribuição ao código, confira as convenções do projeto e execute os testes relevantes.
+- [Segurança](https://smolmoe-c99.aldeia-viva.com.br/seguranca/index.md): Conheça o processo do projeto para relatar problemas de segurança e falhas ao carregar um modelo.
+- [Licenças](https://smolmoe-c99.aldeia-viva.com.br/licencas/index.md): Confira a licença MIT do runtime e os avisos de terceiros. Os pesos preservam os termos dos modelos originais.
+
+## Exportação
+
+- [Documentação completa](https://smolmoe-c99.aldeia-viva.com.br/llms-full.txt)

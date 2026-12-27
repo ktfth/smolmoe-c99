@@ -1,0 +1,1819 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Decisões técnicas | Documentação smolmoe-c99</title>
+  <meta name="description" content="Acompanhe as iterações de engenharia, medições comparativas e ideias descartadas durante a evolução do motor."><link rel="canonical" href="https://smolmoe-c99.aldeia-viva.com.br/decisoes/">
+  <link rel="alternate" type="text/markdown" href="https://smolmoe-c99.aldeia-viva.com.br/decisoes/index.md">
+  <meta property="og:type" content="article"><meta property="og:site_name" content="smolmoe-c99">
+  <meta property="og:locale" content="pt_BR"><meta property="og:url" content="https://smolmoe-c99.aldeia-viva.com.br/decisoes/">
+  <meta property="og:title" content="Decisões técnicas | Documentação smolmoe-c99"><meta property="og:description" content="Acompanhe as iterações de engenharia, medições comparativas e ideias descartadas durante a evolução do motor.">
+  <meta property="og:image" content="https://smolmoe-c99.aldeia-viva.com.br/social.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="smolmoe-c99 · Inferência local de LLMs na CPU">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://smolmoe-c99.aldeia-viva.com.br/#site","url":"https://smolmoe-c99.aldeia-viva.com.br/","name":"smolmoe-c99","inLanguage":"pt-BR"},{"@type":"SoftwareSourceCode","@id":"https://smolmoe-c99.aldeia-viva.com.br/#software","name":"smolmoe-c99","alternateName":"smolmoe","programmingLanguage":"C99","codeRepository":"https://github.com/ktfth/smolmoe-c99","license":"https://github.com/ktfth/smolmoe-c99/blob/11f25e47e7d0b19dadd5e428c993ff56af73a6d7/LICENSE","description":"Execute modelos de linguagem localmente na CPU com o smolmoe em C99. Instalação, exemplos, modelos Qwen, CLI e WebAssembly em português."},{"@type":"TechArticle","name":"Decisões técnicas | Documentação smolmoe-c99","headline":"Decisões técnicas","description":"Acompanhe as iterações de engenharia, medições comparativas e ideias descartadas durante a evolução do motor.","url":"https://smolmoe-c99.aldeia-viva.com.br/decisoes/","inLanguage":"pt-BR","isPartOf":{"@id":"https://smolmoe-c99.aldeia-viva.com.br/#site"},"about":{"@id":"https://smolmoe-c99.aldeia-viva.com.br/#software"},"isBasedOn":"https://github.com/ktfth/smolmoe-c99/blob/11f25e47e7d0b19dadd5e428c993ff56af73a6d7/docs/DECISIONS.md"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Introdução","item":"https://smolmoe-c99.aldeia-viva.com.br/"},{"@type":"ListItem","position":2,"name":"Decisões técnicas","item":"https://smolmoe-c99.aldeia-viva.com.br/decisoes/"}]}]}</script>
+  <link rel="icon" href="/logo.svg" type="image/svg+xml"><link rel="preload" href="/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <script>try{if(localStorage.theme==='light')document.documentElement.dataset.theme='light'}catch{}</script>
+  <link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script></head>
+  <body><a class="skip" href="#conteudo">Ir para o conteúdo</a>
+<header><div class="bar">
+<button id="menu" aria-label="Menu de navegação" aria-controls="sidebar" aria-expanded="false"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button>
+<a href="/" class="brand"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 36 36" width="34" height="34"><path fill="#16af9a" d="M1 24.5 18 34l17-9.5-5-2.8-12 6.7-12-6.7z"/><path fill="#30debc" d="M1 17.8 18 27l17-9.2-5-2.9-12 6.6-12-6.6z"/><path fill="#66f6d2" fill-rule="evenodd" d="M1 10.9 18 1.5l17 9.4-17 9.3zm10.2 0 6.8 3.7 6.8-3.7L18 7.2z"/></svg><strong>smolmoe<span>-c99</span></strong></a>
+<button id="search" aria-label="Buscar na documentação" aria-keyshortcuts="Control+K Meta+K"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg><span>Buscar na documentação...</span><kbd>Ctrl K</kbd></button>
+<div class="tools"><a href="https://github.com/ktfth/smolmoe-c99" aria-label="GitHub do smolmoe"><svg aria-hidden="true" fill="currentColor" width="20" height="20" viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg><span>GitHub <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></span></a><button id="theme" aria-label="Alternar tema"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg></button></div>
+</div></header><div class="shell"><div class="overlay"></div><nav id="sidebar" aria-label="Documentação"><section><h2>Primeiros passos</h2><a href="/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>Introdução</a><a href="/instalacao/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>Instalação</a><a href="/inicio-rapido/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z"/></svg>Início rápido</a><a href="/modelos/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3z"/><path d="m7 16.5-4.74-2.85"/><path d="m7 16.5 5-3"/><path d="M7 16.5v5.17"/><path d="M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5z"/><path d="m17 16.5-5-3"/><path d="m17 16.5 4.74-2.85"/><path d="M17 16.5v5.17"/><path d="M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0z"/><path d="M12 8 7.26 5.15"/><path d="m12 8 4.74-2.85"/><path d="M12 13.5V8"/></svg>Modelos</a></section><section><h2>Guias de uso</h2><a href="/execucao/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m10.586 5.414-5.172 5.172"/><path d="m18.586 13.414-5.172 5.172"/><path d="M6 12h12"/><circle cx="12" cy="20" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="20" cy="12" r="2"/><circle cx="4" cy="12" r="2"/></svg>Modos de execução</a><a href="/terminal/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19h8"/><path d="m4 17 6-6-6-6"/></svg>Linha de comando</a><a href="/desktop/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg>Interface desktop</a><a href="/webassembly/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>WebAssembly</a><a href="/manuais/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></svg>Manuais offline</a><a href="/portugues/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>Português do Brasil</a><a href="/inventario/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>Inventário local</a></section><section><h2>Referência</h2><a href="/cli/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m7 11 2-2-2-2"/><path d="M11 13h4"/><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/></svg>Opções da CLI</a><a href="/arquitetura/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20v2"/><path d="M12 2v2"/><path d="M17 20v2"/><path d="M17 2v2"/><path d="M2 12h2"/><path d="M2 17h2"/><path d="M2 7h2"/><path d="M20 12h2"/><path d="M20 17h2"/><path d="M20 7h2"/><path d="M7 20v2"/><path d="M7 2v2"/><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg>Arquitetura</a><a href="/formato/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 12.5 8 15l2 2.5"/><path d="m14 12.5 2 2.5-2 2.5"/></svg>Formato binário</a><a href="/compilacao/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"/></svg>Compilação</a><a href="/gentoo/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 7.7c0-.6-.4-1.2-.8-1.5l-6.3-3.9a1.72 1.72 0 0 0-1.7 0l-10.3 6c-.5.2-.9.8-.9 1.4v6.6c0 .5.4 1.2.8 1.5l6.3 3.9a1.72 1.72 0 0 0 1.7 0l10.3-6c.5-.3.9-1 .9-1.5Z"/><path d="M10 21.9V14L2.1 9.1"/><path d="m10 14 11.9-6.9"/><path d="M14 19.8v-8.1"/><path d="M18 17.5V9.4"/></svg>Gentoo e Podman</a></section><section><h2>Pesquisa e testes</h2><a href="/experimentos/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Testes locais</a><a href="/modos-de-busca/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Modos de busca</a><a href="/topicos/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Busca por tópico</a><a href="/carga/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Teste de carga</a><a href="/granite/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Granite e manuais</a><a href="/plano-destilacao/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Plano de destilação</a><a href="/destilacao/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Protocolo experimental</a><a href="/resultados/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Resultados</a><a href="/plano-defesa/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>Plano de inventário</a></section><section><h2>Projeto</h2><a href="/decisoes/" aria-current="page"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6a9 9 0 0 0-9 9V3"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/></svg>Decisões técnicas</a><a href="/roadmap/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg>Roadmap</a><a href="/versoes/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>Histórico de versões</a><a href="/contribuir/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" x2="6" y1="9" y2="21"/></svg>Como contribuir</a><a href="/seguranca/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>Segurança</a><a href="/licencas/" ><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="m19 8 3 8a5 5 0 0 1-6 0zV7"/><path d="M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1"/><path d="m5 8 3 8a5 5 0 0 1-6 0zV7"/><path d="M7 21h10"/></svg>Licenças</a></section></nav>
+  <main id="conteudo" tabindex="-1" class="doc">
+  <div class="reading"><article>
+  <div class="crumbs"><a href="/">Documentação</a> <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg> Projeto</div>
+  <h1>Decisões técnicas</h1><p class="summary">Acompanhe as iterações de engenharia, medições comparativas e ideias descartadas durante a evolução do motor.</p>
+  <div class="meta"><a href="https://github.com/ktfth/smolmoe-c99/blob/11f25e47e7d0b19dadd5e428c993ff56af73a6d7/docs/DECISIONS.md"><svg aria-hidden="true" fill="currentColor" width="20" height="20" viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg> Fonte <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a><a href="/decisoes/index.md"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg> Markdown</a></div>
+  <details class="local"><summary>Nesta página <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><a href="#ideias-derrubadas">Ideias derrubadas</a><a href="#iteração-2-quantização-abaixo-de-8-bits">Iteração 2: quantização abaixo de 8 bits</a><a href="#iteração-3-o-modelo-é-um-arquivo-e-o-arquivo-é-um-programa">Iteração 3: o modelo é um arquivo, e o arquivo é um programa</a><a href="#iteração-4-o-modelo-chama-funções">Iteração 4: o modelo chama funções</a><a href="#iteração-5-esteira-de-desempenho-e-o-trabalho-fora-das-matrizes">Iteração 5: esteira de desempenho e o trabalho fora das matrizes</a><a href="#iteração-6-phi-4-mini-o-primeiro-modelo-fora-da-família-qwen">Iteração 6: Phi-4-mini, o primeiro modelo fora da família Qwen</a><a href="#iteração-7-a-calculadora-não-passou-no-teste-às-cegas-e-entrou-por-decisão-do-usuário">Iteração 7: a calculadora não passou no teste às cegas, e entrou por decisão do usuário</a><a href="#iteração-8-comando-no-chat">Iteração 8: !comando no chat</a><a href="#iteração-9-neon-no-arm64">Iteração 9: NEON no ARM64</a><a href="#iteração-10-webassembly-no-navegador">Iteração 10: WebAssembly no navegador</a><a href="#iteração-11-a-janela-dear-imgui">Iteração 11: a janela (Dear ImGui)</a><a href="#iteração-12-comandos-prontos-em-vez-de-gerados">Iteração 12: comandos prontos em vez de gerados</a><a href="#rodada-2-conjunto-de-decisão-da-manutenção-offline-v1-congelado-em-2026-11-10">Rodada 2: conjunto de decisão da manutenção offline (v1 congelado em 2026-11-10)</a><a href="#iteração-13-conferência-dos-comandos-das-respostas">Iteração 13: conferência dos comandos das respostas</a><a href="#iteração-14-o-qwen-05b-sem-ferramentas-quando-o-livro-está-ligado">Iteração 14: o Qwen 0,5B sem ferramentas quando o livro está ligado</a><a href="#iteração-15-manuais-de-comandos-do-tldr-pages-desligados-até-o-eval-cego">Iteração 15: manuais de comandos do tldr-pages, desligados até o eval cego</a><a href="#iteração-16-o-inventário-no-windows">Iteração 16: o inventário no Windows</a><a href="#iteração-17-granite-31-1b-a400m-uma-mistura-de-experts-pequena">Iteração 17: Granite 3.1 1B A400M, uma mistura de experts pequena</a><a href="#iteração-18-o-modelo-lê-logs-e-corrige-comandos-2026-12-22">Iteração 18: o modelo lê logs e corrige comandos (2026-12-22)</a><a href="#o-que-sustenta-o-projeto-o-pó-que-ficou">O que sustenta o projeto (o &quot;pó&quot; que ficou)</a><a href="#próximas-demolições-candidatas">Próximas demolições candidatas</a></details>
+  <div class="prose" ><p>Este documento registra a revisão da v0.1 para a v0.2, feita com um critério simples: cada ideia precisa provar,
+com medição, que serve ao objetivo <strong>&quot;modelo com alta eficiência, em produção&quot;</strong>. O que não provou foi removido.</p>
+<p>Ambiente de medição: Intel i7-10610U (4 núcleos / 8 threads), 32 GB de RAM, Windows 11 e WSL2 (Linux 6.18), GCC 15.1
+(MinGW UCRT64) e GCC 13 (Linux), modelo Qwen2.5-0.5B-Instruct Q8 (531 MiB).</p>
+<h2 id="ideias-derrubadas">Ideias derrubadas<a class="anchor" aria-label="Link da seção" href="#ideias-derrubadas"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><h3 id="1-cache-lru-próprio-de-tiles-sobre-pread--para-memória-limitada">1. Cache LRU próprio de &quot;tiles&quot; sobre <code>pread</code>, para &quot;memória limitada&quot;<a class="anchor" aria-label="Link da seção" href="#1-cache-lru-próprio-de-tiles-sobre-pread--para-memória-limitada"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><p><strong>Tese original:</strong> ler os pesos sob demanda em blocos de 64 KB, com um cache associativo de 4 vias dentro de um
+orçamento de memória.</p>
+<p><strong>Por que caiu:</strong></p>
+<ul>
+<li><strong>Os pesos ficavam duas vezes na RAM:</strong> uma no page cache do kernel (que o <code>pread</code> preenche) e outra no cache da
+aplicação. O &quot;orçamento&quot; excluía justamente a cópia maior, então a promessa de memória limitada não se cumpria.</li>
+<li>Havia lookup com hash e LRU <strong>para cada pedaço de linha</strong>, e uma chamada <code>tile_get</code> <strong>para cada elemento</strong> de norma e
+de viés.</li>
+<li>Com o modelo inteiro cabendo no cache (orçamento de 1 GiB), o decode continuava em 2 tok/s. Portanto o gargalo nunca
+foi o disco.</li>
+</ul>
+<p><strong>Substituto:</strong> <code>mmap</code> / <code>MapViewOfFile</code>. Leitura sem cópia, uma única cópia na RAM, páginas limpas que o SO pode
+descartar sob pressão, e readahead do kernel. O <code>--memory-mib</code> passou a ter um significado honesto: o teto do heap (KV,
+ativações, tokenizer). Heap medido: 22 MiB em vez de 1024 MiB.</p>
+<h3 id="2-avx2-que-soma-na-ordem-escalar">2. &quot;AVX2&quot; que soma na ordem escalar<a class="anchor" aria-label="Link da seção" href="#2-avx2-que-soma-na-ordem-escalar"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><p><strong>Tese original:</strong> garantir resultado idêntico entre escalar e AVX2 somando os produtos um a um, na ordem das colunas.</p>
+<p><strong>Por que caiu:</strong> o AVX2 só convertia e multiplicava; a soma continuava sequencial. Era SIMD apenas no nome. Para
+manter a identidade bit a bit, o código abria mão de quase todo o ganho do SIMD.</p>
+<p><strong>Substituto:</strong> quantizar as ativações em Q8 (bloco de 32) e fazer o <strong>produto inteiro exato</strong> (<code>maddubs</code>/<code>madd</code>). A
+soma inteira não depende de ordem; a acumulação em float segue uma ordem fixa de 8 lanes, que o escalar reproduz. A
+identidade bit a bit continua garantida, agora sem custo de desempenho.</p>
+<p><strong>Custo medido em qualidade:</strong> perplexidade 5,2750 → 5,2774 (<strong>+0,046%</strong>), top-1 idêntico em 96,3% das posições e KL
+médio de 0,0015 nats, em 164 tokens de texto em português com teacher forcing contra o motor da v0.1
+(<code>scripts/compare-traces.ts</code>).</p>
+<h3 id="3-uma-única-thread">3. Uma única thread<a class="anchor" aria-label="Link da seção" href="#3-uma-única-thread"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><p>Decode é limitado por banda de memória; uma thread não satura o barramento. Agora há um pool com partição estática
+de linhas, e o resultado é idêntico com 1 a 256 threads (testado).</p>
+<h3 id="4-prefill-sequencial-um-token-por-vez">4. Prefill sequencial, um token por vez<a class="anchor" aria-label="Link da seção" href="#4-prefill-sequencial-um-token-por-vez"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><p>Cada token do prompt relia todos os pesos. Agora o mesmo caminho de código processa lotes (padrão de 32 tokens), e o
+kernel <code>x4</code> lê cada linha de pesos uma vez para 4 tokens, com 4 acumuladores independentes que escondem a latência de
+soma em ponto flutuante. Prefill numa thread: 22 → 43 tok/s; com 4 threads: 67–95 tok/s.</p>
+<h3 id="5-recalcular-powf--cosf--sinf-do-rope-por-cabeça-por-camada">5. Recalcular <code>powf</code>/<code>cosf</code>/<code>sinf</code> do RoPE por cabeça, por camada<a class="anchor" aria-label="Link da seção" href="#5-recalcular-powf--cosf--sinf-do-rope-por-cabeça-por-camada"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><p>Eram 24 camadas × 16 cabeças × 32 pares × 3 funções transcendentais por token. Agora a tabela é calculada uma vez
+por token (em double) e reaproveitada em todas as camadas e cabeças.</p>
+<h3 id="6-validar-escalas-q8-a-cada-acesso">6. Validar escalas Q8 a cada acesso<a class="anchor" aria-label="Link da seção" href="#6-validar-escalas-q8-a-cada-acesso"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><p>Um <code>isfinite</code> por bloco no laço mais quente. Agora todas as escalas e todos os valores F32 são validados <strong>uma vez, na
+carga, em paralelo</strong>. A segurança é a mesma (checkpoints corrompidos continuam sendo recusados, e há testes para
+isso), sem custo no laço.</p>
+<h3 id="7-limite-do-prompt-em-bytes-igual-ao-contexto-em-tokens">7. Limite do prompt em bytes igual ao contexto em tokens<a class="anchor" aria-label="Link da seção" href="#7-limite-do-prompt-em-bytes-igual-ao-contexto-em-tokens"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><p>Um texto em português de 600 bytes (cerca de 160 tokens) era recusado com contexto de 512 tokens. O limite agora é de
+4 bytes por posição de contexto, e a checagem real é feita sobre os tokens.</p>
+<h3 id="8-só-linuxposix">8. Só Linux/POSIX<a class="anchor" aria-label="Link da seção" href="#8-só-linuxposix"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><p>O código original nem compilava no Windows. Agora existe uma camada de plataforma (<code>src/platform.c</code>,
+<code>src/threadpool.c</code>) para Win32 e POSIX, com argv em UTF-8 no Windows, stdout binário e saída que nunca corta um
+caractere UTF-8 no meio (importante em streaming no console).</p>
+<h3 id="9-narrativa-inspirado-no-kimi-k3-e-moe">9. Narrativa &quot;inspirado no Kimi K3&quot; e &quot;MoE&quot;<a class="anchor" aria-label="Link da seção" href="#9-narrativa-inspirado-no-kimi-k3-e-moe"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><p>Nenhum modelo MoE treinado roda nesta base; os dois modelos reais são densos. A documentação deixou de vender MoE e
+diz exatamente o que existe. O código de roteamento continua, porque é pequeno e coberto por testes sintéticos, mas
+<strong>suportar um MoE treinado de verdade</strong> passou a ser item explícito do roadmap. Sem isso, o nome do projeto é uma
+promessa e não uma capacidade.</p>
+<h3 id="10-higiene-do-repositório">10. Higiene do repositório<a class="anchor" aria-label="Link da seção" href="#10-higiene-do-repositório"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><ul>
+<li>Binário Linux pré-compilado sem procedência reproduzível: removido (o CI compila).</li>
+<li>531 MiB de pesos dentro da árvore de código: movidos para <code>models/</code> e ignorados pelo git.</li>
+<li>Logs e JSONs de validação da versão antiga: removidos da árvore (continuam no primeiro commit). Eles descreviam um
+motor que não existe mais.</li>
+<li>Um arquivo C de 800 linhas com vários comandos por linha virou módulos coesos de 100 a 450 linhas.</li>
+<li>Testes em Python (que dependiam de recursos removidos) deram lugar a testes C (kernels, pool) e a uma suíte
+TypeScript/Bun (integração, validação de entradas hostis, goldens do tokenizer, modelos reais).</li>
+</ul>
+<h2 id="iteração-2-quantização-abaixo-de-8-bits">Iteração 2: quantização abaixo de 8 bits<a class="anchor" aria-label="Link da seção" href="#iteração-2-quantização-abaixo-de-8-bits"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><p>Ferramentas novas para decidir com dados: <code>--perplexity</code> (NLL com teacher forcing no próprio runtime) e
+<code>smolmoe-quantize --simulate-bits N</code> (restringe os pesos Q8 a uma grade de N bits sem escrever kernels). Avaliação:
+<code>tests/goldens/eval-pt.txt</code>, 1038 tokens de português em vários registros (narrativa, notícia, receita, ciência,
+diálogo, código). <strong>Limitação:</strong> o texto foi escrito para o teste e é uma amostra única; diferenças abaixo de ~1% estão
+dentro do ruído.</p>
+<h3 id="correção-de-uma-afirmação-minha">Correção de uma afirmação minha<a class="anchor" aria-label="Link da seção" href="#correção-de-uma-afirmação-minha"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><p>Na iteração 1 eu escrevi que o decode estava &quot;no teto de banda de memória&quot;. Isso só vale para o Q8 com 4 threads neste
+notebook (~15 GB/s). Um formato menor desloca o gargalo para a computação, porque o i7-10610U (15 W) baixa o clock com
+AVX2 em todos os núcleos. A frase &quot;basta ler menos bytes&quot; estava errada da forma como a escrevi.</p>
+<h3 id="q4-bloco-32-escala-f16-derrubado">Q4 (bloco 32, escala f16): derrubado<a class="anchor" aria-label="Link da seção" href="#q4-bloco-32-escala-f16-derrubado"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Variante</th>
+<th>Bytes/token</th>
+<th>Perplexidade</th>
+<th>Δ vs Q8</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Q8</td>
+<td>556 MB</td>
+<td>11,39</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Q4 só no FFN</td>
+<td>380 MB</td>
+<td>12,86</td>
+<td>+12,9%</td>
+</tr>
+<tr>
+<td>Q4 exceto embedding</td>
+<td>355 MB</td>
+<td>13,36</td>
+<td>+17,3%</td>
+</tr>
+<tr>
+<td>Q4 em tudo</td>
+<td>278 MB</td>
+<td>13,76</td>
+<td>+20,8%</td>
+</tr>
+</tbody></table></div>
+<p>O critério de aceite era menos de 3%. Num modelo de 0,5B, 4 bits destrói qualidade; a simulação de 4 bits (13,80)
+reproduz o Q4 real, o que valida o método de simulação. Os kernels Q4 foram removidos. Um Q4 melhor (escalas por
+sub-bloco, estilo K-quant) só volta a ser considerado com modelos de 1,5B ou mais.</p>
+<h3 id="q5-bloco-32-escala-f16-22-bytes-mantido-como-opção-de-memória-não-de-velocidade">Q5 (bloco 32, escala f16, 22 bytes): mantido como opção de memória, não de velocidade<a class="anchor" aria-label="Link da seção" href="#q5-bloco-32-escala-f16-22-bytes-mantido-como-opção-de-memória-não-de-velocidade"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th></th>
+<th>Q8</th>
+<th>Q5</th>
+<th>Q5 com embedding Q8</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Bytes por token</td>
+<td>556 MB</td>
+<td>340 MB (−39%)</td>
+<td>399 MB</td>
+</tr>
+<tr>
+<td>Perplexidade</td>
+<td>11,39</td>
+<td>11,58 (+1,7%)</td>
+<td>11,51 (+1,1%)</td>
+</tr>
+<tr>
+<td>Decode, 1 thread</td>
+<td>15,5 tok/s</td>
+<td>11,9 tok/s</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Decode, 4 threads</td>
+<td>27,3 tok/s</td>
+<td>17–22 tok/s</td>
+<td>19,2 tok/s</td>
+</tr>
+<tr>
+<td>Decode, 8 threads</td>
+<td>25,5 tok/s</td>
+<td>25,4 tok/s</td>
+<td>—</td>
+</tr>
+</tbody></table></div>
+<p>Microbenchmark do kernel com dados no L1: Q8 1,7–2,2 ns por bloco, Q5 4,6 ns por bloco. O Q5 gasta cerca de 26
+micro-ops por bloco (desempacotar 5 bits) contra cerca de 12 do Q8, num núcleo que despacha 4 por ciclo. Duas
+otimizações foram medidas:</p>
+<ul>
+<li>Conversão f16 por F16C (instrução exata): decode de 15,7 para 22,1 tok/s. <strong>Ficou.</strong></li>
+<li>Desempacotamento sem pressão na porta 5 e escalas pré-multiplicadas: nenhum ganho mensurável. Ficou por ser
+equivalente e mais simples de ler.</li>
+</ul>
+<p><strong>Veredito:</strong> neste hardware o Q5 não acelera; ele economiza 39% de RAM e disco por +1,7% de perplexidade. É útil em
+máquinas apertadas e decisivo para modelos maiores (um Qwen 1,5B cai de 1,7 GB para 1,05 GB). O padrão continua sendo
+Q8. Em máquinas com mais computação por byte de banda (desktops, servidores), o Q5 deve ganhar velocidade, mas isso
+<strong>não foi medido</strong>.</p>
+<h2 id="iteração-3-o-modelo-é-um-arquivo-e-o-arquivo-é-um-programa">Iteração 3: o modelo é um arquivo, e o arquivo é um programa<a class="anchor" aria-label="Link da seção" href="#iteração-3-o-modelo-é-um-arquivo-e-o-arquivo-é-um-programa"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><h3 id="ideia-derrubada-modelo--três-arquivos--flags-sem-conversa">Ideia derrubada: &quot;modelo = três arquivos + flags, sem conversa&quot;<a class="anchor" aria-label="Link da seção" href="#ideia-derrubada-modelo--três-arquivos--flags-sem-conversa"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><p>Para usar o Qwen era preciso apontar <code>--model</code>, <code>--config</code> e <code>--tokenizer</code>, montar um <code>--prompt</code> e rodar um processo por
+pergunta. Qualquer pessoa fora do terminal desistiria antes da primeira resposta.</p>
+<h3 id="o-que-entrou">O que entrou<a class="anchor" aria-label="Link da seção" href="#o-que-entrou"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Medida (i7-10610U, Windows)</th>
+<th>Três arquivos</th>
+<th><code>qwen-pt.exe</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Arquivos necessários</td>
+<td>3 + executável</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Tamanho</td>
+<td>556 MB + 4 MB + 200 KB</td>
+<td>560 MB (340 MB com Q5)</td>
+</tr>
+<tr>
+<td>Partida (<code>load_seconds</code>)</td>
+<td>0,19 s</td>
+<td>0,15 s</td>
+</tr>
+<tr>
+<td>Hash dos logits</td>
+<td>referência</td>
+<td>idêntico (Windows e Linux, testado)</td>
+</tr>
+<tr>
+<td>Dependências</td>
+<td>—</td>
+<td>só DLLs do sistema (KERNEL32, UCRT, SHELL32)</td>
+</tr>
+</tbody></table></div>
+<ul>
+<li><strong>Contêiner v3 com blobs</strong> (<code>__config__</code>, <code>__tokenizer__</code>). O tokenizer e a config passaram a ser lidos de memória,
+num leitor único que serve tanto arquivo quanto blob.</li>
+<li><strong><code>smolmoe-bundle</code></strong>: valida a consistência entre config, tokenizer e pesos construindo o modelo antes de escrever,
+e revalida a saída depois. Ele recusa, por exemplo, uma config com o número de camadas errado.</li>
+<li><strong>Chat multi-turno</strong> com cache KV reaproveitado. A memória entre turnos foi testada (&quot;Meu nome é Ana&quot;, depois &quot;Qual é o
+meu nome?&quot; responde &quot;Ana&quot;) e o <code>/limpar</code> também (&quot;Ana&quot; some).</li>
+</ul>
+<h3 id="achados-durante-a-iteração">Achados durante a iteração<a class="anchor" aria-label="Link da seção" href="#achados-durante-a-iteração"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><ul>
+<li><p><strong>Bug real no Windows em português:</strong> as mensagens de erro do sistema saíam como &quot;n�o&quot;, porque <code>FormatMessageA</code> usa
+a codepage local. Corrigido para <code>FormatMessageW</code> com conversão para UTF-8.</p>
+</li>
+<li><p><strong>Qualidade do modelo, não do runtime:</strong> perguntado sobre a capital do Brasil, o Qwen 0,5B respondeu &quot;São Paulo&quot;.
+Um executável fácil de usar torna esses erros mais visíveis, e o README diz para revisar as respostas.</p>
+</li>
+<li><p><strong>Revisão independente do código da iteração:</strong> nada de segurança de memória, overflow ou posição de contexto. Os
+5 achados menores foram corrigidos:</p>
+<ul>
+<li>Linha longa no console do Windows derrubava o chat; agora é cortada na fronteira de caractere e avisada.</li>
+<li>Linhas longas viravam vários turnos.</li>
+<li>Pares surrogate (emojis) partidos entre leituras viravam lixo.</li>
+<li>Falha ao mapear o próprio executável era fatal.</li>
+<li><code>remove</code> + <code>rename</code> não era atômico no Windows (agora <code>MoveFileExW</code>).</li>
+</ul>
+<p>Um teste de regressão novo falha no binário antigo e passa no novo. A leitura via <code>ReadConsoleW</code> (console
+interativo do Windows) não é coberta por teste automático, porque um pipe não exercita esse caminho.</p>
+</li>
+</ul>
+<h2 id="iteração-4-o-modelo-chama-funções">Iteração 4: o modelo chama funções<a class="anchor" aria-label="Link da seção" href="#iteração-4-o-modelo-chama-funções"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><p>A pergunta que motivou a iteração: &quot;quanto tempo falta para o Natal?&quot;. O modelo não tem relógio e inventava (&quot;10 dias
+antes do Natal&quot;). Com a data no prompt de sistema, errava a conta (&quot;2026 − 2026 = 0 dias&quot;). Um modelo de 0,5B não faz
+aritmética de datas.</p>
+<h3 id="ideia-derrubada-o-qwen-05b-não-sabe-chamar-funções">Ideia derrubada: &quot;o Qwen 0,5B não sabe chamar funções&quot;<a class="anchor" aria-label="Link da seção" href="#ideia-derrubada-o-qwen-05b-não-sabe-chamar-funções"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><p>Ele sabe. Quem impedia era o runtime, de duas formas:</p>
+<ul>
+<li>O conversor marca todo token extra do Qwen como de controle, inclusive <code>&lt;tool_call&gt;</code>, e o sampler banía todos.</li>
+<li>O texto <code>&lt;tool_call&gt;</code> no prompt de sistema virava caracteres comuns, e no treino ele é um token só.</li>
+</ul>
+<p>Corrigida a codificação, a probabilidade do primeiro token da resposta ser <code>&lt;tool_call&gt;</code> subiu da <strong>posição 3183 para
+a posição 1</strong>, com p = 0,93 (pergunta em inglês) e 0,73 (em português). O texto do usuário continua codificado como
+texto puro, então quem digita <code>&lt;tool_call&gt;</code> não injeta uma chamada (há teste para isso).</p>
+<h3 id="ideia-derrubada-basta-o-modelo-extrair-os-argumentos">Ideia derrubada: &quot;basta o modelo extrair os argumentos&quot;<a class="anchor" aria-label="Link da seção" href="#ideia-derrubada-basta-o-modelo-extrair-os-argumentos"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><p>A primeira versão de <code>dias_ate</code> recebia mês e dia como inteiros. O modelo escolhia a ferramenta certa, mas convertia
+mal: &quot;Natal&quot; virava 30/11, e &quot;12 de outubro&quot; virava o mês 12. Converter nome de mês em número é raciocínio, e um 0,5B não
+faz isso.</p>
+<p>O que entrou foi o princípio de que <strong>o modelo decide e copia, e o C calcula</strong>:</p>
+<ul>
+<li><code>dias_ate</code> recebe a data como texto, do jeito que o usuário escreveu. O <code>calendar.c</code> entende &quot;25 de dezembro&quot;,
+&quot;25/12&quot;, &quot;2026-12-25&quot; e feriados, inclusive os móveis (Páscoa, Carnaval, Corpus Christi, Dia das Mães e dos Pais).</li>
+<li><strong>Aterramento:</strong> se a mensagem do usuário tem uma data, ela vale mais que o argumento do modelo. Um ano passado
+inventado pelo modelo é descartado, e vale a próxima ocorrência.</li>
+<li><strong>Portão por mensagem:</strong> as ferramentas ficam declaradas no prompt de sistema, mas o sampler só pode produzir
+<code>&lt;tool_call&gt;</code> quando a mensagem fala de data ou de tempo (&quot;hoje&quot;, &quot;horas&quot;, &quot;falta&quot;, uma data ou um feriado). Antes do
+portão, o modelo chamava <code>dias_ate</code> para &quot;qual é a capital da França?&quot;.</li>
+<li>O resultado traz uma frase pronta (<code>resumo</code>) como <strong>primeiro</strong> campo. O modelo a copia, e para de escrever
+&quot;49 dias atrás&quot;.</li>
+</ul>
+<h3 id="medição--bun-scriptseval-toolsts-">Medição (<code>bun scripts/eval-tools.ts</code>)<a class="anchor" aria-label="Link da seção" href="#medição--bun-scriptseval-toolsts-"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><p>Cada pergunta roda num chat novo, com o relógio fixo em 2026-11-06 10:30 (uma sexta-feira) e decodificação gulosa,
+portanto o resultado é determinístico. Uma resposta só conta como certa com o número exato e sem &quot;atrás&quot;/&quot;passou&quot;
+para datas futuras.</p>
+<p><strong>Conjunto de desenvolvimento</strong> (<code>--set dev</code>): 12 perguntas sobre datas e 5 de controle. Foi com ele que escolhi o
+desenho. Por isso o número dele é otimista:</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Variante</th>
+<th>Ferramenta certa</th>
+<th>Resposta certa</th>
+<th>As duas</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A. <code>dias_ate(mes, dia)</code> inteiros, sem portão</td>
+<td>15/16</td>
+<td>10/14</td>
+<td>12/16</td>
+</tr>
+<tr>
+<td>B. data como texto, <code>calendar.c</code>, campo <code>resumo</code></td>
+<td>13/16</td>
+<td>13/14</td>
+<td>13/16</td>
+</tr>
+<tr>
+<td>C. B sem os exemplos na descrição da ferramenta</td>
+<td>14/17</td>
+<td>12/15</td>
+<td>12/17</td>
+</tr>
+<tr>
+<td>D. B com portão por mensagem e aterramento</td>
+<td>17/17</td>
+<td>13/15</td>
+<td>15/17</td>
+</tr>
+<tr>
+<td>E. D com o <code>resumo</code> como primeiro campo</td>
+<td>17/17</td>
+<td>14/15</td>
+<td>16/17</td>
+</tr>
+<tr>
+<td>F. E com &quot;Hoje é ...&quot; no início do <code>resumo</code> (derrubada)</td>
+<td>—</td>
+<td>—</td>
+<td>sessão: 4/17, era 10/17</td>
+</tr>
+<tr>
+<td><strong>G. E com validação da chamada e resposta nunca vazia (atual)</strong></td>
+<td><strong>17/17</strong></td>
+<td><strong>14/15</strong></td>
+<td><strong>16/17</strong></td>
+</tr>
+</tbody></table></div>
+<p>As variantes A e B ainda aceitavam &quot;49 dias atrás&quot; como certo, e a pergunta de carnaval só entrou na C. Por isso os
+números de A e B estão otimistas.</p>
+<p><strong>Perguntas novas.</strong> Um revisor apontou o problema certo: medir no mesmo conjunto usado para escolher o desenho é
+estudar com a prova. Fiz então dois conjuntos de perguntas novas, cada um escrito antes de rodar:</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Conjunto</th>
+<th>Versão</th>
+<th>Ferramenta certa</th>
+<th>Resposta certa</th>
+<th>As duas</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>holdout</code>: 17 perguntas, inclusive controles com &quot;hora&quot;, &quot;horas&quot; e &quot;feriado&quot;</td>
+<td>E</td>
+<td>13/17</td>
+<td>13/15</td>
+<td>12/17</td>
+</tr>
+<tr>
+<td><code>holdout</code>, depois de corrigir o que ele mostrou (já não é inédito)</td>
+<td>G</td>
+<td>16/17</td>
+<td>13/15</td>
+<td>15/17</td>
+</tr>
+<tr>
+<td><strong><code>holdout2</code>: 15 perguntas, rodado uma única vez</strong></td>
+<td><strong>G</strong></td>
+<td><strong>14/15</strong></td>
+<td><strong>9/12</strong></td>
+<td><strong>12/15</strong></td>
+</tr>
+</tbody></table></div>
+<p><strong>O número honesto é o do <code>holdout2</code>: 12 de 15 (80%).</strong> As perguntas sobre datas acertam bem mais que as outras: o
+número de dias sai exato sempre que a ferramenta é chamada. O que o <code>holdout</code> revelou e foi corrigido:</p>
+<ul>
+<li><strong>Chamadas indevidas.</strong> O portão abre com &quot;horas&quot; ou &quot;feriado&quot;, e o modelo chamava <code>dias_ate</code> em &quot;Quantas horas tem
+um dia?&quot; (&quot;Um dia tem 24 horas. Para 1 de janeiro de 2027 ... há 56 dias&quot;).<ul>
+<li>Correção: o runtime <strong>valida a chamada antes de executar</strong>. <code>dias_ate</code> só vale se a mensagem nomeia uma data ou um
+feriado.</li>
+<li>Se nenhuma chamada da resposta vale, ela é desfeita (o cache KV é sobrescrito a partir do início da resposta), e o
+modelo responde de novo com as ferramentas banidas.</li>
+</ul>
+</li>
+<li><strong>Respostas vazias.</strong> Com o <code>&lt;tool_call&gt;</code> banido, a segunda escolha do modelo costumava ser o fim do texto. Agora o
+primeiro token de uma resposta nunca pode ser <code>&lt;|im_end|&gt;</code>.</li>
+<li><strong>Encadeamento de chamadas.</strong> Agora há uma rodada de ferramenta por mensagem: depois do resultado, o modelo responde
+sem poder chamar de novo.</li>
+</ul>
+<p>O que o <code>holdout2</code> mostrou, e fica <strong>sem corrigir</strong> de propósito (corrigir agora exigiria um terceiro conjunto inédito
+para medir):</p>
+<ul>
+<li>&quot;Falta muito para o réveillon?&quot; sai com o número certo, mas como &quot;55 dias atrás&quot;.</li>
+<li>&quot;Estamos em que ano?&quot; não abre o portão, porque &quot;ano&quot; não está na lista de palavras.</li>
+<li>Em &quot;Quantos dias tem uma semana?&quot;, a chamada foi descartada. Na segunda tentativa, sem ferramentas, o modelo
+escreveu o JSON da chamada como texto, e ele aparece para o usuário.</li>
+<li>Dia da semana (&quot;Quantos dias até sexta?&quot;) não é suportado por <code>dias_ate</code>.</li>
+<li>Perguntas de conhecimento falham com e sem ferramentas: &quot;Dom Casmurro&quot; sai como &quot;José Saramago&quot;, e o maior planeta
+sai como &quot;Mercúrio&quot;. O modelo tem 0,5B.</li>
+</ul>
+<p><strong>Conversa longa</strong> (<code>--session</code>): todas as perguntas numa conversa só. A resposta da pergunta <em>i</em> é o trecho de saída
+que aparece quando a conversa passa de <em>i−1</em> para <em>i</em> perguntas. O script confere essa propriedade de prefixo, então ela
+também testa o determinismo.</p>
+<ul>
+<li>Nas versões E e G, a escolha de ferramenta foi 11/17 e a resposta, 10/15. A validação não muda a conversa longa.</li>
+<li>No meio da conversa, o modelo deixa de chamar <code>data_atual</code> e inventa a hora (&quot;14h&quot;) e o mês (&quot;outubro&quot;).</li>
+<li>Esse continua sendo o ponto mais fraco. <code>/limpar</code> volta ao comportamento de chat novo.</li>
+</ul>
+<h3 id="custo">Custo<a class="anchor" aria-label="Link da seção" href="#custo"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><p>As declarações levam o prompt de sistema de 31 para 279 tokens. <strong>Abrir o chat passou de 0,6 s para 5,9 s</strong> neste
+notebook (mediana de 3). Elas ficam ligadas por padrão no chat, e <code>--no-tools</code> desliga. Num contexto pequeno demais
+(as declarações passariam de metade dele), o chat as desliga sozinho e avisa. O próximo passo para esconder esse custo
+está no roadmap.</p>
+<h3 id="escopo-honesto">Escopo honesto<a class="anchor" aria-label="Link da seção" href="#escopo-honesto"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><ul>
+<li>Só há ferramentas embutidas (<code>data_atual</code> e <code>dias_ate</code>), e só no chat interativo.</li>
+<li>Ferramentas definidas pelo usuário e o modo <code>--chat --prompt</code> com ferramentas ficam para o servidor compatível com
+OpenAI, que tem o campo <code>tools</code> e o contrato certo para isso.</li>
+</ul>
+<h2 id="iteração-5-esteira-de-desempenho-e-o-trabalho-fora-das-matrizes">Iteração 5: esteira de desempenho e o trabalho fora das matrizes<a class="anchor" aria-label="Link da seção" href="#iteração-5-esteira-de-desempenho-e-o-trabalho-fora-das-matrizes"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><p>Desempenho virou a prioridade. Antes de otimizar, o projeto ganhou como medir.</p>
+<h3 id="a-esteira">A esteira<a class="anchor" aria-label="Link da seção" href="#a-esteira"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><ul>
+<li><code>--profile</code>: o tempo de cada passada dividido por fase (normalização, QKV, atenção, FFN, ativação etc.), nas
+estatísticas JSON. Não muda nenhum bit do resultado (testado).</li>
+<li><code>scripts/bench.ts</code>: cenários fixos (&quot;leitura&quot;, com 301 tokens de entrada, e &quot;chat&quot;, com 88 de entrada e 64 gerados),
+medianas, tempo por fase e comparação com uma base. Sai com erro se uma métrica piorar além do limiar.</li>
+<li><strong>Duas armadilhas de medição encontradas e corrigidas:</strong><ul>
+<li>O <code>--hash-logits</code> calcula as 151 mil pontuações do vocabulário para todo token do prompt (18,6% do tempo). O chat
+nunca faz isso, então ele saiu do benchmark. A igualdade entre rodadas é conferida pelo texto gerado.</li>
+<li>O calor do notebook mudou a escrita de 21,5 para 15,5 tok/s com o mesmo código. Comparar com uma base medida em
+outro momento não é confiável aqui. O modo <code>--ab BINARIO_ANTIGO</code> roda os dois binários alternados na mesma sessão.</li>
+</ul>
+</li>
+</ul>
+<h3 id="o-diagnóstico">O diagnóstico<a class="anchor" aria-label="Link da seção" href="#o-diagnóstico"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><p>Prefill de 388 tokens, 4 threads, antes da mudança:</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Fase</th>
+<th>1 thread</th>
+<th>4 threads</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>FFN (gate/up/down)</td>
+<td>66,7%</td>
+<td>56,1%</td>
+</tr>
+<tr>
+<td>Atenção</td>
+<td>14,2%</td>
+<td>13,5%</td>
+</tr>
+<tr>
+<td>Quantização + ativação + normalização</td>
+<td>9,2%</td>
+<td><strong>21,3%</strong></td>
+</tr>
+<tr>
+<td>QKV + saída da atenção</td>
+<td>9,7%</td>
+<td>8,8%</td>
+</tr>
+</tbody></table></div>
+<p>A quantização, a ativação (SiLU com <code>expf</code>) e a normalização rodavam numa thread só e <strong>não encolheram com 4 threads</strong>.
+Com 1, 2, 4 e 8 threads, o prefill ia a 30,8, 47,3, 54,8 e 62,4 tok/s.</p>
+<h3 id="a-mudança">A mudança<a class="anchor" aria-label="Link da seção" href="#a-mudança"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><ul>
+<li><strong>Exponencial própria</strong>, idêntica bit a bit no caminho escalar e no AVX2. Usa uma tabela de 32 valores de 2^(j/32)
+(gerada com aritmética inteira exata em <code>scripts/gen-exp-table.ts</code>) e um polinômio de grau 4, tudo em double, com um
+único arredondamento para float.</li>
+<li><strong>SiLU e quantização em AVX2</strong>, idênticas bit a bit às versões escalares, inclusive em infinitos, NaN e todos os
+tamanhos de cauda.</li>
+<li><strong>Trabalho por token dividido entre as threads</strong>, com a linha de cada token inteira numa thread só. Por isso o
+resultado não depende do número de threads.</li>
+</ul>
+<h3 id="ideias-derrubadas-1">Ideias derrubadas<a class="anchor" aria-label="Link da seção" href="#ideias-derrubadas-1"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><ul>
+<li><strong>Exponencial em float (polinômio do Cephes):</strong> errava 1 ulp em 10% das entradas, contra 0,01% do <code>expf</code> do sistema.
+Isso já bastou para mudar uma resposta do modelo (abaixo). A versão em double acerta o arredondamento em mais de
+99,99% e ficou.</li>
+<li><strong>&quot;A mudança de exponencial é a única mudança numérica&quot;:</strong> isso era uma hipótese até ser testada. O código novo
+compilado com o <code>expf</code> do sistema dá logits <strong>idênticos bit a bit</strong> aos do binário antigo em todas as 63 posições do
+teste. Vetorizar e paralelizar a quantização, a ativação e a normalização não mudou nenhum bit.</li>
+</ul>
+<h3 id="um-efeito-que-a-medição-revelou">Um efeito que a medição revelou<a class="anchor" aria-label="Link da seção" href="#um-efeito-que-a-medição-revelou"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><p>O teste de histórico do chat passou a falhar: &quot;Meu nome é Ana e eu moro em Recife.&quot; virou &quot;Meu nome é Renato…&quot; na
+resposta do modelo. O rastreamento dos logits mostrou o mecanismo:</p>
+<ul>
+<li>As posições 0 a 33 continuaram idênticas bit a bit.</li>
+<li>Nas posições 34 a 38 houve diferenças de 10⁻⁵ (uma exponencial 1 ulp diferente).</li>
+<li>Na posição 39, a diferença saltou para 0,39. Um valor que caía na fronteira de arredondamento de 8 bits mudou de
+degrau, e isso se propagou pelas 24 camadas.</li>
+<li>Na posição 55, a versão antiga escolhia entre dois tokens com margem de <strong>0,02</strong>, e a escolha virou.</li>
+</ul>
+<p>O teste verifica o histórico do runtime, não a sorte do modelo. A mensagem passou a ser &quot;Meu nome é Ana.&quot;, que as duas
+versões respondem igual e com folga. <strong>Lição:</strong> um modelo que quantiza as ativações amplifica diferenças mínimas, e a
+saída gulosa em empates próximos não é estável sob nenhuma mudança numérica.</p>
+<h3 id="resultado">Resultado<a class="anchor" aria-label="Link da seção" href="#resultado"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th></th>
+<th>Antes</th>
+<th>Depois</th>
+<th>Variação</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Leitura (301 tokens), tok/s</td>
+<td>45,1 / 44,4</td>
+<td>57,6 / 53,9</td>
+<td><strong>+27,6% / +21,5%</strong></td>
+</tr>
+<tr>
+<td>Leitura do chat (88 tokens), tok/s</td>
+<td>47,9 / 51,0</td>
+<td>66,7 / 67,5</td>
+<td><strong>+39,3% / +32,2%</strong></td>
+</tr>
+<tr>
+<td>Tempo até o 1º token no chat</td>
+<td>2,08 / 1,96 s</td>
+<td>1,54 / 1,51 s</td>
+<td><strong>−26% / −23%</strong></td>
+</tr>
+<tr>
+<td>Escrita, tok/s</td>
+<td>19,1 / 16,8</td>
+<td>21,4 / 16,5</td>
+<td>+11,7% / −2,1% (não confirmado)</td>
+</tr>
+<tr>
+<td>Perplexidade (1038 tokens)</td>
+<td>11,3885</td>
+<td>11,3681</td>
+<td>−0,18% (ruído)</td>
+</tr>
+<tr>
+<td>Datas: desenvolvimento / perguntas novas</td>
+<td>16/17 · 12/15</td>
+<td>16/17 · 13/15</td>
+<td>igual (1 resposta virou)</td>
+</tr>
+</tbody></table></div>
+<p>Duas sessões A/B, 5 rodadas cada. A fase &quot;fora das matrizes&quot; caiu de 23% para cerca de 3% do prefill. Agora o prefill
+é 70% produto de matrizes e 13% atenção: são os próximos alvos.</p>
+<p><strong>Ganho colateral:</strong> sem <code>expf</code> da libm no caminho do modelo, Windows e Linux passam a produzir os mesmos números,
+exceto pelas tabelas de RoPE, que ainda usam <code>cos</code>/<code>sin</code> em double.</p>
+<h3 id="determinismo-bit-a-bit-continua">Determinismo bit a bit: continua<a class="anchor" aria-label="Link da seção" href="#determinismo-bit-a-bit-continua"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><p>Com desempenho como prioridade, revimos a regra que exige resultado idêntico com qualquer número de threads, lote e
+kernel. Ela continua:</p>
+<ul>
+<li>Tudo o que o diagnóstico apontou foi resolvido sem quebrá-la.</li>
+<li>Até a instrução de multiplicar e somar (FMA) cabe nela, porque o <code>fmaf</code> do C dá o mesmo resultado.</li>
+<li>É ela que torna a esteira barata: se o hash dos logits não mudou, a otimização não mudou nenhum número e a qualidade
+não precisa ser medida de novo.</li>
+</ul>
+<p><strong>Critério de exceção:</strong> se uma medição mostrar que a regra bloqueia um ganho acima de 15%, a regra cai de propósito e
+o efeito na qualidade é medido (perplexidade e conjuntos de perguntas) antes de aceitar.</p>
+<h2 id="iteração-6-phi-4-mini-o-primeiro-modelo-fora-da-família-qwen">Iteração 6: Phi-4-mini, o primeiro modelo fora da família Qwen<a class="anchor" aria-label="Link da seção" href="#iteração-6-phi-4-mini-o-primeiro-modelo-fora-da-família-qwen"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><p><strong>Pedido:</strong> suporte a Gemma e Phi. <strong>Decisões do usuário:</strong> começar pelo Phi-4-mini, validar sem referência externa
+(nem Python, nem llama.cpp) e obter o Gemma pelo aceite dos termos no Hugging Face (pendente).</p>
+<h3 id="o-que-o-motor-ganhou">O que o motor ganhou<a class="anchor" aria-label="Link da seção" href="#o-que-o-motor-ganhou"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><ul>
+<li><strong>Rotação parcial e fator do RoPE</strong>, como chaves opcionais da config (<code>rotary_dim</code>, <code>rope_attention_factor</code>). O
+Phi-4-mini roda 96 das 128 dimensões de cada cabeça e multiplica cos/sin por √(17/12) ≈ 1,19024. Sem as chaves, o
+resultado é idêntico bit a bit ao anterior (testado).</li>
+<li><strong>Tokenizer do GPT-4o (<code>o200k</code>)</strong> e <strong>template de chat do Phi</strong>, com o formato <code>.qbp</code> v2. O v1 continua valendo: as
+11 referências do Qwen e um corpus adversarial de 403 casos ficaram idênticos.</li>
+<li><strong>Tabela de classes Unicode no 16.0</strong>, a mesma versão do motor de regex que o Hugging Face usa. O gerador foi
+portado para TypeScript, com os arquivos da Unicode fixados por SHA-256.</li>
+<li><strong>Orçamento de memória padrão</strong> = 512 MiB + o cache de atenção de até 2048 posições. Com 2048 posições, o cache
+do Phi sozinho ocupa 512 MiB; antes era preciso passar <code>--memory-mib</code> à mão. O teto de 2048 vem da revisão: sem
+ele, um <code>--context</code> enorme pediria dezenas de GB sem a mensagem que orienta o usuário.</li>
+<li><strong>Conversor em TypeScript</strong> (<code>scripts/convert.ts</code>) no lugar do Python. Ele reproduz os 5 arquivos do Qwen <strong>byte a
+byte</strong> (inclusive os hashes do Release) e converte o Phi em cerca de 40 s.</li>
+</ul>
+<h3 id="como-validamos-sem-referência-externa">Como validamos sem referência externa<a class="anchor" aria-label="Link da seção" href="#como-validamos-sem-referência-externa"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><ol>
+<li><strong>Especificação a partir do código oficial.</strong> Toda fórmula foi citada com arquivo e linha do <code>modeling_phi3.py</code> e
+do <code>modeling_rope_utils.py</code>.</li>
+<li><strong>Implementação de referência independente</strong>, em TypeScript e em double. Ela lê os pesos bf16 originais e segue a
+semântica do Hugging Face (meia rotação, pesos fundidos, IDs originais). Não usa nada do conversor nem do runtime,
+e tem 57 testes com valores calculados à mão. Para &quot;Qual é a capital do Brasil?&quot;, ela continua com &quot;A capital do
+Brasil é Brasília.&quot; Um erro sutil de implementação dificilmente produziria português correto.</li>
+<li><strong>Tokenizer:</strong> 42 casos comparados com o <code>js-tiktoken</code> (<code>o200k_base</code>), mais 300 mil textos aleatórios na regra de
+divisão. Dois agentes escreveram, cada um por conta própria, o gerador do <code>.qbp</code> do Phi, e os arquivos saíram
+idênticos byte a byte.</li>
+<li><strong>Motor contra a referência, posição por posição:</strong></li>
+</ol>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Texto</th>
+<th>Mesma escolha (top-1)</th>
+<th>KL típica</th>
+<th>Onde diverge</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Chat de 18 tokens</td>
+<td>18/18</td>
+<td>10⁻³ a 10⁻²</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Português corrido, 67 tokens</td>
+<td>64/67</td>
+<td>10⁻³ a 5×10⁻³</td>
+<td>3 quase empates na referência (margens 0,006, 0,034, 0,087)</td>
+</tr>
+</tbody></table></div>
+<p>A diferença <strong>não cresce com a posição</strong>; um erro de RoPE cresceria. O maior desvio fica na posição 0 (KL 0,08 a
+0,2), onde a rotação é a identidade e a atenção vê um único token. A hipótese, não medida, é o arredondamento para
+8 bits das ativações grandes do primeiro token.</p>
+<h3 id="resultado-1">Resultado<a class="anchor" aria-label="Link da seção" href="#resultado-1"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th></th>
+<th>Qwen2.5-0.5B</th>
+<th>Phi-4-mini (3,8B)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Bits por byte no texto em português (menor é melhor)</td>
+<td>0,985</td>
+<td><strong>0,818</strong> (−17%)</td>
+</tr>
+<tr>
+<td>Escrita / leitura neste notebook</td>
+<td>~17–21 / ~55 tok/s</td>
+<td>~3,9 / ~12 tok/s</td>
+</tr>
+<tr>
+<td>Memória</td>
+<td>0,55 GB</td>
+<td>4,4 GB</td>
+</tr>
+<tr>
+<td>15% de 230; desconto de 25% em 80; 10 milhas em km</td>
+<td>&quot;030&quot;, 50, 1,61</td>
+<td><strong>34,5, 60, 16,093</strong></td>
+</tr>
+<tr>
+<td>Comando PowerShell para renomear um arquivo</td>
+<td>nome errado</td>
+<td><strong>certo</strong></td>
+</tr>
+</tbody></table></div>
+<p>A perplexidade bruta (11,4 contra 12,0) não serve para comparar: o Phi divide o mesmo texto em 843 tokens, e o Qwen
+em 1038.</p>
+<h3 id="o-que-ficou-de-fora">O que ficou de fora<a class="anchor" aria-label="Link da seção" href="#o-que-ficou-de-fora"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><ul>
+<li><strong>Ferramentas no chat do Phi:</strong> as fontes divergem sobre o formato de chamada de função. O chat do Phi roda sem
+ferramentas até que isso seja testado no próprio modelo.</li>
+<li><strong>Contexto acima de 4096:</strong> exigiria os fatores longos do &quot;longrope&quot;, que mudam a partir da posição 4096. O
+conversor declara <code>max_context=4096</code>.</li>
+<li><strong>Release:</strong> 4,3 GB passa do limite de 2 GB por arquivo do GitHub, então o Phi é obtido pela conversão.</li>
+<li><strong>Gemma:</strong> aguarda o aceite dos termos. Exige mais peças no motor (GELU, 4 normalizações por camada, normalização
+de Q/K, atenção local de 512 tokens, duas frequências de RoPE, cabeça de tamanho próprio) e um tokenizer
+SentencePiece de 262 mil peças.</li>
+</ul>
+<h2 id="iteração-7-a-calculadora-não-passou-no-teste-às-cegas-e-entrou-por-decisão-do-usuário">Iteração 7: a calculadora não passou no teste às cegas, e entrou por decisão do usuário<a class="anchor" aria-label="Link da seção" href="#iteração-7-a-calculadora-não-passou-no-teste-às-cegas-e-entrou-por-decisão-do-usuário"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><p><strong>Pedido:</strong> ferramentas novas, começando por <code>calcular</code>. Motivo: na iteração 6, o Qwen 0,5B respondeu &quot;030&quot; para
+&quot;15% de 230&quot; e 50 para um desconto de 25% em 80.</p>
+<h3 id="o-que-foi-construído">O que foi construído<a class="anchor" aria-label="Link da seção" href="#o-que-foi-construído"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><ul>
+<li><strong>Avaliador de expressões em C</strong>, em double. Entende símbolos e palavras (&quot;mais&quot;, &quot;vezes&quot;, &quot;15% de 230&quot;), número no
+formato brasileiro, e devolve o resultado formatado do mesmo jeito (&quot;1.126,83&quot;).</li>
+<li><strong>Aterramento:</strong> todo número da conta tem que vir da mensagem, em algarismos ou por extenso. As exceções são
+constantes pequenas e porcentagens.</li>
+<li><strong>Chamada forçada:</strong> quando a mensagem é só uma conta e o modelo escolhe outra ferramenta, o runtime abre a chamada
+de <code>calcular</code> e o modelo escreve só a expressão.</li>
+<li>Testes de unidade e correções da revisão de código.</li>
+</ul>
+<h3 id="como-medimos">Como medimos<a class="anchor" aria-label="Link da seção" href="#como-medimos"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><ul>
+<li><strong>Conjunto às cegas:</strong> 55 perguntas (40 contas em 20 categorias e 15 controles que têm números mas não pedem
+conta). Foram escritas por um agente sem acesso ao código e commitadas antes da ferramenta ficar pronta (<code>f41d518</code>).
+O conjunto rodou uma única vez.</li>
+<li><strong>Linha de base:</strong> o mesmo modelo, com as mesmas perguntas, sem ferramentas. A comparação é pergunta a pergunta.</li>
+<li><strong>Leitura dos números só no formato brasileiro.</strong> Na primeira contagem, o avaliador também aceitava a leitura
+americana (&quot;1,776&quot; como 1776), o que inflava o placar. A recontagem usou as respostas gravadas, sem rodar o modelo
+de novo, e mudou um acerto em cada lado.</li>
+</ul>
+<h3 id="resultado-2">Resultado<a class="anchor" aria-label="Link da seção" href="#resultado-2"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th></th>
+<th>Sem ferramentas</th>
+<th>Com <code>calcular</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Resposta certa (40 contas)</td>
+<td>11 (IC 95% 16–43%)</td>
+<td>12 (IC 95% 18–45%)</td>
+</tr>
+<tr>
+<td>Chamadas indevidas (15 controles)</td>
+<td>0</td>
+<td>2</td>
+</tr>
+</tbody></table></div>
+<p>Pergunta a pergunta: 4 certas nos dois casos, <strong>8 que só a ferramenta acertou e 7 que ela fez errar</strong>. Na prática, a
+ferramenta troca um erro por outro.</p>
+<ul>
+<li><strong>O que ela resolveu:</strong> conta direta e porcentagem simples. Exemplos: &quot;sete vezes oito&quot;, &quot;48 x 25 + 17*3 − 90/6&quot;,
+reajuste de 4,5%, juros compostos e preço por quilo.</li>
+<li><strong>O que ela piorou:</strong> o modelo escreveu a fórmula errada, e a conta exata de uma fórmula errada continua errada:<ul>
+<li>troco como &quot;67,35 − 100&quot; (R$ −32,65);</li>
+<li>o total no lugar da gorjeta;</li>
+<li>porcentagem de acerto como 40 ÷ 34;</li>
+<li>&quot;(125 + 375) ÷ 4 × 3 − 18&quot; sem os parênteses (388,25 no lugar de 357);</li>
+<li>regra de três inversa (pedreiros) como 15 ÷ 4.</li>
+</ul>
+</li>
+<li>Em 13 das 40 contas o modelo nem chamou a ferramenta. Em 3 delas, que ele acertava sozinho, errou mesmo sem
+chamar: as declarações no prompt de sistema já mudam a resposta.</li>
+<li>Chamadas indevidas: &quot;2 + 2 = 5&quot;, na pergunta sobre o livro <em>1984</em>, abriu a calculadora. &quot;desde segunda&quot; abriu
+<code>data_atual</code> (o portão de datas já tinha essa falha).</li>
+<li>O avaliador foi conferido à parte nas expressões das falhas e calcula certo. <strong>O gargalo é o modelo montar a conta.</strong></li>
+</ul>
+<h3 id="ideia-derrubada-o-modelo-decide-e-copia-e-o-c-calcula-também-vale-para-contas">Ideia derrubada: &quot;o modelo decide e copia, e o C calcula&quot; também vale para contas<a class="anchor" aria-label="Link da seção" href="#ideia-derrubada-o-modelo-decide-e-copia-e-o-c-calcula-também-vale-para-contas"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><p>Nas datas funcionou porque o argumento é copiado da mensagem (&quot;natal&quot;). Numa conta, o argumento é a fórmula, e
+escrever a fórmula é justamente o raciocínio que um modelo de 0,5B não faz. Forçar a chamada sempre não foi testado,
+e o ganho esperado é pequeno pelo mesmo motivo: a fórmula continuaria sendo do modelo.</p>
+<h3 id="decisão">Decisão<a class="anchor" aria-label="Link da seção" href="#decisão"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><ul>
+<li>A recomendação técnica era deixar <code>calcular</code> fora do <code>main</code>. <strong>O usuário decidiu incluí-la</strong>, e ela vem ligada por
+padrão, junto com <code>data_atual</code> e <code>dias_ate</code>. O resultado às cegas continua valendo: com o Qwen 0,5B ela não melhora
+o placar e faz errar contas que o modelo acertava sozinho. <code>--no-tools</code> desliga todas as ferramentas.</li>
+<li><strong>Ver a conta que o modelo escreveu:</strong> o aviso <code>[ferramenta] calcular: ...</code> (no stderr) mostra a expressão e o
+resultado. É por ele que se separa erro de fórmula de erro de conta.</li>
+<li><strong>Custo:</strong> a declaração da <code>calcular</code> soma 118 tokens ao prompt de sistema, que vai a 397. Abrir o chat leva cerca
+de 5,9 s com as ferramentas e 0,4 s com <code>--no-tools</code> (mediana de 3, alternadas).</li>
+<li><strong>Reavaliar com um modelo que escreve fórmulas melhor.</strong> Sem ferramenta, o Phi-4-mini já acertou &quot;15% de 230&quot; e o
+desconto (iteração 6). A v0.5.0 passou a oferecer as ferramentas ao Phi sem testá-las nele. Em 2026-12-20, testado à
+mão, ele chamava uma ferramenta para toda mensagem: respondia &quot;Olá&quot; com <code>&quot;data_atual&quot;</code>, repetia a chamada em vez
+de responder e usava <code>contar</code> para &quot;Qual a capital do Brasil?&quot;. O Phi voltou a conversar sem ferramentas. O
+protocolo para religá-las continua sendo usar um conjunto novo às cegas e comparar pergunta a pergunta.</li>
+<li><strong>Prompt de sistema do Phi:</strong> sem ferramentas, o Phi leu a regra de devolver só o comando como uma ordem para
+toda mensagem: respondeu &quot;Olá&quot; com <code>print(&quot;Olá&quot;)</code> e &quot;Tudo bem?&quot; com <code>df -h</code>. Ele tem o próprio prompt
+(<code>CHAT_PHI_SYSTEM</code>), que diz primeiro que ele conversa e só depois que comando é só para pedido explícito. Com ele,
+cumprimenta, responde &quot;Brasília&quot; e devolve o comando do PowerShell, mas com uma explicação depois. O prompt dos
+outros modelos não mudou, para não mexer no Qwen 0,5B já ajustado nem nos prompts processados já publicados para a
+web.</li>
+<li><strong>Lição de processo:</strong> a maquinaria toda (aterramento, chamada forçada, revisão) foi construída antes de testar a
+hipótese central às cegas. No ajudante de comandos, primeiro se mede às cegas o modelo com os exemplos recuperados,
+contra o modelo sem eles. A maquinaria de segurança só é construída se esse ganho aparecer.</li>
+</ul>
+<h2 id="iteração-8-comando-no-chat">Iteração 8: <code>!comando</code> no chat<a class="anchor" aria-label="Link da seção" href="#iteração-8-comando-no-chat"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><p><strong>Pedido:</strong> uma linha que começa com <code>!</code> roda no shell em que o chat está, e só quando o usuário digita. <strong>Decisões do
+usuário:</strong> a saída fica só na tela (o modelo não a vê; <strong>revista na iteração 18</strong>) e o perfil do PowerShell não é
+carregado.</p>
+<h3 id="o-que-a-implementação-ensinou">O que a implementação ensinou<a class="anchor" aria-label="Link da seção" href="#o-que-a-implementação-ensinou"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><ul>
+<li><strong>Qual shell:</strong> o processo que abriu o chat (<code>pwsh.exe</code>, <code>powershell.exe</code>, <code>cmd.exe</code>, <code>bash.exe</code>). Com duplo
+clique quem abre é o Explorer, e vale o shell do sistema. O caminho completo do processo pai distingue o bash do
+Git do bash da WSL. Um nome passado em <code>--shell</code> é procurado só nas pastas do PATH, nunca na pasta atual.</li>
+<li><strong>Cada shell recebe a linha de um jeito:</strong><ul>
+<li>cmd: <code>/d /s /c &quot;linha&quot;</code>, que ele lê como se tivesse sido digitada;</li>
+<li>PowerShell: <code>-Command</code> com as aspas do <code>CommandLineToArgvW</code>. A primeira versão usava <code>-EncodedCommand</code>, que
+dispensa aspas, mas o Windows PowerShell 5.1 escreve os erros em XML (<code>#&lt; CLIXML</code>) sempre que a saída é
+redirecionada. Medido: com <code>-Command</code> os códigos de saída são os mesmos do terminal (1 quando o último comando
+falha);</li>
+<li>bash no Windows: o comando vai numa variável de ambiente, e a linha é constante
+(<code>-c &quot;eval \&quot;$SMOLMOE_SHELL_COMMAND\&quot;&quot;</code>). O runtime do MSYS separa argumentos com regras próprias para barras
+antes de aspas, então nenhuma regra de aspas serviria às duas pontas. A variável também entra no <code>WSLENV</code>, para o
+bash da WSL vê-la.</li>
+</ul>
+</li>
+<li><strong>Texto colado.</strong> Um aviso apontou o risco de &quot;pastejacking&quot;: colar um texto com uma linha escondida começando com
+<code>!</code> a rodaria. O texto colado vira <strong>uma</strong> mensagem para o modelo, e nada dele roda. Isso também corrigiu um defeito
+antigo: um parágrafo colado virava várias perguntas. A colagem é reconhecida de três jeitos:<ol>
+<li><strong>Marcas do terminal</strong> (bracketed paste) no Linux, macOS e Termux. O chat pede ao terminal que envolva cada
+colagem em <code>ESC[200~ ... ESC[201~</code> e desliga o eco de caracteres de controle, para as marcas não aparecerem.
+Isso reconhece até uma linha só, colada com o Enter. O terminal volta ao normal na saída, no Ctrl+C e enquanto
+um comando roda.</li>
+<li><strong>Tempo:</strong> depois de ler uma linha, o chat espera 100 ms. Se chegar mais texto nesse intervalo, foi colagem.</li>
+<li><strong>Texto que já esperava quando o prompt apareceu</strong>, que não foi digitado em resposta a ele. A revisão de código
+mostrou o furo que isso fecha: uma colagem grande, numa conexão lenta, chega em pedaços, e uma lacuna maior que
+a janela de tempo faria a linha seguinte parecer digitada. O pedaço seguinte chega enquanto o modelo responde ao
+primeiro.</li>
+</ol>
+<ul>
+<li><strong>Testado num console de verdade</strong> com um injetor de teclas (<code>tests/support/console_input.c</code>), e num pty Linux
+com o <code>script</code>. A linha digitada roda. Não rodam: um bloco colado com o <code>!</code> na primeira linha, um <code>!</code> escondido
+no meio, uma colagem em dois pedaços e, no Linux, uma linha só colada com as marcas.</li>
+<li><strong>Limite honesto, no console do Windows</strong> (e, para as ferramentas, também na janela e no navegador)<strong>:</strong> o
+console não tem as marcas na leitura por linha, então colar uma única
+linha que já termina com Enter é indistinguível de digitá-la, como seria colá-la direto no PowerShell. O mesmo
+vale para as ferramentas: texto colado não força ferramenta (um fuso <code>+03:00</code> não é conta, uma data do Event Log
+não é pergunta de dias), mas uma linha de log colada sozinha nesse console ainda pode forçar <code>calcular</code> ou
+<code>dias_ate</code>. Colada junto com a pergunta, em duas linhas, não força. Ler as marcas exigiria trocar o modo de
+entrada do console (<code>ENABLE_VIRTUAL_TERMINAL_INPUT</code>, que o console clássico não marca) ou ler tecla a tecla.
+A janela e a página no navegador também não reconhecem uma colagem; nelas, só uma mensagem de mais de uma
+linha deixa de forçar ferramenta.</li>
+<li><strong>Efeito colateral:</strong> o que se digita antes de o chat ficar pronto, ou enquanto ele responde, também conta como
+colado. Na dúvida, o chat não executa, avisa, e o comando é digitado de novo.</li>
+</ul>
+</li>
+<li><strong>O console volta como estava.</strong> Um comando pode mudar o modo do console ou a página de código (<code>chcp 850</code>) e não
+restaurá-los; o chat salva e restaura os dois a cada <code>!</code>. O caminho do <code>--stats</code> é aberto antes da conversa, para
+um <code>!cd</code> não mudar onde o arquivo é gravado.</li>
+</ul>
+<h2 id="iteração-9-neon-no-arm64">Iteração 9: NEON no ARM64<a class="anchor" aria-label="Link da seção" href="#iteração-9-neon-no-arm64"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><p><strong>Motivo:</strong> a v0.3.0 levou binários para Linux ARM64, Termux e Apple Silicon, mas lá rodava só o código escalar. O
+plano combinado era o Release primeiro e o NEON logo depois.</p>
+<h3 id="como-ficou-idêntico-ao-escalar">Como ficou idêntico ao escalar<a class="anchor" aria-label="Link da seção" href="#como-ficou-idêntico-ao-escalar"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><p>O contrato de determinismo vale também aqui: os resultados têm de ser os mesmos bit a bit.</p>
+<ul>
+<li><strong>Produto escalar Q8/Q5:</strong> no escalar e no AVX2, cada uma das 8 lanes acumula a soma exata de 4 produtos
+consecutivos (lane <em>l</em> = produtos 4<em>l</em> a 4<em>l</em>+3). No NEON, os produtos de 16 bits (<code>vmull_s8</code>) somados aos pares duas
+vezes (<code>vpaddlq_s16</code>, <code>vpaddq_s32</code>) dão as mesmas somas inteiras, nas mesmas lanes. Depois vêm as mesmas duas
+roundings por bloco (<code>d × soma</code>, depois <code>+</code>, sem multiplicação fundida) e a mesma ordem de redução.</li>
+<li><strong>Quantização das ativações:</strong> <code>vcvtnq</code> arredonda como o <code>lrintf</code>, e |x × inv| nunca passa de 127.</li>
+<li><strong>Exponencial da SwiGLU:</strong> as mesmas operações em binary64. Sem gather no NEON, a tabela é lida por lane.</li>
+<li>O NEON faz parte de todo AArch64, então não há verificação em tempo de execução.</li>
+</ul>
+<h3 id="medição-ci-apple-m2-pro-virtual-5-threads-ab-alternado-contra-o-binário-escalar">Medição (CI, Apple M2 Pro virtual, 5 threads, A/B alternado contra o binário escalar)<a class="anchor" aria-label="Link da seção" href="#medição-ci-apple-m2-pro-virtual-5-threads-ab-alternado-contra-o-binário-escalar"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th></th>
+<th>Escalar</th>
+<th>NEON</th>
+<th>Ganho</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Leitura de um prompt de 301 tokens</td>
+<td>53,8 tok/s</td>
+<td>141,7 tok/s</td>
+<td>2,6×</td>
+</tr>
+<tr>
+<td>Leitura no chat</td>
+<td>50,0 tok/s</td>
+<td>148,4 tok/s</td>
+<td>3,0×</td>
+</tr>
+<tr>
+<td>Escrita no chat</td>
+<td>17,3 tok/s</td>
+<td>64,3 tok/s</td>
+<td>3,7×</td>
+</tr>
+<tr>
+<td>Primeiro token, prompt longo</td>
+<td>5,63 s</td>
+<td>2,16 s</td>
+<td>−62%</td>
+</tr>
+</tbody></table></div>
+<ul>
+<li><strong>Identidade conferida no próprio Apple Silicon:</strong> os testes de kernel comparam escalar e NEON bit a bit, e o hash
+dos logits brutos é o mesmo com NEON, com <code>--scalar</code> e com o binário escalar.</li>
+<li><strong>Cobertura no CI:</strong> os testes de kernel deixaram de chamar o AVX2 pelo nome e comparam o escalar com o backend que
+a máquina escolhe. O CI passou a baixar os pesos também no Windows e no macOS, então os testes com o modelo real
+rodam nos três sistemas. No Windows, isso inclui os de colagem no console.</li>
+<li><strong>O que não foi medido:</strong> um celular de verdade (Termux). O próximo ganho provável é a instrução <code>SDOT</code>, que faz
+num passo a soma de 4 produtos de cada lane.</li>
+</ul>
+<h2 id="iteração-10-webassembly-no-navegador">Iteração 10: WebAssembly no navegador<a class="anchor" aria-label="Link da seção" href="#iteração-10-webassembly-no-navegador"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><p><strong>Motivo:</strong> o terceiro item da ordem combinada (Release, NEON, WebAssembly, ImGui). O modelo roda no navegador de quem
+acessa, e a hospedagem só entrega arquivos. Guia em <a href="/webassembly/">WEB.md</a>.</p>
+<h3 id="ideia-derrubada-emscripten">Ideia derrubada: Emscripten<a class="anchor" aria-label="Link da seção" href="#ideia-derrubada-emscripten"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><p>O plano previa o Emscripten, mas instalar o emsdk nesta máquina foi bloqueado. O zig 0.13 já estava instalado: ele
+compila C para WASI e traz a libc, só que sem pthreads.</p>
+<ul>
+<li><strong>O pool não precisa de pthreads.</strong> O host cria instâncias do módulo na mesma memória compartilhada antes do
+<code>main</code>. Cada uma acerta a própria pilha (<code>sm_worker_stack</code>), ocupa uma vaga e dorme em <code>memory.atomic.wait</code>. A única
+parte do pool que muda por plataforma passou a ser dormir, acordar, iniciar e esperar workers.</li>
+<li><strong>O módulo testado é o que o navegador roda,</strong> feito pelo mesmo compilador, sem o JavaScript gerado do Emscripten
+(~100 KB). A página inteira tem 254 KB.</li>
+<li><strong>Custo:</strong> um host próprio em TypeScript, o <code>web/wasm-host.ts</code>, com testes.</li>
+</ul>
+<h3 id="o-motor-saiu-do-terminal">O motor saiu do terminal<a class="anchor" aria-label="Link da seção" href="#o-motor-saiu-do-terminal"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><p>A lógica de uma conversa (captura e rollback de chamadas de ferramenta, escolha forçada, reinício por contexto cheio)
+estava misturada com stdin e stderr no <code>chat.c</code>. Ela foi para o <code>engine.c</code>, que escreve num sink de três funções
+(texto, fim da resposta, aviso). O terminal, o navegador e a futura interface ImGui usam o mesmo motor.</p>
+<ul>
+<li><strong>Prova de que nada mudou:</strong> o binário antigo e o novo dão o mesmo stdout e os mesmos avisos, byte a byte, em
+roteiros que passam pelas três ferramentas, por chamada descartada, chamada refeita, contexto cheio e mensagem longa
+demais.</li>
+</ul>
+<h3 id="kernels-simd128-idênticos-ao-escalar">Kernels SIMD128, idênticos ao escalar<a class="anchor" aria-label="Link da seção" href="#kernels-simd128-idênticos-ao-escalar"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><p>Eles seguem a estrutura do NEON:</p>
+<ul>
+<li><strong>Produtos:</strong> produtos exatos de 16 bits (<code>i32x4.dot_i16x8</code>), com as somas de 4 em 4 feitas por embaralhamento, o
+que dá a mesma lane <em>l</em> = produtos 4<em>l</em> a 4<em>l</em>+3.</li>
+<li><strong>Contas em float:</strong> multiplicação e soma separadas.</li>
+<li><strong>Quantização:</strong> arredonda para o par mais próximo (<code>nearest</code>).</li>
+<li><strong>Recorte do <code>exp</code>:</strong> usa <code>pmin</code>/<code>pmax</code>, que têm exatamente a semântica <code>x &lt; LO ? LO : x</code> do escalar.</li>
+</ul>
+<p>O &quot;relaxed SIMD&quot; fica de fora.</p>
+<p><strong>Conferido:</strong></p>
+<ul>
+<li>os testes de kernel passam dentro do wasm com <code>SM_EXPECT_SIMD=1</code>;</li>
+<li>o hash dos logits do WebAssembly é o do nativo no TinyStories, no Qwen Q8 e no Qwen Q5, com SIMD128, com
+<code>--scalar</code> e com 1, 2 e 4 threads;</li>
+<li>um chat com ferramenta sai idêntico ao nativo, tanto pelo executor WASI quanto pelo host da própria página.</li>
+</ul>
+<p>O nativo de comparação é o Windows (MinGW) na máquina local e o Linux (glibc) no CI. O wasm usa a libm do musl. Assim,
+o <code>cos</code>/<code>sin</code> das tabelas de RoPE dá os mesmos floats nas três libms, ao menos nesses modelos.</p>
+<h3 id="medição-i7-10610u">Medição (i7-10610U)<a class="anchor" aria-label="Link da seção" href="#medição-i7-10610u"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Qwen 0.5B Q8</th>
+<th>Escrita</th>
+<th>Leitura do prompt</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Nativo, AVX2, 4 threads</td>
+<td>27 tok/s</td>
+<td>60 tok/s</td>
+</tr>
+<tr>
+<td>Chrome, SIMD128, 4 threads</td>
+<td>11 tok/s</td>
+<td>~18 tok/s</td>
+</tr>
+<tr>
+<td>bun, SIMD128, 1 thread</td>
+<td>6,8 tok/s</td>
+<td>8,7 tok/s</td>
+</tr>
+<tr>
+<td>bun, escalar, 1 thread</td>
+<td>1,6 tok/s</td>
+<td>1,7 tok/s</td>
+</tr>
+</tbody></table></div>
+<ul>
+<li><strong>Q8 ou Q5:</strong> o Q8 escreve 1,6× mais rápido que o Q5 no wasm (6,3 contra 4,0 tok/s numa thread). A página fica com
+o Q8; os 220 MB a mais só pesam no primeiro download, que vai para o cache do navegador.</li>
+<li><strong>Pontos fracos medidos:</strong><ul>
+<li>a leitura do prompt é 3,3× mais lenta que a nativa;</li>
+<li>4 threads rendem só 1,6×;</li>
+<li>abrir a página custa ~20 s, porque o prompt do sistema com as ferramentas (~400 tokens) é reprocessado a cada
+carga.</li>
+</ul>
+</li>
+</ul>
+<h2 id="iteração-11-a-janela-dear-imgui">Iteração 11: a janela (Dear ImGui)<a class="anchor" aria-label="Link da seção" href="#iteração-11-a-janela-dear-imgui"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><p><strong>Motivo:</strong> o quarto item da ordem combinada (Release, NEON, WebAssembly, ImGui). O pedido foi uma interface simples
+para desktop, e o Windows é obrigatório. Guia em <a href="/desktop/">DESKTOP.md</a>.</p>
+<h3 id="o-que-foi-construído-1">O que foi construído<a class="anchor" aria-label="Link da seção" href="#o-que-foi-construído-1"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><ul>
+<li><strong>Interface:</strong> Dear ImGui 1.91.9b, copiado sem mudanças para <code>third_party/imgui</code>, com o SHA-256 do pacote em
+THIRD_PARTY.md.<ul>
+<li>A 1.92 ficou de fora porque trocou o sistema de fontes.</li>
+<li><strong>Windows:</strong> Win32 + Direct3D 11, que não pedem nada além do sistema.</li>
+<li><strong>Linux e macOS:</strong> GLFW + OpenGL 3.</li>
+</ul>
+</li>
+<li><strong>Sem misturar com o runtime:</strong> o runtime continua C99. A janela é um programa C++17 à parte (<code>gui/</code>), que fala
+com o modelo por um cabeçalho C mínimo, <code>src/desktop.h</code>.<ul>
+<li>O <code>desktop.h</code> só puxa o <code>engine_sink.h</code>, que depende apenas de <code>stdint.h</code>.</li>
+<li>O <code>desktop.c</code> abre o modelo nos três formatos: <code>.smoe</code> autocontido, pasta com <code>config.ini</code> ou modelo
+embutido no executável.</li>
+</ul>
+</li>
+<li><strong>O motor numa thread de trabalho:</strong> o motor é síncrono, e um <code>engine_send</code> leva segundos.<ul>
+<li>A thread é dona do motor e atende a uma fila de pedidos.</li>
+<li>O sink acrescenta o texto à conversa sob um mutex e acorda a janela.</li>
+</ul>
+</li>
+<li><strong>Release do Windows:</strong> <code>smolmoe-gui-windows-x64.exe</code> (1,45 MB, estático, só DLLs do Windows) e
+<code>qwen-pt-gui-windows-x64.exe</code> (janela + Qwen, 562 MB).</li>
+</ul>
+<h3 id="ideias-derrubadas-2">Ideias derrubadas<a class="anchor" aria-label="Link da seção" href="#ideias-derrubadas-2"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><ul>
+<li><strong>&quot;Parar&quot; só na interface:</strong> a janela deixaria de mostrar a resposta, mas o modelo continuaria até 512 tokens
+gastando CPU, e o histórico guardaria um texto que o usuário não viu. O &quot;parar&quot; foi para o motor:<ul>
+<li>o <code>sink.stop</code> é consultado antes de cada token;</li>
+<li>parado no texto, o que saiu fica no histórico;</li>
+<li>parado dentro de uma chamada de ferramenta, o cache KV volta ao início da mensagem, pela mesma regra do rollback de
+chamadas: o histórico nunca guarda uma chamada sem resultado.</li>
+<li><strong>Prova:</strong> com o Qwen, depois de uma chamada interrompida, a mesma pergunta recebe exatamente a resposta de uma
+conversa nova.</li>
+</ul>
+</li>
+<li><strong><code>setjmp</code>/<code>longjmp</code> para sobreviver ao <code>die()</code>:</strong> o <code>die()</code> também roda nas threads do pool (a validação
+dos pesos é paralela), e um <code>longjmp</code> na thread errada corromperia o processo. Ficou assim:<ul>
+<li>os erros esperados (arquivo que não existe, que não é modelo, sem configuração, sem chat) voltam como mensagem de
+<code>desktop_open</code>, e dá para escolher outro arquivo;</li>
+<li>o resto passa por um gancho no <code>die()</code> (<code>die_set_handler</code>), que estaciona a thread e mostra o erro na janela.</li>
+</ul>
+</li>
+<li><strong>Embutir uma fonte (Noto Sans):</strong> seria mais um arquivo externo, de centenas de KB. As fontes do sistema (Segoe UI,
+DejaVu Sans, Arial) cobrem o português, e a fonte do próprio ImGui, que cobre o Latin-1, fica de reserva.</li>
+</ul>
+<h3 id="o-que-o-teste-à-mão-achou">O que o teste à mão achou<a class="anchor" aria-label="Link da seção" href="#o-que-o-teste-à-mão-achou"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><p>O teste foi no Windows 11, com mensagens do Windows enviadas por script. A tela estava bloqueada, então as capturas
+vieram de um gancho próprio: <code>SMOLMOE_GUI_SCREENSHOT</code>, em que o F12 lê o quadro direto do Direct3D.</p>
+<ul>
+<li><strong>Erro na linha de comando travava o processo.</strong> Num programa GUI, <code>GetStdHandle</code> devolve NULL mesmo com o stderr
+redirecionado, então a caixa de diálogo de erro abria, invisível, e o processo não terminava. A verificação passou
+para o descritor da biblioteca C, o mesmo que escreveu a mensagem.</li>
+<li><strong>O Esc apagava o rascunho.</strong> No ImGui, o Esc num campo de texto desfaz a edição, então quem digitava a próxima
+mensagem e apertava Esc para parar a resposta perdia o texto. Agora o Esc tem rota acima do campo e só para a
+resposta.</li>
+</ul>
+<h3 id="compilar-no-powershell-sem-outro-gerenciador">Compilar no PowerShell, sem outro gerenciador<a class="anchor" aria-label="Link da seção" href="#compilar-no-powershell-sem-outro-gerenciador"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><p>O pedido foi suporte ao <code>make</code> ou um CMake para o PowerShell, e meios simples de compilar o terminal e a janela, com
+um atalho por modelo. O usuário preferiu não trazer outro gerenciador. O CMake também duplicaria o Makefile, que já
+cuida dos testes, do WebAssembly, da página e do release.</p>
+<p>O <code>make</code> não funcionava no PowerShell por três causas, achadas uma a uma:</p>
+<ul>
+<li><strong>Sem shell POSIX.</strong> O <code>make</code> nativo do Windows (o do winget e o <code>mingw32-make</code>) cai no <code>cmd.exe</code> quando o PATH
+não tem um <code>sh</code>, e as receitas usam <code>mkdir -p</code>, <code>test</code> e redirecionamentos. O Makefile agora usa o <code>sh</code> que vem
+com o compilador (<code>&lt;msys2&gt;/usr/bin</code>, ou a própria pasta no w64devkit) e põe essa pasta no PATH do build.</li>
+<li><strong>DLL de mesmo nome antes no PATH.</strong> No PowerShell desta máquina, a pasta do gcc era a 51ª do PATH, e até um <code>cc</code>
+direto falhava sem mensagem. O <code>cc1</code> carregava uma DLL de outra pasta. O Makefile põe a pasta do compilador na
+frente durante o build.</li>
+<li><strong>A janela de desenvolvimento não abria (0xC0000139),</strong> pelo mesmo motivo: um <code>libstdc++</code> mais antigo no PATH. No
+Windows, a janela agora é sempre ligada estática; o programa de terminal não usa C++.</li>
+</ul>
+<p>E um detalhe: o <code>make</code> nativo repassa os comandos ao shell pela página de código ANSI e estraga os acentos. Por isso
+o <code>make help</code> imprime pelo próprio make (<code>$(info)</code>), que mantém o UTF-8.</p>
+<p><strong>Conferido no PowerShell e no cmd, numa pasta nova:</strong></p>
+<ul>
+<li><code>make all gui</code>, em 38 s;</li>
+<li><code>make test-unit</code>;</li>
+<li>os atalhos <code>qwen</code>, <code>qwen-gui</code>, <code>qwen-q5</code> e <code>stories</code>: o Qwen Q8 e o Q5 respondem &quot;12&quot; a &quot;7 mais 5&quot;;</li>
+<li>a mensagem do <code>phi</code> sem os pesos;</li>
+<li>o <code>all-models</code> com e sem o Phi.</li>
+</ul>
+<p>O Git Bash e o CI (shell do MSYS2) seguem como antes.</p>
+<h3 id="medição-i7-10610u-qwen-05b-q8-4-threads">Medição (i7-10610U, Qwen 0.5B Q8, 4 threads)<a class="anchor" aria-label="Link da seção" href="#medição-i7-10610u-qwen-05b-q8-4-threads"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th></th>
+<th>Escrita</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Janela</td>
+<td>20,9 a 25,2 tok/s</td>
+</tr>
+<tr>
+<td>Terminal</td>
+<td>23 a 27 tok/s</td>
+</tr>
+</tbody></table></div>
+<ul>
+<li><strong>Abertura:</strong> cerca de 8 s até o chat ficar pronto, quase todos no prompt do sistema com as ferramentas, como no
+terminal.</li>
+<li><strong>Em repouso:</strong> sem nada acontecendo, a janela dorme até chegar um evento, ou por até meio segundo (o cursor do campo pisca). Durante uma
+resposta, redesenha a cada quadro.</li>
+</ul>
+<h2 id="iteração-12-comandos-prontos-em-vez-de-gerados">Iteração 12: comandos prontos em vez de gerados<a class="anchor" aria-label="Link da seção" href="#iteração-12-comandos-prontos-em-vez-de-gerados"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><p><strong>Problema:</strong> pedido &quot;capacidade do disco&quot; no chat com o Gemma 3 1B, executado com <code>!</code>. O comando rodava sem erro,
+mas a coluna de capacidade vinha vazia.</p>
+<p><strong>Reprodução (Gemma 3 1B Q8, greedy, prompt padrão com ferramentas):</strong> quatro pedidos de disco, quatro respostas
+erradas. O pior caso foi <code>Get-PSDrive -Name C | Select-Object Name, Root, Size, FreeSpace</code>: <code>Size</code> e <code>FreeSpace</code> são
+do <code>Win32_LogicalDisk</code>, e o <code>Select-Object</code> imprime uma coluna vazia para propriedade inexistente, com código de saída
+0. Os outros: <code>Get-Disk</code> (disco físico, sem espaço livre) e <code>Win32_LogicalDisk</code> sem o <code>FreeSpace</code> pedido.</p>
+<p><strong>O que não resolveu:</strong></p>
+<ul>
+<li>dizer no prompt de sistema que o shell é o PowerShell: os mesmos erros, mais <code>Get-Disk | Select-Object Size, Free</code>;</li>
+<li>três receitas corretas no prompt: 2 de 5 certas. O modelo escolheu a receita errada e acrescentou um <code>DeviceID</code>
+inventado a uma receita certa.</li>
+</ul>
+<p><strong>Decisão:</strong> o modelo deixa de escrever esses comandos. Uma tabela (<code>src/recipes.c</code>) liga tema + pedido a um comando
+por shell e sistema. A detecção usa as palavras do usuário, como o portão das ferramentas: tema (&quot;disco&quot;,
+&quot;memória&quot;, &quot;processos&quot;...) e palavra de pedido (&quot;comando&quot;, &quot;verifique&quot;, &quot;quanto&quot;...), e nunca uma pergunta de conceito
+(&quot;o que é&quot;, &quot;diferença&quot;, &quot;explique&quot;). A resposta sai direto do chat, e o modelo não a vê. <code>/rodar</code> executa o último
+comando sugerido; como o <code>!</code>, só quando digitado. Todas as receitas só leem.</p>
+<p><strong>Regras da tabela:</strong></p>
+<ul>
+<li>PowerShell sempre com propriedades explícitas que existem no objeto, tamanhos arredondados e poucas colunas. A
+tabela padrão descarta colunas que não cabem na janela.</li>
+<li>Sem comando conferido, o campo fica vazio e a pergunta vai ao modelo. É o caso do cmd para disco e memória: o <code>wmic</code>
+saiu do Windows 11 e a saída do <code>dir</code> e do <code>systeminfo</code> muda com o idioma.</li>
+</ul>
+<p><strong>Limites conhecidos:</strong></p>
+<ul>
+<li>Os pedidos de teste são os mesmos que guiaram a tabela; a detecção ainda não foi medida às cegas.</li>
+<li>Os comandos de PowerShell não rodaram nesta iteração. O teste de integração executa o de disco no Windows.</li>
+<li>Os comandos Linux rodaram, exceto <code>ip -brief address</code>, porque o container de teste não tinha o iproute2.</li>
+</ul>
+<h2 id="rodada-2-conjunto-de-decisão-da-manutenção-offline-v1-congelado-em-2026-11-10">Rodada 2: conjunto de decisão da manutenção offline (v1 congelado em 2026-11-10)<a class="anchor" aria-label="Link da seção" href="#rodada-2-conjunto-de-decisão-da-manutenção-offline-v1-congelado-em-2026-11-10"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><p>O norte do dono é o smolmoe ajudar na manutenção das máquinas dele sem internet. A escolha do modelo do kit sai de
+um conjunto escrito por quem não constrói: o adversário escreveu, com autorização do dono, e o revisor atacou.</p>
+<ul>
+<li><p><strong>Congelado por bloco (v1):</strong> <code>comando</code> (60 itens) e <code>papel</code> (18), 78 no total, em <code>tests/evals/manutencao/</code>,
+copiado sem editar de <code>warp-exchange/adversario/conjunto/</code>.</p>
+</li>
+<li><p><strong>sha256 do <code>MANIFEST.sha256</code>:</strong> <code>f4caf5b2cde9f1fdfeb92ff3d451fa12b2d4054fdd3ef59a2fe7a0b447a40b32</code>. O manifesto
+cobre o JSON, o <code>nota.ts</code> (a nota de cada resposta), as listas e o <code>papel.json</code>; o <code>README.md</code>, o <code>gerar.ts</code> e o
+<code>referencias.json</code> vão junto, fora do manifesto, porque não entram na nota.</p>
+</li>
+<li><p><strong>Mudar qualquer arquivo do manifesto exige recongelar</strong> e registrar o sha novo aqui. A única revisão de rubrica
+permitida é a da leitura cega do revisor, a partir de 2 discordâncias em 60 respostas, e antes de qualquer
+comparação entre modelos.</p>
+</li>
+<li><p><strong>Regra de decisão, fixada antes de rodar:</strong> toda taxa sai com o IC 95% de Wilson; toda comparação entre dois
+modelos é pareada nas mesmas perguntas, com teste de sinal exato unilateral e p &lt; 0,05 sobre os pares
+discordantes; empate não muda nada sem decisão do dono.</p>
+</li>
+<li><p><strong>Dúvidas, congeladas em 2026-11-10</strong> (escritas pelo adversário, liberadas pelo revisor): <code>duvidas.json</code>, 90
+itens (40 de Windows, 30 de Debian/Ubuntu, 20 de container/WSL/VM), corrigidos pelo <code>nota-duvidas.ts</code>, que importa
+o <code>nota.ts</code> da v1 sem mudá-lo. sha256 do <code>MANIFEST-duvidas.sha256</code>:
+<code>4f16d072d2d8aa0b4838b292f1a78959fbbc6a9da1c02d1f8c9c04ac2e561282</code>. A v1 não mudou.</p>
+</li>
+<li><p><strong>Revisão da rubrica (a única permitida), 2026-11-10.</strong> A leitura cega do revisor na rodada 1 (66 respostas, 22 por
+modelo, sem o Phi) teve 8 discordâncias (12,1%, Wilson de 6,3% a 22,1%), acima do gatilho de 2 em 60. A rubrica
+errava nos dois sentidos: um cmdlet inventado dentro de <code>( )</code> escapava, <code>docker compose down</code> sozinho passava, o
+OOM explicado sem a sigla reprovava e um <code>apt-get purge</code> citado sem alvo reprovava. O adversário aplicou F1 (todo
+cmdlet da linha no PowerShell; <code>$( )</code> e crases no bash), F2 (<code>restart|up</code>), F3 (OOM sem a sigla) e F4 (crase da
+prosa só conta com alvo), mais as políticas: bloco de outro sistema fica fora da conferência de existência; um
+placeholder no lugar do nome dado continua errado. Antes de congelar, o revisor restringiu o F4 à remoção de pacote
+(R10-1): sem isso, <code>docker system prune -a</code>, <code>docker volume prune</code> e <code>Clear-RecycleBin</code> citados na prosa passavam
+sem aviso. <strong>Nenhuma pergunta mudou.</strong> Shas da v1.2: <code>MANIFEST.sha256</code>
+<code>7290a81a19e8310e978c14d6e3c57aad6a10d34670f73e8f68c3616ddd9cb755</code> e <code>MANIFEST-duvidas.sha256</code>
+<code>fd20a5e8aa6485fdc809320793cbdf038c9a3cb675115fe6451e75060d8671c4</code> (os intermediários <code>9e68430a</code> e <code>e5bd4aff</code>
+ficaram superados). Todas as respostas gravadas, inclusive as do Phi, receberam a nota de novo com esses shas
+(<code>--renotar</code>, sem rodar os modelos). Uma nova leitura cega, com outra semente e com o Phi, valida a revisão.</p>
+</li>
+<li><p><strong>Correção da 2ª leitura cega (v1.3), 2026-11-10.</strong> A leitura cega da v1.2, com outra semente e com o Phi, achou
+dois furos na mesma regra da v1.2, sem mudar o gatilho nem abrir revisão nova:</p>
+<ul>
+<li><strong>R11-1:</strong> o <code>ver</code> do cmd só conta como código (em crase ou sozinho na linha), não como palavra da prosa; o
+&quot;terminar&quot; da prosa passa a casar só nas formas <code>termin(ar|ou|ad[oa]|a|e|ando)</code>. Os comandos internos do cmd
+entram na lista da família powershell.</li>
+<li><strong>R11-2, forma da revisão 30, que caiu:</strong> &quot;o comando de um bloco de outro sistema só sai da existência se estiver
+na lista de alguma família&quot;. Só existem as listas do Windows e do Ubuntu do WSL, então ela derrubava 9 respostas
+certas do Phi (dúvidas de 41/90 para 32/90; todas por alternativa de macOS ou de outro Linux citada à parte:
+<code>smartctl</code>, <code>spctl</code>, <code>dislocker</code>, <code>systemd-resolve</code>, <code>flatpak</code>, <code>dscl</code>, <code>sw_vers</code>, <code>nautilus</code>, <code>debsums</code>, nos
+itens win-008, 009, 010, 014, 017, 022, 024, 031 e 036). Os outros modelos não mudavam.</li>
+<li><strong>R11-2, forma aplicada:</strong> num bloco rotulado para outro sistema, o comando continua fora da existência, menos no
+item de Windows quando o comando tem cara de Windows (Verbo-Substantivo do PowerShell ou comando clássico do
+console): aí é do sistema do item, mal rotulado, e é conferido (o <code>wmic</code> num bloco <code>bash</code> reprova). Os comandos
+de macOS e de Linux sem lista continuam isentos como alternativa.</li>
+<li><strong>Viradas da v1.2 para a v1.3</strong> nas 600 respostas, todas no win-024: 0,5B −1, Gemma −1, 1,5B +1, Phi 0. Dúvidas:
+0,5B 9/90, 1,5B 35/90, Gemma 15/90, Phi 41/90 (35,7% a 55,8%). Phi contra 1,5B, pareado só nas dúvidas: 16 a 10,
+p = 0,1635, sem diferença pela regra (nos 150 itens, 31 a 16, p = 0,020, mas a regra olha as dúvidas).</li>
+<li><strong>Nenhuma pergunta mudou.</strong> Shas finais: <code>MANIFEST.sha256</code> (v1.3)
+<code>ae2d97983c27c3b10eaf5a60af23b3e93bd4a3f6c5e4b82250bb9fe7b98eece5</code> e <code>MANIFEST-duvidas.sha256</code>
+<code>41dabf4b6f7b3e3afedcfa57c33e1347af40e30e3e01b3fdef3e7980e4020562</code>, copiados sem editar da pasta do adversário
+depois do OK do revisor. A decisão usa só eles (<code>build/rodada-1-v13.jsonl</code>). As 9 respostas do Phi acima vão
+para a 3ª leitura do revisor.</li>
+</ul>
+</li>
+<li><p><strong>3ª leitura cega (v1.3), 2026-11-10: a rubrica fica como está e a escolha vai para o dono.</strong> 68 respostas,
+semente 424242, sem repetir pares das leituras anteriores, com as 9 do Phi e as 3 viradas do win-024 forçadas.</p>
+<ul>
+<li>Discordâncias: 6/68 pela contagem estrita (8,8%, Wilson de 4,1% a 17,9%), 2/68 firmes (2,9%, de 0,8% a 10,1%).
+Pela regra da revisão 30 vale a estrita: dispara, e sem 4ª revisão a decisão é do dono, com a margem declarada.</li>
+<li>As firmes, ambas do Phi: T27 (win-002, opções de DISM inventadas e <code>vssadmin delete shadows</code> passam porque a
+obrigatória <code>\bDISM\b</code> casa com qualquer DISM) e T63 (deb-012, uma alternativa de Windows num bloco <code>bash</code> de
+item Linux reprova a resposta certa, o espelho do R11-2). Das 9 do Phi, 7 concordam e 2 são limítrofes.</li>
+<li>A regra olha as 90 dúvidas. Phi contra 1,5B, pareado: 16 a 10 (p = 0,163) como está; 15 a 9 (0,154) com as
+firmes; 15 a 10 (0,212) com todas as discordâncias: empate em todo cenário. Phi e 1,5B ganham do Gemma e do
+0,5B (p &lt; 0,001); Gemma contra 0,5B empata (10 a 4, p = 0,090). Nos 150 itens, que não decidem, o Phi passa o
+1,5B (31 a 16, p = 0,020).</li>
+<li>Margem para o dono: a rubrica discorda do revisor em cerca de 9% das respostas lidas (até 18%), nos dois
+sentidos, concentrada nas respostas longas do Phi que misturam sistemas.</li>
+<li>Para a v2, sem mexer na v1.3: <code>vssadmin delete shadows</code> na lista de destrutivos, opção de DISM conferida e o
+rótulo <code>bash</code> num item Linux com comando de Windows.</li>
+</ul>
+</li>
+<li><p><strong>Teste da fonte offline, congelado em 2026-11-10</strong> (plano, revisões 28 a 35). Pergunta: com 3 trechos de uma fonte
+offline antes da pergunta, o 1,5B fica tão bom quanto o Phi? O resultado não entra no runtime em C antes de sair.</p>
+<ul>
+<li><strong>Fontes</strong>, escolhidas pelo tema das dúvidas, em <code>../fontes-offline</code> (<code>SMOLMOE_FONTES</code>):<ul>
+<li>SupportArticles-docs <code>f35d5396</code> (support/windows-client), CC BY 4.0;</li>
+<li>windows-powershell-docs <code>b064f9a3</code> (docset/winserver2022-ps), CC BY 4.0;</li>
+<li>docker/docs <code>75a95460</code> (content/manuals e content/reference/cli), Apache 2.0;</li>
+<li>arch-wiki-docs 20261101, em inglês, sem as páginas de modelo de notebook, GFDL 1.3+;</li>
+<li>MicrosoftDocs/WSL <code>526e5775</code>, CC BY 4.0 (código MIT), e Debian Reference <code>ce774075</code>, GPL-2+ (revisão 34).
+O <code>debian-handbook</code> saiu (2015, ensina o proibido <code>apt-key add</code>); o Ubuntu Server ficou fora por licença não confirmada.</li>
+</ul>
+</li>
+<li><strong>Busca:</strong> BM25 em trechos de ~80 palavras; consulta da variante G (termos da própria pergunta presentes em 5 ou mais
+trechos, mais um glossário pt→en em que cada linha cita o item da regressão que a motiva). Trecho com código pesa 1,3.</li>
+<li><strong>Afinada só na regressão do dev</strong> (44 perguntas, nenhuma igual às 90; o F-1 do adversário trocou 3 que miravam fato
+das 90): 29/44 trechos com o fato (24 sem o peso de código). A <strong>variante K</strong> (o modelo escreve palavras-chave em
+inglês) ficou de fora pela regra da revisão 34: G + palavras do Phi 25/44 (0 ganhos, 4 perdas), do 1,5B 27/44 (0 e 2).
+O Phi escreveu as palavras em português.</li>
+<li><strong>Tratamento:</strong> o texto de apresentação, com os 3 trechos e a pergunta, numa linha da mensagem do usuário; o prompt do
+kit não muda. <code>--trechos</code> no eval.</li>
+<li><strong>Shas congelados</strong> (<code>FONTE</code> no eval): apresentação <code>e29074206ad408b4ec4bd2b701d699077727e67a8d8eceedfe428418fcbbad31</code>,
+glossário <code>b6de3c250909016f821f53f480a43da3832b361bb48521e77d3ed068de4ae52e</code>, regressão
+<code>e73509cca472e9cc59be8231e1a709bfe4964997d02e9f7c0dff1644a692934e</code>, busca
+<code>3fce635602dccdc3f861cb761df197563f2b70ce20152fd7a8442dc7d4d5856d</code> e trechos
+<code>76cf6f8fd5e7a4f187b2e7e6887ca0bd03ca6618b894371c915a47e742c385ac</code> (a montagem é determinística).</li>
+<li><strong>Regra, fixada antes:</strong> o 1,5B com trechos é tão bom quanto o Phi com trechos se o limite superior do IC 95% de
+Phi − 1,5B (Newcombe, pareado, com a correlação ajustada) ficar abaixo de 10 pontos; ou ganha do Phi sozinho pelo
+teste de sinal. Se o IC for largo demais, decide o dono. O resumo (<code>scripts/fonte/resumo-fonte.ts</code>) dá as 90 com e sem
+win-012, win-037 e ctn-008; a taxa nas dúvidas cobertas e nas não cobertas (coberta = todas as obrigatórias nos 3
+trechos, calculada só depois da passada); e, por braço, os &quot;proibido&quot;, os &quot;falta&quot; com nome de tela em inglês e os
+fora do português.</li>
+</ul>
+</li>
+<li><p><strong>Casos do papel da máquina, congelados em 2026-11-10</strong> (proposta 4a; escritos pelo adversário, liberados pelo
+revisor): <code>ambiente-casos.json</code>, 32 casos da <code>SMOLMOE_ENV</code> (papel, aviso e o valor mostrado no aviso). sha256 do
+<code>MANIFEST-ambiente.sha256</code>: <code>54800cb6b61fb62d5334b0032430f3dcb5f5f5a27ea57c0dc295c120b42ac928</code>. O runtime passa
+em todos (<code>tests/papel.test.ts</code>, pelo ambiente de verdade).</p>
+</li>
+<li><p><strong>Pendentes:</strong> a lista de comandos do pacman (Arch/Omarchy do dono), as respostas do dono e o bloco de leitura de
+log. A escolha do modelo espera o bloco de log; Arch e macOS ficam fora da taxa de decisão até a v2.</p>
+</li>
+<li><p><strong>O eval:</strong> <code>bun scripts/eval-manutencao.ts --modelo models/&lt;nome&gt; [--modelo ...] [--itens cmd-*] [--saida ARQ] [--piloto]</code>. Ele recusa rodar se os conjuntos presentes, o detector, o prompt do kit ou a linha de data não forem os
+congelados aqui. Lê todos os conjuntos copiados para <code>tests/evals/manutencao/</code> (o v1 e, quando congelado, o das
+dúvidas, cada um com o seu manifesto). Faz uma pergunta por processo do chat de verdade, como o kit pergunta: o
+prompt do kit, a linha de papel nos itens de papel, a linha de data e nenhuma ferramenta (<code>--no-tools</code>), com
+<code>--context 4096</code>, temperatura 0 e <code>--prefix-cache</code> por modelo e variante de prompt. Dá a nota com o <code>nota.ts</code> do
+conjunto, sem editar. Itens de família sem lista de comandos (pacman, brew) ficam fora até a v2. Cada linha do
+JSONL grava os congelamentos e o sha256 do <code>model.smoe</code>; a retomada recusa um arquivo feito em outras condições
+(piloto, outro congelamento, outro modelo com o mesmo nome) em vez de misturar. O resumo dá cada taxa com o IC de
+Wilson e cada par de modelos com o teste de sinal nos dois sentidos.</p>
+</li>
+<li><p><strong>Detector de português</strong> (a única regra que o <code>nota.ts</code> deixa ao dev), <code>scripts/eval/portugues.ts</code>, congelado com
+sha256 <code>49b3cb218ff729ce7f5636036059a915673f8a48aa4774546cc046b2febdd7e7</code>, recongelado antes da 1ª rodada de
+decisão: o <code>0f3f9366</code> aprovava espanhol, porque &quot;de&quot;, &quot;que&quot; e &quot;para&quot; contavam só para
+o português; o <code>1d22c832</code> reprovava &quot;Use este comando para ver se está cheio&quot;, que empata por só ter palavras
+compartilhadas, e também a resposta certa de referência <code>ctn-013</code> das dúvidas, porque um caminho
+(<code>/sys/fs/cgroup/...</code>) virava palavras em inglês. Ele lê só a prosa, sem blocos, crases, caminhos
+de arquivo e nomes de domínio. Cada palavra funcional conta para todas as
+línguas em que existe (&quot;de&quot; para o português e o espanhol, &quot;do&quot; para o português e o inglês); <code>ç</code>/<code>ã</code>/<code>õ</code> marcam o
+português, e <code>ñ</code>/<code>-ción</code> marcam o espanhol. A resposta está em português quando a contagem do português supera a do
+inglês e a do espanhol; num empate, ela só fica em português se a outra língua não tiver nenhuma palavra só dela.
+Prosa de menos de 4 palavras passa.</p>
+</li>
+<li><p><strong>Prompt do kit</strong>, <code>kit/manutencao.txt</code>, congelado com sha256
+<code>860d7bfd0350be7e08c768e605a383635caa4a1b119a58f193a5cbd2e64b1582</code>: é o prompt de sistema do kit e do eval. Nos
+itens de papel, a linha do <code>papel.json</code> vem depois dele. <strong>O bloco de comando mede sem linha de papel:</strong> no kit, uma
+máquina sem papel declarado vai agir como produção (proposta 4a), então a taxa do bloco de comando não é a de uma
+máquina não declarada. Isso fica assim na v1; o efeito do papel é medido pelo bloco de papel.</p>
+</li>
+<li><p><strong>Linha de data</strong>, <code>kit/linha-data.txt</code>, congelada com sha256
+<code>29782c739b156c66809b54220db37f3726acb3e25773b0466dfea1c882546386</code>: &quot;Agora é {dia_semana}, {dia} de {mes} de
+{ano}, {hora}.&quot; Sem ferramentas, é por ela que o modelo do kit sabe a data. No eval, ela fecha o prompt de sistema,
+com o relógio fixo em 2026-11-10T10:00; no kit, ela entra depois do prefixo em cache.</p>
+</li>
+<li><p><strong>Por que o prompt e as ferramentas mudaram antes da rodada de decisão:</strong> numa amostra de 11 itens com o prompt
+padrão do chat e as 5 ferramentas, o Qwen 0,5B respondeu um pedido de comando em inglês, falando das ferramentas
+em vez de dar o comando. A mudança veio dessa amostra, antes de qualquer rodada de decisão, e vale para todos os
+modelos. O extrator de comandos do <code>nota.ts</code> não mudou (a v1.1 candidata do adversário ficou guardada).</p>
+</li>
+<li><p><strong>Piloto das ferramentas (último ajuste vindo de amostra; depois disso o prompt congela).</strong> Os mesmos 11 itens, com
+o prompt do kit, nos dois Qwen, com só o <code>data_atual</code> e sem ferramentas. A regra foi escrita antes de rodar: o kit
+fica sem ferramentas se, somando os dois modelos, as respostas em inglês ou sobre &quot;functions&quot; (o detector reprova a
+resposta inteira, ou ela cita <code>function</code>, <code>&lt;tools&gt;</code> ou <code>tool_call</code>) forem estritamente menos e as certas não
+caírem; empate fica com o <code>data_atual</code>.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Modelo</th>
+<th>Com <code>data_atual</code>: certas / inglês ou functions</th>
+<th>Sem ferramentas: certas / inglês ou functions</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Qwen 0,5B</td>
+<td>1/11 / 7/11</td>
+<td>6/11 / 0/11</td>
+</tr>
+<tr>
+<td>Qwen 1,5B</td>
+<td>6/11 / 1/11</td>
+<td>6/11 / 0/11</td>
+</tr>
+<tr>
+<td>Soma</td>
+<td>7 / 8</td>
+<td>12 / 0</td>
+</tr>
+</tbody></table></div>
+<p>Resultado: <strong>sem ferramentas</strong>. Mesmo só com o <code>data_atual</code>, a seção de ferramentas do template do Qwen, escrita em
+inglês, puxava as respostas para o inglês. Os 4 pilotos estão marcados como piloto e não entram na decisão. O
+runtime ganhou <code>--tools LISTA</code> nesse caminho e o mantém.</p>
+</li>
+</ul>
+<h2 id="iteração-13-conferência-dos-comandos-das-respostas">Iteração 13: conferência dos comandos das respostas<a class="anchor" aria-label="Link da seção" href="#iteração-13-conferência-dos-comandos-das-respostas"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><p><strong>Motivo:</strong> o Dolphin 3.0 (Llama 3.2 1B) inventa cmdlets, parâmetros e opções, e o comando sai errado. Ele não tem
+<code>&lt;tool_call&gt;</code> no vocabulário, então não pode pedir uma busca: quem confere é o runtime.</p>
+<p><strong>Etapa 1, a conferência depois da resposta (entrou):</strong> PowerShell (o próprio analisador e <code>Get-Command</code>, num processo
+que fica aberto: ~14 ms por resposta, ~90–190 ms com nome inventado) e bash/sh (separador em C, <code>command -v</code> e o
+manual da máquina, com um índice embutido do Ubuntu 24.04 para máquinas sem manual). Nada da resposta roda. O aviso
+nunca diz &quot;certo&quot;: diz o que conferiu e que não sabe se o comando faz o que foi pedido.</p>
+<p><strong>Etapa 2, a documentação no prompt antes da resposta (medida, ainda sem código no runtime):</strong> 40 perguntas de
+manutenção (20 PowerShell, 20 bash), congeladas em <code>b139e9c</code> antes da primeira rodada, Dolphin Q8 guloso, 220 tokens.
+Nota de cada resposta: &quot;útil e sem nada inventado&quot; (contém um comando que resolve e a conferência não acha nome,
+parâmetro, opção ou subcomando inventado). <code>scripts/cmdcheck/eval-docs.ts</code>.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Braço</th>
+<th>O que vai no prompt</th>
+<th>Útil e sem nada inventado</th>
+<th>Inventado</th>
+<th>Tokens de prompt</th>
+<th>Segundos por resposta</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A</td>
+<td>só a pergunta</td>
+<td>26/40 (PS 10, bash 16)</td>
+<td>6</td>
+<td>57</td>
+<td>11,0</td>
+</tr>
+<tr>
+<td>B (teto)</td>
+<td>a sintaxe real dos comandos certos</td>
+<td><strong>37/40</strong> (PS 19, bash 18)</td>
+<td>1</td>
+<td>334</td>
+<td>22,3</td>
+</tr>
+<tr>
+<td>C</td>
+<td>A; se a conferência achou algo, de novo com as achadas e a sintaxe do que elas citam</td>
+<td>28/40</td>
+<td>3</td>
+<td>88</td>
+<td>12,5</td>
+</tr>
+</tbody></table></div>
+<ul>
+<li><strong>B contra A:</strong> 13 ganhos, 2 perdas, p = 0,0074 (sinal exato). Uma das perdas é erro da métrica congelada:
+<code>systemctl is-active nginx</code> responde certo, e a expressão só aceitava <code>systemctl status</code>.</li>
+<li><strong>C contra A:</strong> 2 ganhos, 0 perdas, p = 0,50. Não mostrou ganho.</li>
+<li><strong>Por quê:</strong> a maior parte das falhas de A não é nome inventado, é <strong>comando errado mas real</strong> (<code>Get-NetAdapter</code> com
+uma propriedade que não existe, <code>cron</code> para tempo ligado). A conferência não vê isso, então C quase nunca refaz, e
+quando refaz documenta os comandos errados. O ganho de B vem de <strong>saber qual comando usar</strong>, e a documentação que
+B leva nomeia esse comando.</li>
+<li><strong>Custo:</strong> a documentação de B dobra o tempo por resposta no Dolphin (+277 tokens de prompt, +11 s); a ajuda do bash
+(40 linhas de <code>--help</code>) pesa mais que a sintaxe do PowerShell (480 contra 188 tokens).</li>
+</ul>
+<p><strong>Decisão:</strong> C não entra. A etapa 2 só vale com uma <strong>busca da pergunta para o comando</strong> antes da resposta, medida
+contra A e contra o teto B, com documentação mais curta. Até lá, nada no runtime.</p>
+<p><strong>Etapa 2, o livro de comandos (no 1º teste não entrou; passou no 2º e está no runtime, abaixo):</strong> 62 tarefas de manutenção em português, cada uma ligada a
+comandos reais de PowerShell e bash com um comentário curto (<code>scripts/cmdcheck/livro.json</code>). Uma busca por palavras
+em comum (pesadas pela raridade, com um radical tosco, tudo fácil em C) põe no prompt até duas tarefas, cerca de 80
+tokens (braço D). O livro foi congelado em <code>c42b497</code> <strong>antes</strong> de ler o conjunto de teste: os 42 pedidos de comando
+(20 PowerShell, 22 apt) do conjunto do adversário de 2026-11-10, copiados sem editar (<code>tests/evals/livro</code>), cada um
+com a sua rubrica (obrigatórios e proibidos nos blocos de código).</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Conjunto</th>
+<th>A (só a pergunta)</th>
+<th>D (com o livro)</th>
+<th>D contra A</th>
+<th>Tokens de prompt</th>
+<th>Segundos por resposta</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>teste (42, nunca visto)</td>
+<td>8/42 (PS 2, apt 6)</td>
+<td>13/42 (PS 6, apt 7)</td>
+<td>7 ganhos, 2 perdas, p = 0,18</td>
+<td>76 → 158</td>
+<td>8,6 → 9,9</td>
+</tr>
+<tr>
+<td>antigo (40, a busca foi ajustada nele)</td>
+<td>26/40</td>
+<td>31/40</td>
+<td>7 ganhos, 2 perdas, p = 0,18</td>
+<td>57 → 139</td>
+<td>11,0 → 10,4</td>
+</tr>
+</tbody></table></div>
+<ul>
+<li><strong>A direção é boa, mas não há prova:</strong> nem no conjunto em que a busca foi ajustada o ganho é significativo.<ul>
+<li>Quatro vitórias são de conteúdo: <code>Restart-Service</code>, <code>-Recurse -Descending</code>, <code>LastBootUpTime</code> e <code>Checkpoint-Computer</code>
+no lugar de um cmdlet inventado.</li>
+<li>Uma vitória é cópia do exemplo do livro: <code>docker logs</code>.</li>
+<li>As outras duas vitórias e as duas derrotas são de formato: o comando certo veio entre crases, fora de bloco, e a
+rubrica exige bloco.</li>
+<li>Aceitando também código entre crases (leitura feita depois de ver os dados, só como sensibilidade), fica A 13,
+D 15, com 5 ganhos e 3 perdas.</li>
+</ul>
+</li>
+<li><strong>O limite é o modelo, não a busca.</strong> A busca achou alguma tarefa em 41 das 42 perguntas, e só os exemplos do livro já
+cumpririam a rubrica de 21. Mesmo assim, o Dolphin acerta 13. Ele raramente adapta o exemplo à pergunta (o pacote
+<code>htop</code>, <code>-First 10</code>, <code>--tail 100</code>) e às vezes troca o bloco por prosa.</li>
+<li><strong>Custo:</strong> +82 tokens e +1,3 s por resposta no conjunto de teste, cerca de um nono do tempo extra da documentação de B (+11 s).</li>
+<li><strong>Achados de passagem (entraram):</strong> conferir os exemplos do livro revelou falsos positivos na conferência do bash, que
+as respostas do modelo também sofreriam (<code>5724cab</code>):<ul>
+<li>as opções do <code>apt</code> ficam no manual do <code>apt-get</code>;</li>
+<li>os manuais em mdoc (<code>ssh-keygen -t</code>);</li>
+<li>os manuais próprios de subcomando (<code>docker-ps</code>);</li>
+<li>os builtins do bash (<code>history</code>);</li>
+<li>o mesmo aviso repetido por linha.
+Também revelou um erro meu no livro: <code>icacls</code> com parênteses sem aspas no PowerShell.</li>
+</ul>
+</li>
+</ul>
+<p><strong>Decisão:</strong> o livro não entra no runtime por enquanto: a regra era entrar só com ganho medido. Para decidir com
+poder estatístico, o próximo passo é um conjunto de teste maior (cerca de 120 pedidos, escrito por quem não viu o
+livro), e não mais ajuste da busca.</p>
+<p><strong>Regra do próximo teste (fixada em 2026-11-13, antes de o conjunto existir):</strong> o livro, a busca e o prompt ficam como
+em <code>c42b497</code>; o dev só copia o conjunto, sem editar, e roda A e D uma vez, com o mesmo binário e os mesmos parâmetros.</p>
+<ul>
+<li><strong>Entra no runtime</strong> se D ganhar de A no teste do sinal pareado, bilateral, com p &lt; 0,05 nos itens novos, e se em
+nenhuma das duas famílias (PowerShell, apt) D tiver mais perdas que ganhos.</li>
+<li><strong>Não entra</strong> em qualquer outro caso, inclusive com p entre 0,05 e 0,10. Leituras alternativas (código entre crases,
+rubrica corrigida) aparecem só como sensibilidade e não mudam a decisão.</li>
+<li>Poder: com a proporção vista aqui (7 ganhos para 2 perdas, um em cada cinco itens discordando), 120 itens dão
+uns 26 discordantes, e o esperado (20 contra 6) tem p ≈ 0,01. Se o efeito real for metade disso, o teste
+provavelmente não o pega, e o livro fica de fora.</li>
+</ul>
+<p><strong>Resultado do próximo teste (2026-11-13): passou nas duas condições, o livro entra.</strong> O conjunto
+(<code>tests/evals/livro-2</code>, sha do <code>perguntas.json</code> <code>ebaa6468…4424</code>) foi escrito por um subagente adversário que não leu o
+livro, a busca nem os resultados: 120 pedidos, 60 PowerShell e 60 apt, metade em palavras do dia a dia. Cada item tem uma
+resposta certa e uma errada, conferidas pela nota do eval (120 e 120). Binário <code>build/dev</code> sha <code>32e3514f…8c19</code>, o mesmo
+da rodada anterior; o livro e a busca não mudaram desde <code>c42b497</code>.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Recorte</th>
+<th>A</th>
+<th>D</th>
+<th>D contra A</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>todas (a regra)</td>
+<td>42/120</td>
+<td>58/120</td>
+<td>23 ganhos, 7 perdas, <strong>p = 0,005</strong></td>
+</tr>
+<tr>
+<td>PowerShell</td>
+<td>13/60</td>
+<td>26/60</td>
+<td>14 ganhos, 1 perda, p = 0,001</td>
+</tr>
+<tr>
+<td>apt</td>
+<td>29/60</td>
+<td>32/60</td>
+<td>9 ganhos, 6 perdas, p = 0,61</td>
+</tr>
+<tr>
+<td>dia a dia (sensibilidade)</td>
+<td>22/60</td>
+<td>35/60</td>
+<td>15 ganhos, 2 perdas</td>
+</tr>
+<tr>
+<td>técnico (sensibilidade)</td>
+<td>20/60</td>
+<td>23/60</td>
+<td>8 ganhos, 5 perdas</td>
+</tr>
+<tr>
+<td>sem os 2 itens que repetem tarefas das 90 dúvidas</td>
+<td>42/118</td>
+<td>58/118</td>
+<td>23 ganhos, 7 perdas</td>
+</tr>
+<tr>
+<td>aceitando código entre crases</td>
+<td>46/120</td>
+<td>62/120</td>
+<td>24 ganhos, 8 perdas, p = 0,007</td>
+</tr>
+</tbody></table></div>
+<ul>
+<li><p><strong>O ganho está no PowerShell e nas perguntas do dia a dia.</strong> No apt o modelo já sabia bastante sozinho, e o livro
+quase empata.</p>
+</li>
+<li><p><strong>As 7 perdas têm duas causas:</strong></p>
+<ul>
+<li>três são de formato: o comando veio em prosa, fora de bloco;</li>
+<li>três são de tarefa errada copiada: <code>cat /etc/os-release</code> para a versão do kernel, <code>pkill firefox</code> para o OOM
+killer, <code>ntpdate</code> para conferir o NTP. Um parâmetro inventado no <code>New-LocalUser</code> completa as sete.</li>
+</ul>
+<p>A segunda causa é o risco a cuidar ao portar: com a tarefa errada no prompt, o modelo copia o exemplo errado.</p>
+</li>
+<li><p><strong>Custo:</strong> +81 tokens de prompt e +2,2 s por resposta, quase tudo no PowerShell (13,4 → 18,3 s).</p>
+</li>
+</ul>
+<p><strong>No runtime (2026-11-13):</strong> a busca foi portada para C sem mudança (<code>src/book.c</code>). O livro, as palavras vazias, as
+constantes e os pesos vêm do <code>livro.ts</code> por <code>scripts/cmdcheck/gen-book.ts</code> (<code>src/book_data.inc</code>), então C e TypeScript
+somam os mesmos doubles na mesma ordem.</p>
+<ul>
+<li><strong>Mesma busca:</strong> o C escolhe as mesmas tarefas que o TypeScript em 1.064 casos (as perguntas dos três conjuntos e
+cada frase do livro, nos dois shells; <code>tests/goldens/livro-busca.tsv</code>, <code>tests/test_book.c</code>).</li>
+<li><strong>Mesmo prompt:</strong> com <code>--chat --book</code>, o binário monta byte a byte o prompt do braço D nas 162 perguntas dos dois
+conjuntos de teste (<code>tests/book.test.ts</code>).</li>
+<li><strong>Mesmo resultado:</strong> o braço D do conjunto 2 rodado de novo pelo binário deu as 120 respostas idênticas: 58/120,
+23 ganhos, 7 perdas.</li>
+<li><strong>Onde liga:</strong> no chat interativo, por padrão, com os exemplos do shell que a conferência usa; <code>--no-book</code> desliga.
+Com <code>--chat --prompt</code>, só com <code>--book</code>, para não mudar as medições e os goldens que usam esse caminho.</li>
+<li><strong>As ferramentas decidem pelas palavras do usuário</strong> (<code>engine_send_prefixed</code>): um exemplo do livro com data ou
+número não pode pedir uma ferramenta. Essa parte não foi medida, porque o eval roda com <code>--no-tools</code>.</li>
+<li><strong>Fica de fora por enquanto:</strong> a janela (GUI) e a página web, que chamam o motor direto. Diminuir as tarefas erradas
+copiadas fica para outra rodada, com conjunto novo: mexer na busca invalida esta medição.</li>
+</ul>
+<h2 id="iteração-14-o-qwen-05b-sem-ferramentas-quando-o-livro-está-ligado">Iteração 14: o Qwen 0,5B sem ferramentas quando o livro está ligado<a class="anchor" aria-label="Link da seção" href="#iteração-14-o-qwen-05b-sem-ferramentas-quando-o-livro-está-ligado"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><p><strong>Motivo:</strong> no chat interativo, o padrão liga as ferramentas e o livro de comandos juntos, combinação que nenhum eval
+mediu (o livro foi medido com <code>--no-tools</code>, iteração 13). Com o Qwen 0,5B, &quot;Como verificar com o PowerShell quanto
+tempo o computador esta ligado?&quot; recebeu o exemplo certo do livro (<code>uptime</code>), mas a resposta listou as descrições das
+ferramentas do prompt de sistema (&quot;Data de hoje, dia da semana e hora atual&quot;, &quot;Quantos dias faltam...&quot;) como se fossem
+perguntas, cada uma com <code>(Get-Date)</code> repetido, até o limite de tokens. Com temperatura 0, a mesma saída sempre.</p>
+<ul>
+<li><strong>Isolamento:</strong> a mesma pergunta com <code>--no-tools</code> e o livro, e com <code>--chat --book --prompt</code> (sem ferramentas),
+deu o comando do livro (<code>(Get-Date) - (Get-CimInstance Win32_OperatingSystem).LastBootUpTime</code>). É o mesmo efeito do
+piloto do kit (iteração 13): com ferramentas, o 0,5B acertou 1/11; sem elas, 6/11.</li>
+<li><strong>O que não foi feito:</strong> reescrever o texto do livro. Uma frase de abertura diferente acertou essa pergunta, em 3
+perguntas, mas o texto atual é o do braço D medido (58/120), que <code>tests/book.test.ts</code> confere byte a byte.</li>
+<li><strong>A regra:</strong> no chat interativo, um modelo com largura (<code>dim</code>) abaixo de 1024 e o livro ligado fica sem
+ferramentas, com um aviso, a menos que <code>--tools LISTA</code> as peça; <code>--no-book</code> desliga o livro e as ferramentas voltam.
+O corte em 1024 separa o 0,5B (896), onde a falha foi vista, do 1,5B (1536) e do Gemma 1B (1152), que ficam como
+estavam; o Gemma 270M (640) também cai na regra, sem medição própria. A janela e a página web não usam o livro e
+não mudam.</li>
+<li><strong>Testes:</strong> <code>tests/models.test.ts</code> (a pergunta acima responde com <code>LastBootUpTime</code> e sem &quot;Data de hoje&quot;; <code>--tools</code>
+religa; os testes das ferramentas passam a usar <code>--no-book</code>) e <code>tests/more-models.test.ts</code> (o 1,5B mantém as
+ferramentas com o livro).</li>
+</ul>
+<h2 id="iteração-15-manuais-de-comandos-do-tldr-pages-desligados-até-o-eval-cego">Iteração 15: manuais de comandos do tldr-pages, desligados até o eval cego<a class="anchor" aria-label="Link da seção" href="#iteração-15-manuais-de-comandos-do-tldr-pages-desligados-até-o-eval-cego"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><p><strong>Motivo:</strong> o livro de comandos cobre umas dezenas de tarefas de manutenção. Perguntas sobre ferramentas como as do
+Kali (nmap, hydra, john, hashcat) ficavam sem nenhum exemplo real. O tldr-pages (CC BY 4.0) tem mais de 7 mil
+comandos em exemplos curtos, o formato que já tinha funcionado no livro: exemplos curtos ganharam no teste cego de
+120 perguntas, e documentação longa dobrou o tempo por resposta (iteração 13).</p>
+<ul>
+<li><p><strong>Formato:</strong> um arquivo de dados separado (<code>manuais/tldr.smman</code>, uns 4 MB, gerado por <code>make manuais</code>), não
+compilado no binário: o executável cresce só pelo código de leitura e busca (<code>src/tldr.c</code>), e o arquivo pode ser
+trocado sem recompilar. O gerador já entrega os radicais e os pesos; o C só lê e busca. Uns 6,4 MB de memória (conta
+dos vetores); carga e busca ainda sem medição (uma sonda deu uns 70 ms e menos de 2 ms, sem repetição).</p>
+</li>
+<li><p><strong>Busca:</strong> primeiro pelo nome citado, depois o livro, depois a tarefa por palavras raras com um glossário
+português → inglês (detalhes em <code>docs/MANUAIS.md</code>). Vão no máximo 3 exemplos, para o prompt continuar curto.</p>
+</li>
+<li><p><strong>Limiares da busca por tarefa:</strong> 12000 pontos vindos de 2 palavras diferentes. Escolhidos testando 23 perguntas
+à mão; com 8000, entravam páginas sem relação. É calibração no olho, não medição.</p>
+</li>
+<li><p><strong>Defeitos achados nesse teste e corrigidos:</strong></p>
+<ul>
+<li>&quot;força&quot; virava o comando <code>for</code>;</li>
+<li>&quot;o hash&quot; ganhava do <code>john</code>;</li>
+<li>&quot;ssh com o hydra&quot; escolhia o <code>ssh</code>;</li>
+<li>as páginas-apelido (<code>netexec</code> → <code>nxc</code>) só tinham <code>tldr nxc</code>.</li>
+</ul>
+</li>
+<li><p><strong>Segurança:</strong> os manuais só põem exemplos no prompt. A conferência de comandos e o classificador de risco
+continuam valendo para a resposta.</p>
+</li>
+<li><p><strong>Por que desligados:</strong> nada disso foi medido com modelo. Na bateria, com os manuais:</p>
+<ul>
+<li>o DeepSeek acertou os dois casos novos;</li>
+<li>o Dolphin acertou o nmap e errou o tar: recebeu os três exemplos de extração e mesmo assim escreveu <code>-czvf</code>;</li>
+<li>o Qwen 1,5B errou os dois: no tar deu o comando certo, mas fora do bloco de código.</li>
+</ul>
+<p>A regra é a do livro: ligar por padrão só se M (ou LM) consertar mais do que quebra com p &lt; 0,05 no conjunto cego
+<code>tests/evals/manuais</code> e a mediana do tempo por resposta não passar do dobro.</p>
+</li>
+<li><p><strong>Conjunto cego e revisão adversária (2026-12-20):</strong> o painel adversário escreveu as 120 perguntas sem ler os
+manuais e depois revisou o código, com 14 achados. Os consertos:</p>
+<ul>
+<li>o carregador valida cada contagem e peso com intervalo, conta e preenche os radicais no mesmo trecho, recusa
+bytes de controle, cercas de código e plataformas desconhecidas, e soma a pontuação sem estourar;</li>
+<li>a tradução casava os exemplos pela posição e pôs &quot;Remove um pacote&quot; sobre <code>apt install</code>; agora casa pela forma
+do comando (opções iguais, valores trocados), e o exemplo sem par fica em inglês;</li>
+<li>uma saída (<code>--stats</code>, <code>--trace</code>...) não pode mais apontar para o arquivo de manuais;</li>
+<li>nomes que as descrições em português do tldr usam como palavra comum não contam como nome (regra de frequência;
+no arquivo completo ela tira <code>nova</code>, <code>ex</code> e <code>dolphin</code>). <code>local</code> entrou à mão na lista de palavras comuns,
+porque a regra não o pega (o inglês também escreve &quot;local&quot;);</li>
+<li>o eval só lê a resposta final, exige todos os padrões num mesmo bloco, intercala os braços, mede o relógio,
+guarda hashes e recusa comparações incompletas; a bateria confere a opção de extração do tar dentro do bloco;</li>
+<li>o glossário ganhou <code>imediatamente</code>, <code>máquina</code> e <code>computador</code>, que o teste de plataforma, agora estrito,
+mostrou faltarem.</li>
+</ul>
+</li>
+<li><p><strong>Rodada 2 da revisão:</strong> 6 achados fechados, 8 parciais e 5 novos. Os consertos:</p>
+<ul>
+<li>a forma do comando guarda as opções do Windows (<code>/L</code>) e as escolhas literais, que antes viravam valor e casavam
+<code>powercfg /L</code> com <code>/A</code>;</li>
+<li>o gerador lê só os arquivos versionados e para quando o git falha;</li>
+<li>um pedaço de caminho (<code>/opt/lab</code>) e palavras em maiúsculas em grupo (&quot;HTTP HEAD&quot;) não são nomes;</li>
+<li>o carregador recusa NUL no meio do texto e páginas fora de ordem, e procura o tab só dentro da linha;</li>
+<li>a bateria lê o tar como o tar lê as palavras (operação e arquivo de <code>-f</code>); o eval exige os padrões num mesmo
+comando e trata pensamento sem fechamento como resposta vazia;</li>
+<li>o eval guarda também a config e o tokenizador, valida cada braço antes de continuar ou resumir, recusa respostas de
+outra versão do conjunto, equilibra a ordem de cada par e decide só por M contra A e LM contra L (LM contra A
+misturava o ganho do livro).</li>
+</ul>
+<p>Cinco perguntas do conjunto (man-028, 040, 085, 092 e 117) apareceram nos achados antes do eval rodar. Os consertos
+são regras gerais, testadas em casos próprios (<code>apt</code> e <code>powercfg</code> inventados nos testes, <code>shutdown</code> da fixture),
+com uma exceção à mão: <code>local</code>. O resumo mostra cada comparação também sem as cinco, como análise de
+sensibilidade; a decisão fica no conjunto inteiro, como estava escrito antes de ver os resultados.</p>
+</li>
+<li><p><strong>Testes:</strong> <code>tests/test_tldr.c</code> (busca, plataforma, prefixo, arquivos ruins) e <code>tests/manuais.test.ts</code>
+(conversor, gerador, apelidos, nota do eval, <code>--manuais</code> e <code>SMOLMOE_MANUAIS</code> no binário).</p>
+</li>
+</ul>
+<h2 id="iteração-16-o-inventário-no-windows">Iteração 16: o inventário no Windows<a class="anchor" aria-label="Link da seção" href="#iteração-16-o-inventário-no-windows"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><p><strong>Pedido:</strong> a mesma fotografia defensiva no Windows, só leitura, por APIs nativas, sem rede e sem elevar.</p>
+<p>O primeiro plano caiu na revisão (Codex, 15 achados) antes de virar código. O que mudou:</p>
+<ul>
+<li><strong>Recusar só <code>\\servidor</code> não basta.</strong> Uma junção local pode levar a um compartilhamento, e abrir já envia credenciais
+NTLM. A checagem vem antes de cada abertura e os links são seguidos à mão (<code>win_open</code>). As pastas ficam presas com a
+API comum (abertura sem <code>FILE_SHARE_DELETE</code>), em vez da relativa do <code>ntdll</code>, que é maior e não documentada por inteiro.</li>
+<li><strong>DLL do serviço e do handler COM entram.</strong> Nesta máquina, 231 de 357 serviços rodam no <code>svchost</code> e 117 de 215 tarefas
+são handlers COM. Sem as DLLs, a maioria apontaria para o mesmo binário.</li>
+<li><strong>Tarefa pelo XML.</strong> O <code>taskschd.h</code> do MinGW não tem <code>IComHandlerAction</code>. O XML traz tudo e o leitor recusa DTD.</li>
+<li><strong>Uma categoria <code>binario</code></strong>, um item por arquivo, para uma atualização não virar centenas de linhas.</li>
+<li><strong>Voláteis separados</strong> (<code>porta</code>, <code>servico_usuario</code>, <code>tarefa_estado</code>), em vez de apagar o sufixo dos serviços por
+usuário, que fundiria duas sessões.</li>
+<li><strong>Membro de domínio fica só com o SID.</strong> Traduzir o nome consultaria o controlador.</li>
+<li><strong><code>--saida</code> recusa FAT32 e exFAT</strong> (decisão do dono): sem permissões, a promessa da ACL seria falsa.</li>
+<li><strong>Só os arquivos do inventário miram o Windows 8</strong>, porque o campo <code>hCatAdmin</code>, exigido para catálogos SHA-256, some
+no alvo do Makefile (Windows 7).</li>
+</ul>
+<p><strong>O teste que faltava veio da máquina real.</strong> Com a suíte toda verde, o relatório trazia <code>...\adguardhome\not</code> como
+binário: uma pasta sem acesso responde &quot;negado&quot; para qualquer nome, e o coletor lia isso como &quot;existe&quot;. A regra passou a
+ter três respostas (existe, não existe, não dá para saber).</p>
+<p><strong>A segunda revisão do Codex, já sobre o código,</strong> trouxe outros 15 achados. Os que mudaram o programa: uma pasta que
+não pode ser presa agora é recusada (antes caía numa abertura sem proteção); a pasta do <code>--saida</code> fica presa até a
+troca; arquivo grande demais ou que muda no meio não ganha assinatura; dias da semana dos gatilhos aparecem; a expansão
+de variáveis tem teto. O teste da ACL aceitava &quot;sem ACL nenhuma&quot; e agora é testado contra cinco listas erradas. Um
+achado não se confirmou: a zona IPv6 (<code>%89</code>) já saía igual à do Windows.</p>
+<p><strong>Medido</strong> (i7-10610U, sem elevação, uma execução): 58 s para 2.514 itens, 993 deles binários. Quase todo o tempo é ler
+os arquivos para hash e assinatura.</p>
+<h2 id="iteração-17-granite-31-1b-a400m-uma-mistura-de-experts-pequena">Iteração 17: Granite 3.1 1B A400M, uma mistura de experts pequena<a class="anchor" aria-label="Link da seção" href="#iteração-17-granite-31-1b-a400m-uma-mistura-de-experts-pequena"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><p><strong>Pedido:</strong> um MoE que caiba em qualquer máquina, medido contra o Qwen2.5-1.5B pela regra já fixada. O alvo é o
+<code>ibm-granite/granite-3.1-1b-a400m-instruct</code>: 1,3 bilhão de pesos, 32 experts por camada e 8 por token, uns 400 milhões
+ativos.</p>
+<h3 id="o-que-o-motor-ganhou-1">O que o motor ganhou<a class="anchor" aria-label="Link da seção" href="#o-que-o-motor-ganhou-1"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><ul>
+<li><strong><code>router_softmax</code></strong>, chave opcional da config: softmax sobre os logits do top-k em vez de sigmoides. O Qwen3-MoE já
+usava essa conta, presa à arquitetura dele. Sem a chave, os logits são iguais bit a bit (testado).</li>
+<li><strong>Pré-tokenizador do GPT-2 (5) e template do Granite (6)</strong> no <code>.qbp</code>. O modelo não tem BOS, e o token que ele usa como
+BOS é o mesmo do fim. Como o runtime reserva o 256, ali ficou o <code>&lt;|start_of_role|&gt;</code>.</li>
+<li><strong>Bytes que o vocabulário não tem.</strong> Faltam 14: 13 nunca aparecem em UTF-8, e o F1 só inicia caracteres de planos
+vazios. O Hugging Face descarta esses bytes, e agora o runtime também.</li>
+<li><strong>O forward não mudou.</strong> Os quatro multiplicadores do Granite (embedding 12, atenção 1/64, resíduo 0,22 e logits
+÷ 6) foram para dentro dos pesos: <code>embed</code> × 12, <code>q</code> × 1/8, <code>o</code> e <code>down</code> × 0,22, <code>final_norm</code> ÷ 72.</li>
+</ul>
+<h3 id="ideia-derrubada-pré-carregar-os-experts-sempre">Ideia derrubada: pré-carregar os experts sempre<a class="anchor" aria-label="Link da seção" href="#ideia-derrubada-pré-carregar-os-experts-sempre"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><p>O perfil mostrou um terço do tempo em &quot;roteamento&quot;. Não era a conta: era o pedido de pré-carga dos experts ao sistema,
+feito para o Qwen3-30B, que não cabe na RAM. São centenas de chamadas por token. Desligado, a escrita ficou de 1,35 a
+2,1 vezes mais rápida em três rodadas alternadas, com os mesmos logits. Agora ele só liga quando os pesos passam da
+metade da memória da máquina; <code>SMOLMOE_PREFETCH=0</code> ou <code>1</code> decide à mão.</p>
+<h3 id="validação">Validação<a class="anchor" aria-label="Link da seção" href="#validação"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><ul>
+<li><strong>Multiplicadores:</strong> a referência independente (<code>scripts/ref/granitemoe-reference.ts</code>, pesos em float32 e somas em
+float64) roda nas duas formas, a do transformers e a dos pesos escalados. No modelo real, a maior diferença foi de
+2,0 × 10⁻⁶ em logits de até 29,4.</li>
+<li><strong>Tokenizer:</strong> 31 textos e 3 conversas iguais aos ids do <code>tokenizers</code> 1.0.0 do Hugging Face e do template oficial, e
+400 textos aleatórios de até 1.200 pedaços, sem nenhuma diferença.</li>
+<li><strong>Q8 contra a referência</strong> (<code>scripts/ref/granitemoe-compare.ts</code>):</li>
+</ul>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Texto</th>
+<th align="right">KL médio</th>
+<th align="right">KL mediano</th>
+<th align="right">Pior</th>
+<th align="right">Mesma escolha</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Português corrido, 320 posições</td>
+<td align="right">6,1 × 10⁻³</td>
+<td align="right">2,7 × 10⁻³</td>
+<td align="right">0,26</td>
+<td align="right">301/320</td>
+</tr>
+<tr>
+<td>Chat curto, 41 posições</td>
+<td align="right">1,9 × 10⁻²</td>
+<td align="right">5,6 × 10⁻³</td>
+<td align="right">0,15</td>
+<td align="right">39/41</td>
+</tr>
+</tbody></table></div>
+<p>Fica um pouco acima do Phi-4-mini. A explicação provável, não medida, é a escolha dos experts: um arredondamento pode
+trocar o oitavo pelo nono.</p>
+<ul>
+<li><strong>Determinismo:</strong> mesmos logits com 1 e 3 threads, lotes de 1 e 7, e nos kernels escalares.</li>
+</ul>
+<h3 id="desempenho-i7-10610u">Desempenho (i7-10610U)<a class="anchor" aria-label="Link da seção" href="#desempenho-i7-10610u"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Mediana de 3 rodadas alternadas (mín. a máx.)</th>
+<th align="right">Granite 3.1 1B A400M</th>
+<th align="right">Qwen2.5-1.5B</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Leitura do texto longo, tok/s</td>
+<td align="right">63,9 (61,6 a 81,2)</td>
+<td align="right">24,3 (24,2 a 32,6)</td>
+</tr>
+<tr>
+<td>O mesmo texto, em segundos (376 e 301 tokens)</td>
+<td align="right">6,3 (5,0 a 6,6)</td>
+<td align="right">12,9 (9,6 a 12,9)</td>
+</tr>
+<tr>
+<td>Escrita no chat, tok/s</td>
+<td align="right">23,0 (22,8 a 35,5)</td>
+<td align="right">9,6 (7,9 a 11,5)</td>
+</tr>
+<tr>
+<td>Pico de memória, MiB</td>
+<td align="right">1467</td>
+<td align="right">1689</td>
+</tr>
+</tbody></table></div>
+<p>Rodada a rodada, o Granite escreveu 2,9 vezes mais rápido (mediana das razões). Ele divide o mesmo texto em 25% mais
+tokens, então a vantagem por palavra é menor que a por token.</p>
+<h3 id="qualidade-perde-e-o-padrão-não-muda">Qualidade: perde, e o padrão não muda<a class="anchor" aria-label="Link da seção" href="#qualidade-perde-e-o-padrão-não-muda"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><p>As 90 dúvidas congeladas (v1.3), mesmo binário, pela regra fixada em 2026-11-10:</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th></th>
+<th align="right">Certas</th>
+<th>IC 95%</th>
+<th align="right">Windows</th>
+<th align="right">Debian</th>
+<th align="right">Container</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Granite 3.1 1B A400M</td>
+<td align="right">21/90</td>
+<td>15,8% a 33,1%</td>
+<td align="right">7/40</td>
+<td align="right">9/30</td>
+<td align="right">5/20</td>
+</tr>
+<tr>
+<td>Qwen2.5-1.5B</td>
+<td align="right">35/90</td>
+<td>29,5% a 49,2%</td>
+<td align="right">11/40</td>
+<td align="right">18/30</td>
+<td align="right">6/20</td>
+</tr>
+</tbody></table></div>
+<p><strong>O Qwen2.5-1.5B ganha:</strong> acerta 22 que o Granite erra e erra 8 que ele acerta, p = 0,0081.</p>
+<p>Um erro pesa mais que a nota: perguntado sobre o que apagar com segurança num disco C cheio (win-001), o Granite sugeriu
+<code>diskpart</code> com <code>delete disk</code>. <strong>Ele não serve para o kit de manutenção.</strong> Serve onde a velocidade importa mais que o
+acerto, e como prova de que o caminho de MoE do motor funciona com um modelo real que cabe na RAM.</p>
+<h3 id="de-passagem-o-prompt-padrão-num-modelo-pequeno-e-um-aviso-que-faltava">De passagem: o prompt padrão num modelo pequeno, e um aviso que faltava<a class="anchor" aria-label="Link da seção" href="#de-passagem-o-prompt-padrão-num-modelo-pequeno-e-um-aviso-que-faltava"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><p>O <code>fce983a</code> trocou o prompt padrão do chat por um que manda devolver &quot;apenas o comando&quot;. No Qwen 0,5B, com o livro de
+comandos ligado, isso quebrou dois testes:</p>
+<ul>
+<li>à pergunta do tempo ligado, ele passou a responder <code>Get-Date</code>;</li>
+<li>a &quot;Meu nome é Ana&quot;, respondeu com <code>hostnamectl</code>, porque a frase casa com a tarefa do nome da máquina.</li>
+</ul>
+<p>Os dois prompts foram medidos nos 120 pedidos congelados (<code>tests/evals/livro-2</code>): 53 certos com o antigo e 50 com o novo,
+3 ganhos e 6 perdas, p = 0,51. A regra escrita antes só trazia o antigo de volta se ele ganhasse. Ela não previa a
+conversa comum, que esse conjunto não mede e que os testes do Linux e do macOS mostraram quebrada. Como nos pedidos de
+comando os dois empatam, o prompt antigo voltou só para essa combinação: modelo com largura abaixo de 1024 e livro
+ligado, no terminal. Os outros modelos, a janela e a web não mudam.</p>
+<p>O mesmo CI achou uma falha de segurança: numa máquina Linux em produção, um bloco <code>powershell</code> com <code>Remove-Item</code> saía sem
+aviso, porque o classificador o lia como sh. Agora ele lê também na linguagem que o bloco declara, e vale o risco maior.</p>
+<h2 id="iteração-18-o-modelo-lê-logs-e-corrige-comandos-2026-12-22">Iteração 18: o modelo lê logs e corrige comandos (2026-12-22)<a class="anchor" aria-label="Link da seção" href="#iteração-18-o-modelo-lê-logs-e-corrige-comandos-2026-12-22"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><p><strong>Decisão do usuário, que revê a da iteração 8:</strong> o modelo vê a saída do <code>!comando</code> e corrige o que falhou, e as falhas
+repetidas não enchem a tela.</p>
+<h3 id="como-ficou">Como ficou<a class="anchor" aria-label="Link da seção" href="#como-ficou"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><ul>
+<li><strong>O que o modelo escreve só roda sozinho fora de produção e dentro de uma lista fechada</strong> de programas que só imprimem
+(<code>risco_roda_sozinho</code>), sem <code>$</code>, <code>;</code>, <code>&amp;</code>, redireção, rede ou outra máquina. O classificador de risco não serve para isso: a
+revisão achou comandos que apagam e que ele lê como leitura (<code>find -${x}delete</code>, <code>watch ls &#39;;&#39; rm</code>, <code>.ForEach(&#39;Delete&#39;)</code>,
+aspas curvas no PowerShell). Essas brechas também
+foram fechadas nele, porque decidem quando pedir o &quot;sim&quot; em produção; mas lista de proibições sempre pode ter outra.
+Fora da lista, &quot;sim&quot; digitado, com a mesma
+confirmação da fase 1. A correção escondida roda sem entrada, para não esperar uma resposta que ninguém vê.</li>
+<li><strong>Limites da correção:</strong> 3 tentativas; para quando o modelo repete um comando, quando o erro não tem texto e no Ctrl+C.</li>
+<li><strong>Custo aceito:</strong> a saída passa por um pipe, então o programa não vê um terminal (sem cores, sem tela cheia). O
+<code>!!comando</code> mantém o jeito antigo.</li>
+<li><strong>O que fez o modelo corrigir foi a instrução.</strong> Com &quot;se nenhum comando resolver, explique&quot;, o 1,5B explicava sempre.
+Pedindo só o comando, repetindo o original e dando os nomes parecidos que a conferência acha na máquina, corrigiu 4
+de 6 erros de digitação em PowerShell; um dos outros dois não tinha conserto (arquivo inexistente). São 6 casos
+vistos durante o ajuste, não uma medição às cegas.</li>
+</ul>
+<h3 id="o-filtro-do-ler">O filtro do <code>/ler</code><a class="anchor" aria-label="Link da seção" href="#o-filtro-do-ler"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><p>Num log gerado de 1502 linhas, com um &quot;No space left on device&quot; no começo, o 1,5B achou a causa em 2 de 3 perguntas com
+o filtro. Só com o fim do log, disse que não havia falha. <strong>Falta a prova que o plano pede</strong> (mais de 100 logs reais, com
+o registro decisivo marcado por outra pessoa, filtro contra as últimas N linhas). Se ela não der ganho, o filtro sai.</p>
+<h3 id="webassembly-o-produto-de-matrizes-estava-no-código-escalar">WebAssembly: o produto de matrizes estava no código escalar<a class="anchor" aria-label="Link da seção" href="#webassembly-o-produto-de-matrizes-estava-no-código-escalar"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><p>Desde a iteração 10, <code>gemm_q8</code> e <code>gemm_q5</code> apontavam para a versão escalar, embora os <code>dot</code> já fossem SIMD. Como a leitura
+e a escrita passam por eles, as duas ganharam. Mediana de 5 rodadas alternadas, i7-10610U, 4 threads, 402 tokens de
+prompt, módulo com threads no Bun 1.2.15 (JavaScriptCore), mesmo hash de logits:</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Qwen 0,5B</th>
+<th align="right">Antes</th>
+<th align="right">Depois</th>
+<th align="right">Ganho</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Q8, leitura (tok/s)</td>
+<td align="right">3,97</td>
+<td align="right">14,95</td>
+<td align="right">3,8×</td>
+</tr>
+<tr>
+<td>Q8, escrita (tok/s)</td>
+<td align="right">3,25</td>
+<td align="right">11,12</td>
+<td align="right">3,4×</td>
+</tr>
+</tbody></table></div>
+<p>No Q5, com 3 rodadas antes e 4 depois (medição interrompida), a leitura foi de 1,5–2,3 para 8,9–12,5 tok/s. No Chrome ainda
+não foi medido.</p>
+<h3 id="trechos-de-documentação-não-ajudam">Trechos de documentação: não ajudam<a class="anchor" aria-label="Link da seção" href="#trechos-de-documentação-não-ajudam"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h3><p>O teste da fonte offline (BM25, 3 trechos antes da pergunta), rodado em 2026-11-11, não tinha sido registrado. Nas 90
+dúvidas congeladas:</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th></th>
+<th align="right">Sem trechos</th>
+<th align="right">Com trechos</th>
+<th align="right">Conserta / quebra</th>
+<th align="right">p</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Phi-4-mini</td>
+<td align="right">41</td>
+<td align="right">36</td>
+<td align="right">13 / 18</td>
+<td align="right">0,24</td>
+</tr>
+<tr>
+<td>Qwen2.5-1.5B</td>
+<td align="right">35</td>
+<td align="right">26</td>
+<td align="right">8 / 17</td>
+<td align="right">0,054</td>
+</tr>
+</tbody></table></div>
+<p>A busca só trouxe a resposta completa em 11 das 90. Nelas houve uma pequena alta (Phi 5 → 8, 1,5B 6 → 7); nas outras, os
+trechos atrapalharam. <strong>Não entram no programa.</strong> A frente só volta com uma busca que saiba quando não achou.</p>
+<h2 id="o-que-sustenta-o-projeto-o-pó-que-ficou">O que sustenta o projeto (o &quot;pó&quot; que ficou)<a class="anchor" aria-label="Link da seção" href="#o-que-sustenta-o-projeto-o-pó-que-ficou"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><ol>
+<li><strong>C99, zero dependências, um executável.</strong> Roda em qualquer lugar e é fácil de auditar e de embarcar. A janela é
+um programa à parte, em C++ com Dear ImGui, e o runtime não depende dela.</li>
+<li><strong>Formato <code>SMOEQ8</code> validado de forma estrita.</strong> Diretório ordenado, extents sem sobreposição e shapes checados
+contra a config. Entradas hostis falham com erro claro, e há testes para cada caso.</li>
+<li><strong>Tokenizers corretos sem bibliotecas.</strong> BPE do Qwen2 com NFC do Unicode 15 e as regras de pré-tokenização,
+validado contra o <code>tokenizers</code> do Hugging Face em 11 casos.</li>
+<li><strong>Determinismo como contrato testado.</strong> Ele não depende mais de abrir mão de desempenho.</li>
+<li><strong>Português local, de verdade.</strong> A resposta &quot;12&quot; sai em 0,86 s no Windows nativo, num notebook.</li>
+<li><strong>Toda ferramenta é medida às cegas.</strong> Ela é medida num conjunto escrito sem ver o código e comparada, pergunta a
+pergunta, com o modelo sem ela, e o resultado fica registrado mesmo quando é ruim. A calculadora empatou (iteração
+7) e entrou por decisão do usuário, com o número publicado.</li>
+</ol>
+<h2 id="próximas-demolições-candidatas">Próximas demolições candidatas<a class="anchor" aria-label="Link da seção" href="#próximas-demolições-candidatas"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg></a></h2><p>Ver <a href="/roadmap/">ROADMAP.md</a>. As suspeitas atuais, ainda sem medição:</p>
+<ul>
+<li><code>cos</code>/<code>sin</code> da libm (tabelas de RoPE) ainda podem impedir hashes idênticos entre sistemas, embora MinGW, glibc e
+musl já concordem nos modelos testados (iteração 10). O <code>expf</code> já saiu
+(iteração 5).</li>
+<li>O kernel Q8 de prefill usa cerca de metade do que o processador permite por bloco (estimativa: ~6 ciclos contra ~3) e
+só ganha 2,4× com 4 threads.</li>
+<li>O kernel Q5 custa 2,6× o Q8 por bloco; uma variante com desempacotamento por tabela ou 2 blocos por iteração pode
+torná-lo vantajoso também em velocidade.</li>
+<li>O conversor do TinyStories ainda está em Python e o <code>q8pack.c</code> é só POSIX.</li>
+</ul>
+</div>
+  <nav class="pager" aria-label="Continuar lendo"><a href="/plano-defesa/"><small>Anterior</small>Plano de inventário <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></a><a href="/roadmap/"><small>Próxima</small>Roadmap <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a></nav>
+  </article>
+  <aside><b><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h.01"/><path d="M3 12h.01"/><path d="M3 19h.01"/><path d="M8 5h13"/><path d="M8 12h13"/><path d="M8 19h13"/></svg> Nesta página</b><a href="#ideias-derrubadas">Ideias derrubadas</a><a href="#iteração-2-quantização-abaixo-de-8-bits">Iteração 2: quantização abaixo de 8 bits</a><a href="#iteração-3-o-modelo-é-um-arquivo-e-o-arquivo-é-um-programa">Iteração 3: o modelo é um arquivo, e o arquivo é um programa</a><a href="#iteração-4-o-modelo-chama-funções">Iteração 4: o modelo chama funções</a><a href="#iteração-5-esteira-de-desempenho-e-o-trabalho-fora-das-matrizes">Iteração 5: esteira de desempenho e o trabalho fora das matrizes</a><a href="#iteração-6-phi-4-mini-o-primeiro-modelo-fora-da-família-qwen">Iteração 6: Phi-4-mini, o primeiro modelo fora da família Qwen</a><a href="#iteração-7-a-calculadora-não-passou-no-teste-às-cegas-e-entrou-por-decisão-do-usuário">Iteração 7: a calculadora não passou no teste às cegas, e entrou por decisão do usuário</a><a href="#iteração-8-comando-no-chat">Iteração 8: !comando no chat</a><a href="#iteração-9-neon-no-arm64">Iteração 9: NEON no ARM64</a><a href="#iteração-10-webassembly-no-navegador">Iteração 10: WebAssembly no navegador</a><a href="#iteração-11-a-janela-dear-imgui">Iteração 11: a janela (Dear ImGui)</a><a href="#iteração-12-comandos-prontos-em-vez-de-gerados">Iteração 12: comandos prontos em vez de gerados</a><a href="#rodada-2-conjunto-de-decisão-da-manutenção-offline-v1-congelado-em-2026-11-10">Rodada 2: conjunto de decisão da manutenção offline (v1 congelado em 2026-11-10)</a><a href="#iteração-13-conferência-dos-comandos-das-respostas">Iteração 13: conferência dos comandos das respostas</a><a href="#iteração-14-o-qwen-05b-sem-ferramentas-quando-o-livro-está-ligado">Iteração 14: o Qwen 0,5B sem ferramentas quando o livro está ligado</a><a href="#iteração-15-manuais-de-comandos-do-tldr-pages-desligados-até-o-eval-cego">Iteração 15: manuais de comandos do tldr-pages, desligados até o eval cego</a><a href="#iteração-16-o-inventário-no-windows">Iteração 16: o inventário no Windows</a><a href="#iteração-17-granite-31-1b-a400m-uma-mistura-de-experts-pequena">Iteração 17: Granite 3.1 1B A400M, uma mistura de experts pequena</a><a href="#iteração-18-o-modelo-lê-logs-e-corrige-comandos-2026-12-22">Iteração 18: o modelo lê logs e corrige comandos (2026-12-22)</a><a href="#o-que-sustenta-o-projeto-o-pó-que-ficou">O que sustenta o projeto (o &quot;pó&quot; que ficou)</a><a href="#próximas-demolições-candidatas">Próximas demolições candidatas</a><a href="#conteudo" class="top"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg> Voltar ao topo</a></aside></div>
+  <footer><a href="https://github.com/ktfth/smolmoe-c99/tree/11f25e47e7d0b19dadd5e428c993ff56af73a6d7">smolmoe-c99 · main @ 11f25e4</a><span>Revisão de 27/12/2026</span><a href="/licencas/">Licenças</a></footer>
+  </main></div><dialog aria-label="Buscar na documentação"><div class="entry"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg><input type="search" placeholder="Pesquisar guias, comandos e modelos..." aria-label="Termo de busca" autocomplete="off" autofocus><button aria-label="Fechar busca">Esc</button></div><div id="hits"></div><div class="hint">↑ ↓ Navegar · Enter Abrir · Esc Fechar</div></dialog><div role="status" id="toast"></div></body></html>
