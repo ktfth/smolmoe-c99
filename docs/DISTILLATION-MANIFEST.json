@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "base_commit": "2fda3a50f3d52d4f3591a5664f17b5137f05de8e",
+  "historical_reference": "56de209",
+  "historical_sets": {
+    "manutencao": {
+      "tests/evals/manutencao/MANIFEST.sha256": "ae2d97983c27c3b10eaf5a60af23b3e93bd4a3f6c5e4b82250bb9fe7b98eece5",
+      "tests/evals/manutencao/MANIFEST-duvidas.sha256": "41dabf4b6f7b3e3afedcfa57c33e1347af40e30e3e01b3fdef3e7980e4020562",
+      "tests/evals/manutencao/MANIFEST-ambiente.sha256": "54800cb6b61fb62d5334b0032430f3dcb5f5f5a27ea57c0dc295c120b42ac928"
+    },
+    "livro": {
+      "tests/evals/livro/perguntas.json": "5b0fa0040ca664740481c6671f1937141efd55591e76c5ad7e27d351810b08a8"
+    },
+    "livro-2": {
+      "tests/evals/livro-2/MANIFEST.sha256": "ea337a40271a3dfb13e0d9fcdf63db5e8f4c0dad7cab04462bc9c40f0e32f959"
+    },
+    "manuais": {
+      "revision": "56de209",
+      "git_tree": "8ba47871e5500aec19a04bb119122cf3a4e2cd76",
+      "docs/MANUAIS.md_git_blob": "18d593d07d5397c933dbd00860ad1a43b3310818",
+      "scripts/manuais/eval.ts_git_blob": "46a7c411bc1a17db5d15db27114b911d0737d719",
+      "sha256": {
+        "docs/MANUAIS.md": "9a7099cb3ade8f2ae137444ef00dae2d7ec8189b8ed00150402512b59a49da38",
+        "scripts/manuais/eval.ts": "965efba3455398009c9f5ed6cf85ba8a1648be161c73ba914d49dfdd50a3ff41",
+        "tests/evals/manuais/perguntas.json": "3f7c184a959260ff7d9a7a179ba4195212ceb1c56034dea60ff0727a83cc8138",
+        "tests/evals/manuais/referencias.json": "bc1293d1245469c22282a0196b2c33b1b87c5c38c485cddbb638bbba7b21f432"
+      }
+    }
+  },
+  "historical_exclusion_list": {
+    "normalization": "NFKC, whitespace collapsed, trim, casefold, SHA-256",
+    "unique_prompt_hashes": 399,
+    "sha256": "f4eabf4acf1a6204df9bfdf47ecdc3c5137ff09ed37d25d39293b39cfeb0cabc",
+    "path": "build/distillation/historical-exclusions.sha256"
+  },
+  "training_and_calibration": {"status": "pending", "sha256": null},
+  "development": {"status": "pending", "sha256": null},
+  "independent_test": {"status": "pending", "sha256": null},
+  "local_reference_artifacts": {
+    "qwen2.5-0.5b-q8": {"bytes": 556039464, "sha256": "9f6de8916fcfe841245a0ae7593ba66b5d2cac98c4f8d13fa4ad696889055260"},
+    "qwen2.5-0.5b-q5": {"bytes": 339931840, "sha256": "10de04e954d6715c9a52150e6b278de2c839465d57ae453f732183161031a043"},
+    "qwen2.5-1.5b-q8": {"bytes": 1737169992, "sha256": "790e20de4db9b9508817685e32608ddaf63e359d14550580d895f20521320214"}
+  },
+  "model_sources": [
+    {
+      "repo": "Qwen/Qwen2.5-0.5B-Instruct",
+      "revision": "eaa56b503cc0a8a4d15de1dd8bd2a7e95a716be2",
+      "license": "Apache-2.0",
+      "model_sha256": "fdf756fa7fcbe7404d5c60e26bff1a0c8b8aa1f72ced49e7dd0210fe288fb7fe",
+      "config_sha256": "18e18afcaccafade98daf13a54092927904649e1dd4eba8299ab717d5d94ff45",
+      "tokenizer_sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+      "tokenizer_config_sha256": "006da433cdc0e70f05759008ef5d8d82721e3cbd95bd4831d394f96c54230680",
+      "generation_config_sha256": "e558847a8b4402616f1273797b015104dc266fe4b520056fca88823ba8f8ebe6"
+    },
+    {
+      "repo": "Qwen/Qwen2.5-1.5B-Instruct",
+      "revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+      "license": "Apache-2.0",
+      "model_sha256": "dd924a11b4c220f385b51ffa522daea7c9f3d850e31b162bb5661df483c6d3ee",
+      "config_sha256": "98d2ff8cc47488d08a2b0b3acf4eb99ef210779b42bd48605f6b8e36acdbf670",
+      "tokenizer_sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+      "tokenizer_config_sha256": "5b5d4f65d0acd3b2d56a35b56d374a36cbc1c8fa5cf3b3febbbfabf22f359583",
+      "generation_config_sha256": "e558847a8b4402616f1273797b015104dc266fe4b520056fca88823ba8f8ebe6"
+    }
+  ]
+}

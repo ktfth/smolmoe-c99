@@ -8,6 +8,7 @@ import { join } from "node:path";
 
 import { fetchPinned } from "../scripts/hf/fetch";
 import { QWEN2_FILES, QWEN2_PINS, qwen2Files } from "../scripts/hf/qwen2";
+import { writeQwen2Synthetic } from "../scripts/hf/synthetic";
 import { ROOT, tempDir } from "./support/run";
 
 const work = tempDir("convert-cli");
@@ -22,6 +23,7 @@ describe("command line", () => {
   test.each([
     [[], /usage: bun scripts\/convert\.ts/],
     [["qwen2", "only-one-arg"], /usage/],
+    [["qwen2-custom", "only-one-arg"], /usage/],
     [["qwen2", "a", "b", "--threads", "0"], /--threads must be 1\.\.64/],
     [["phi3", "a", "b", "--container", "v4"], /--container must be v2 or v3/],
     [["check", "m", "--bogus"], /bogus/],
@@ -43,6 +45,19 @@ describe("command line", () => {
     const missing = cli("qwen2", join(work.path, "nowhere"), join(work.path, "out"));
     expect(missing.code).toBe(1);
     expect(missing.stderr).toMatch(/^convert: .*config\.json/);
+  });
+
+  test("qwen2-custom converts a local checkpoint that the pinned qwen2 command refuses", () => {
+    const source = join(work.path, "local-src"), out = join(work.path, "local-out"), pinned = join(work.path, "pinned-out");
+    writeQwen2Synthetic(source);
+    const official = cli("qwen2", source, pinned);
+    expect(official.code).toBe(1);
+    expect(official.stderr).toMatch(/SHA-256 matches no pinned revision/);
+    expect(existsSync(pinned)).toBe(false);
+    const custom = cli("qwen2-custom", source, out, "--threads", "1");
+    expect(custom.stderr).toContain("done in");
+    expect(custom.code).toBe(0);
+    expect(existsSync(join(out, "model.smoe"))).toBe(true);
   });
 });
 
