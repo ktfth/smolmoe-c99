@@ -74,6 +74,12 @@ uint32_t process_id(void);
 
 double now_seconds(void);
 uint64_t rss_peak_bytes(void);
+typedef struct ProcessCounters {
+    uint64_t minor_faults, major_faults, page_faults, io_read_bytes;
+    int split_faults_valid, page_faults_valid, io_read_valid;
+} ProcessCounters;
+/* Lifetime process counters. Missing fields are marked invalid, never estimated. */
+ProcessCounters process_counters(void);
 uint32_t cpu_logical_count(void);
 uint32_t cpu_physical_cores(void);
 /* The machine's memory in bytes, or 0 when the system does not say. */

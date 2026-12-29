@@ -70,6 +70,8 @@ typedef struct Model {
     int prefetch_experts;
     int profiling;
     double phase_seconds[MODEL_PHASES];
+    double *layer_seconds; /* optional zeroed array with c.layers elements */
+    uint64_t *routed_activations; /* optional layer-major counters, excluding shared experts */
     /* Per-thread scratch for the prefill repack (gemm_scratch_bytes). */
     unsigned char *pack;
     size_t pack_stride;

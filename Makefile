@@ -41,7 +41,7 @@ CFLAGS  ?=
 LDFLAGS ?=
 BUILD   ?= build
 
-SOURCES := util platform process threadpool kernels kernels_x86 kernels_neon vecmath config tokenizer tokenizer_qwen modelfile container bundle model sampler output mdterm textfold calendar calc tools shell cmdcheck cmdcheck_sh book tldr recipes manual sha256 prefixcache papel regex risco logtext engine chatlog chat main
+SOURCES := util platform process threadpool kernels kernels_x86 kernels_neon vecmath config tokenizer tokenizer_qwen modelfile container bundle model sampler json_state json_schema json_mask output mdterm textfold calendar calc tools shell cmdcheck cmdcheck_sh book tldr recipes manual sha256 prefixcache papel regex risco logtext engine chatlog chat main
 LIB     := $(filter-out main,$(SOURCES))
 
 ifeq ($(OS),Windows_NT)
@@ -78,6 +78,7 @@ TEST_DESKTOP := $(BUILD)/test-desktop$(EXE)
 TEST_ERR   := $(BUILD)/test-errors$(EXE)
 TEST_PAPEL := $(BUILD)/test-papel$(EXE)
 TEST_REGEX := $(BUILD)/test-regex$(EXE)
+TEST_JSON  := $(BUILD)/test-json$(EXE)
 TEST_RISCO := $(BUILD)/test-risco$(EXE)
 TEST_LOG   := $(BUILD)/test-logtext$(EXE)
 TEST_INV   := $(BUILD)/test-inventory$(EXE)
@@ -189,6 +190,10 @@ $(TEST_ERR): $(BUILD)/tests/test_errors.o $(BUILD)/obj/desktop.o $(OBJ_LIB)
 $(TEST_PAPEL): $(BUILD)/tests/papel_main.o $(OBJ_LIB)
 	$(CC) $(OPT) $(PLATFORM) $(LDFLAGS) $^ -o $@ $(LDLIBS)
 
+# The --json recognizer and mask; tests/json.test.ts compares them with JSON.parse.
+$(TEST_JSON): $(BUILD)/tests/json_main.o $(OBJ_LIB)
+	$(CC) $(OPT) $(PLATFORM) $(LDFLAGS) $^ -o $@ $(LDLIBS)
+
 # The C regex matcher; tests/regex.test.ts compares it with JavaScript's RegExp on the change list.
 $(TEST_REGEX): $(BUILD)/tests/regex_main.o $(OBJ_LIB)
 	$(CC) $(OPT) $(PLATFORM) $(LDFLAGS) $^ -o $@ $(LDLIBS)
@@ -229,7 +234,7 @@ test-unit: $(TEST_LOG) $(TEST_KERN) $(TEST_TOOLS) $(TEST_TOK) $(TEST_CALC) $(TES
 TEST_TIMEOUT_MS ?= 30000
 SLOW_TEST_MS ?= 180000
 
-test-integration: $(BIN) $(BIN_SCALAR) $(QUANTIZE) $(BUNDLE) $(CONSOLE_INPUT) $(TEST_DESKTOP) $(TEST_GUI_SESSION) $(TEST_PAPEL) $(TEST_REGEX)
+test-integration: $(BIN) $(BIN_SCALAR) $(QUANTIZE) $(BUNDLE) $(CONSOLE_INPUT) $(TEST_DESKTOP) $(TEST_GUI_SESSION) $(TEST_PAPEL) $(TEST_REGEX) $(TEST_JSON)
 	SMOLMOE_BUILD=$(BUILD) SMOLMOE_SLOW_MS=$(SLOW_TEST_MS) bun test --timeout $(TEST_TIMEOUT_MS)
 
 test: test-unit test-integration
@@ -424,6 +429,9 @@ help:
 	$(info $(EMPTY)  make run-gui         abre a janela desktop (MODEL=qwen|qwen-q5|qwen-1.5b|gemma|phi|dolphin|deepseek|granite))
 	$(info $(EMPTY)  make run-web         abre a interface web em http://localhost:8080)
 	$(info $(EMPTY)  make test            testes (em C e com o bun))
+	$(info $(EMPTY)  make bench-json      medição de inferência em JSON com uma thread)
+	$(info $(EMPTY)  make profile         medição com tempos por operação e camada)
+	$(info $(EMPTY)  make bench-lut       experimento escalar de produto Q4 com tabelas)
 	$(info $(EMPTY)  make bateria         todos os modelos de models/ nos mesmos casos: tabela modelo x caso)
 	$(info $(EMPTY)  make manuais         manuais de comandos (tldr-pages) em manuais/tldr.smman, para --manuais)
 	$(info $(EMPTY)  make manuais-pt-br   português do Brasil em manuais/pt-br.smman, sem baixar nada)
@@ -583,8 +591,20 @@ $(BUILD)/tests/test_gui_session.o: tests/test_gui_session.cpp
 $(TEST_GUI_SESSION): $(BUILD)/tests/test_gui_session.o $(BUILD)/gui/session.o $(BUILD)/gui/args.o $(BUILD)/obj/desktop.o $(OBJ_LIB)
 	$(CXX) $(OPT) $(PLATFORM) $(LDFLAGS) $^ -o $@ $(LDLIBS)
 
+BENCH_ARGS ?=
+BENCH_BUILD_INFO = --compiler="$(shell $(CC) --version | head -n 1)" --build-flags="$(ALLFLAGS) $(LDFLAGS)"
+.PHONY: bench-json profile validate
+
 bench: $(BIN)
-	bun scripts/bench.ts
+	bun scripts/bench.ts --binary "$(BIN)" $(BENCH_BUILD_INFO) $(BENCH_ARGS)
+
+bench-json: $(BIN)
+	@bun scripts/bench.ts --binary "$(BIN)" --threads 1 --context 2048 --no-profile --json $(BENCH_BUILD_INFO) $(BENCH_ARGS)
+
+profile: $(BIN)
+	bun scripts/bench.ts --binary "$(BIN)" --threads 1 --context 2048 $(BENCH_BUILD_INFO) $(BENCH_ARGS)
+
+validate: test
 
 # Every chat model in models/ through the same cases: a model x case table (scripts/bateria.ts).
 bateria: $(BIN)
@@ -664,5 +684,15 @@ clean:
 	rm -rf build dist tools/q8pack tools/q8pack.exe
 
 -include $(OBJ:.o=.d) $(OBJ_SCALAR:.o=.d) $(BUILD)/tests/test_kernels.d $(BUILD)/tests/test_tokenizer.d $(BUILD)/tests/test_calc.d \
-	$(BUILD)/tests/test_desktop.d $(BUILD)/tests/test_gui_session.d $(BUILD)/obj/desktop.d $(GUI_OBJ:.o=.d) \
+	$(BUILD)/tests/test_desktop.d $(BUILD)/tests/test_gui_session.d $(BUILD)/tests/json_main.d $(BUILD)/obj/desktop.d $(GUI_OBJ:.o=.d) \
 	$(BUILD)/obj/quantize_main.d $(BUILD)/obj/bundle_main.d $(BUILD)/obj/inventory_main.d $(OBJ_INV:.o=.d) $(BUILD)/tests/test_inventory.d $(BUILD)/tests/test_inventory_win.d $(WASI_OBJ:.o=.d) $(WASI_MT_OBJ:.o=.d) $(WASI)/mt/web.d $(WASI)/tests/test_kernels.d
+
+# Standalone scalar W4/A8 experiment. Keep automatic vectorization off on both compilers.
+LUT_FLAGS ?= $(if $(findstring clang,$(shell $(CC) --version)),-fno-vectorize -fno-slp-vectorize,-fno-tree-vectorize)
+.PHONY: bench-lut
+$(BUILD)/lut-q4$(EXE): bench/lut_q4.c
+	@mkdir -p $(dir $@)
+	$(CC) $(STD) $(OPT) $(PLATFORM) $(CFLAGS) $(LUT_FLAGS) $(LDFLAGS) $< -o $@
+
+bench-lut: $(BUILD)/lut-q4$(EXE)
+	@$(BUILD)/lut-q4$(EXE)

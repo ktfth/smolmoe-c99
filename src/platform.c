@@ -9,6 +9,7 @@
 #include "util.h"
 
 #include <errno.h>
+#include <inttypes.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -862,6 +863,41 @@ uint32_t process_id(void) {
 #else
     return (uint32_t)getpid();
 #endif
+}
+
+ProcessCounters process_counters(void) {
+    ProcessCounters out = {0};
+#if defined(_WIN32)
+    PROCESS_MEMORY_COUNTERS counters;
+    if (GetProcessMemoryInfo(GetCurrentProcess(), &counters, (DWORD)sizeof(counters))) {
+        out.page_faults = counters.PageFaultCount;
+        out.page_faults_valid = 1;
+    }
+#elif !defined(__wasm__)
+    struct rusage counters;
+    if (getrusage(RUSAGE_SELF, &counters) == 0 && counters.ru_minflt >= 0 && counters.ru_majflt >= 0) {
+        out.minor_faults = (uint64_t)counters.ru_minflt;
+        out.major_faults = (uint64_t)counters.ru_majflt;
+        out.page_faults = out.minor_faults + out.major_faults;
+        out.split_faults_valid = out.page_faults_valid = 1;
+    }
+#  if defined(__linux__)
+    {
+        FILE *file = fopen("/proc/self/io", "r");
+        char line[128];
+        if (file) {
+            while (fgets(line, sizeof(line), file)) {
+                if (sscanf(line, "read_bytes: %" SCNu64, &out.io_read_bytes) == 1) {
+                    out.io_read_valid = 1;
+                    break;
+                }
+            }
+            fclose(file);
+        }
+    }
+#  endif
+#endif
+    return out;
 }
 
 void map_file(const char *path, MappedFile *m) {

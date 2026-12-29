@@ -43,6 +43,49 @@ static uint64_t data_hash(uint64_t h, const unsigned char *p, size_t n) {
     return h;
 }
 
+int prefix_cache_inspect(const char *path, PrefixCacheInfo *out, char *err, size_t errlen) {
+    MappedFile file;
+    uint32_t fields[6];
+    uint64_t stored;
+    size_t payload, rest;
+    const char *error = "invalid prefix cache header";
+    if (!try_map_file(path, &file, err, errlen)) return 0;
+    if (file.size > SIZE_MAX || file.size < HEADER_BYTES || memcmp(file.data, MAGIC, 8) != 0) goto fail;
+    memcpy(fields, file.data + 8, sizeof(fields));
+    if (fields[0] != 1 || !fields[1] || !fields[2] || !fields[3] || !fields[4] ||
+        (fields[5] != 2 && fields[5] != 4)) goto fail;
+    payload = (size_t)file.size - HEADER_BYTES;
+    rest = payload;
+    /* Check the product by division, so forged dimensions cannot overflow. */
+    {
+        const uint32_t factors[] = {2, fields[1], fields[2], fields[3], fields[5]};
+        size_t i;
+        error = "prefix cache size does not match its dimensions";
+        for (i = 0; i < sizeof(factors) / sizeof(*factors); ++i) {
+            if (rest % factors[i]) goto fail;
+            rest /= factors[i];
+        }
+        if (rest != 1) goto fail;
+    }
+    memcpy(&stored, file.data + 48, sizeof(stored));
+    error = "prefix cache payload checksum does not match";
+    if (data_hash(FNV_BASIS, file.data + HEADER_BYTES, payload) != stored) goto fail;
+    out->version = fields[0];
+    out->tokens = fields[1];
+    out->layers = fields[2];
+    out->kv_dim = fields[3];
+    out->vocab = fields[4];
+    out->element_bytes = fields[5];
+    out->payload_bytes = payload;
+    unmap_file(&file);
+    return 1;
+
+fail:
+    unmap_file(&file);
+    if (errlen) snprintf(err, errlen, "%s", error);
+    return 0;
+}
+
 /* Another model fails here, before its cache is read: the config, the final
  * norm and the first and last embedding rows (another quantization or other
  * weights change them). The logits check covers the rest of the weights. */

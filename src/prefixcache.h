@@ -19,6 +19,14 @@ typedef enum {
     PREFIX_CACHE_UNWRITABLE  /* computed, but the file could not be written */
 } PrefixCacheState;
 
+typedef struct PrefixCacheInfo {
+    uint32_t version, tokens, layers, kv_dim, vocab, element_bytes;
+    size_t payload_bytes;
+} PrefixCacheInfo;
+
+/* Validate the native file format and payload, without loading a model. */
+int prefix_cache_inspect(const char *path, PrefixCacheInfo *out, char *err, size_t errlen);
+
 /* Processes the n prefix tokens (n >= 1) at position 0: from the cache at path
  * when it passes the check, otherwise by prefill, then writes the cache. With
  * path NULL it is a plain prefill. When a forward pass fails, sm_failed() is

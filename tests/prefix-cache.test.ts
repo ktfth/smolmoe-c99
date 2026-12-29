@@ -42,6 +42,11 @@ describe.skipIf(!qwen)("--prefix-cache", () => {
     const first = chat(["--no-book", "--prefix-cache", file]);
     expect(first.stats.prefix_cache).toBe("gravado");
     expect(existsSync(file)).toBe(true);
+    const inspected = run(["--inspect-prefix-cache", file]);
+    expect(inspected.code).toBe(0);
+    const info = JSON.parse(inspected.stdout.toString());
+    expect(info).toMatchObject({ format: "SMKVPRE1", version: 1, element_bytes: 4 });
+    expect(info.payload_bytes).toBe(2 * info.layers * info.tokens * info.kv_dim * info.element_bytes);
     const second = chat(["--no-book", "--prefix-cache", file]);
     expect(second.stats.prefix_cache).toBe("carregado");
     expect(first.reply).toBe(plain.reply);
@@ -61,6 +66,10 @@ describe.skipIf(!qwen)("--prefix-cache", () => {
     const bytes = readFileSync(file);
     bytes[Math.floor(bytes.length / 2)]! ^= 0x40;
     writeFileSync(file, bytes);
+    const inspected = run(["--inspect-prefix-cache", file]);
+    expect(inspected.code).not.toBe(0);
+    expect(inspected.stdout.toString()).toBe("");
+    expect(inspected.stderr).toContain("payload checksum does not match");
     const damaged = chat(["--no-tools", "--prefix-cache", file]);
     expect(damaged.stats.prefix_cache).toBe("refeito");
     expect(damaged.stderr).toContain("não conferiu");

@@ -1,0 +1,22 @@
+# Arquitetura do runtime
+
+Auditoria inicial em `7f72c845a5ba043d2db3cf60de0685808453882e`. Os estados indicam o que estava presente nesse commit. **EXISTING** indica um caminho utilizável, **VALIDATED** indica evidência de execução ou paridade, **PARTIAL** indica cobertura incompleta, **EXPERIMENTAL** indica caminho opt-in ou evidência preliminar, **MISSING** indica ausência e **INCOMPATIBLE** indica uma hipótese que exige outro modelo ou arquitetura.
+
+| Capacidade | Estado inicial | Implementação e limites |
+|---|---|---|
+| CLI, GUI, navegador e Android | EXISTING | `main.c` conduz a CLI. `engine.c` coordena conversas em terminal, desktop e WASM. O motor C99 usa extensões isoladas em `compat.h`. Threads e mapeamento variam em `platform.c` e `threadpool.c`. |
+| Pesos e empacotamento | VALIDATED | `modelfile.c` valida diretório, dimensões, offsets, alinhamento, limites e valores. `container.c` e `bundle.c` tratam pesos, configuração e tokenizer em um arquivo, opcionalmente anexado ao executável. Os contratos estão em [FORMAT.md](FORMAT.md). |
+| Tokenização | VALIDATED | `tokenizer.c` escolhe score-BPE ou BPE por bytes. `tokenizer_qwen.c` faz normalização, segmentação, merges e templates. As fixtures de Qwen comparam IDs ao Hugging Face. Uma peça pode conter vários bytes ou parte de um caractere UTF-8. |
+| Atenção e prefill | VALIDATED | `model.c` usa GQA, RoPE, prefill em lotes e decode pelo mesmo forward. Calcula atenção causal por posição. Modelos locais usam janela nativa onde a configuração indica. |
+| Kernels escalares e SIMD | VALIDATED | `kernels*.c` despacham por ISA e mantêm uma referência escalar. Há NEON, dot-product, i8mm, AVX2, variantes VNNI e WASM SIMD. O modo padrão mantém a ordem de acumulação esperada. `--fast` permite outra aritmética. |
+| Quantização | PARTIAL | Q8 e Q5 por bloco e ativações Q8. `quantize_main.c` produz Q5 a partir de Q8. `scripts/convert.ts` e `scripts/hf/qwen2.ts` validam e convertem checkpoints, incluindo Qwen2 denso com cabeça ligada. AWQ, codebooks e calibração por domínio estão ausentes. |
+| Orçamento e pesos sob demanda | PARTIAL | Pesos mapeados, paginação do SO e prefetch opcional dos experts selecionados. `--memory-mib` cobre alocações da arena e exclui pesos mapeados e parte das alocações externas. A política anterior de tiles por `pread` perdeu em medição. [DECISIONS.md](DECISIONS.md) |
+| Cache KV | PARTIAL | KV por camada, contíguo, f32 ou f16 opt-in. A janela local limita a atenção, mas a alocação ainda acompanha o contexto. Sem páginas, copy-on-write, sinks ou KIVI. |
+| Cache de prefixo | PARTIAL | `prefixcache.c` persiste o prefixo de sistema exato em `SMKVPRE1`, verifica o conteúdo e recalcula os últimos logits. `engine.c` também suporta `SMKVC2` automático e cache embutido, com identidade de pesos. Sessão arbitrária, compartilhamento parcial e LRU estão ausentes. |
+| MoE | EXPERIMENTAL | Roteador top-k e execução em grupos preservam o roteamento do modelo. Qwen3-MoE sintético e Granite real têm validação anterior. Qwen2.5 0,5B e 1,5B são densos, portanto são INCOMPATIBLE com um teste de sparsity de experts. |
+| Telemetria e qualidade | PARTIAL | A CLI produz JSON de tempos, heap, RSS, KV, tokens e fases de forward. `scripts/bench.ts` oferece A/B, `scripts/distillation/benchmark.ts` controla afinidade Linux e `scripts/eval-manutencao.ts` avalia manutenção em português. |
+| Manuais e conhecimento local | VALIDATED | `scripts/manuais/` gera catálogos offline. `tldr.c` recupera um verbete e o motor pode inseri-lo na consulta. A chave de um prefixo exige identidade dos tokens, portanto consultas com trechos diferentes não compartilham automaticamente esse cache. [MANUAIS.md](MANUAIS.md) |
+| Destilação | EXPERIMENTAL | Há trilhas SFT, FKL, MiniLLM e GKD, paridade e exportação em `research/distillation/`. Os resultados existentes distinguem reprodução técnica de evidência de qualidade. [DISTILLATION-RESULTS.md](DISTILLATION-RESULTS.md) |
+| Gramática e especulação | MISSING | O protocolo de ferramentas tem parsing próprio. Restrição de logits por gramática e decodificação com draft/target ainda não existem no ponto de partida. |
+| API C pública e Lua | PARTIAL | `desktop.h` e `engine.h` têm callbacks, cancelamento e recursos reutilizáveis internamente. ABI estável, handles públicos e bindings Lua estão ausentes. |
+| Compilador de aplicações e planejador | PARTIAL | O bundle já inclui runtime, modelo e tokenizer. Faltam planejamento estático de buffers, seleção por medições, manifestos de capacidades e alvos por aplicação. |

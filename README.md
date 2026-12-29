@@ -457,6 +457,8 @@ O livro escolhe o catálogo pelo sistema em que o chat roda, então perguntas so
 | `--check-commands ARQUIVO` | — | Confere os comandos de um texto nesta máquina (PowerShell ou sh), sem modelo |
 | `--manual` | desligado | Modo Manual, sem modelo: comandos fixos de leitura com fonte, nunca executados; com `--prompt`, uma pergunta só |
 | `--tokens N` | `64` (`512` no chat) | Máximo de novos tokens gerados |
+| `--json` | desligado | Restringe a saída de um único prompt a um valor JSON |
+| `--schema ARQUIVO` | desligado | Restringe a saída a um objeto JSON plano com os campos e tipos do [perfil suportado](docs/EXPERIMENTS.md#objetos-com-json-schema) |
 | `--context N` | `min(modelo, 2048)` | Tamanho do cache KV em tokens |
 | `--threads N` | núcleos físicos | Número de threads de trabalho |
 | `--temperature X` | `0` (guloso) | Temperatura de amostragem (`> 0` ativa top-k/top-p) |
@@ -554,6 +556,7 @@ Cada resultado vem com:
 - **[docs/WEB.md](docs/WEB.md)** — Como compilar e servir a versão WebAssembly no navegador.
 - **[docs/MODELS.md](docs/MODELS.md)** — Como baixar, verificar ou converter modelos (Qwen2.5, Gemma 3, Phi-4-mini, Q5) do Hugging Face.
 - **[docs/FORMAT.md](docs/FORMAT.md)** — Especificação binária dos contêineres `SMOEQ8`/`SMOEQ5` (v1, v2, v3), tokenizers (`SMQBP1`, `SMSPB1`) e trailer `SMOEBDL1`.
+- **[Arquitetura](docs/ARCHITECTURE.md), [baseline](docs/BASELINE.md) e [experimentos](docs/EXPERIMENTS.md)** — Auditoria do runtime, benchmark em uma CPU lógica e comandos para medir prefixos, memória e geração JSON.
 - **[docs/DECISIONS.md](docs/DECISIONS.md)** — Histórico de engenharia, benchmarks A/B e experimentos descartados.
 - **[docs/ROADMAP.md](docs/ROADMAP.md)** — Próximos passos de otimização, novos modelos e ferramentas.
 - **[CONTRIBUTING.md](CONTRIBUTING.md)** — Como compilar, o estilo do C e o que os testes cobrem.

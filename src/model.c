@@ -617,9 +617,11 @@ static void prefetch_routed(const Model *m, const Layer *L, uint32_t n) {
     }
 }
 
-static void routed_experts(Model *m, const Layer *L, uint32_t n) {
+static void routed_experts(Model *m, uint32_t layer, uint32_t n) {
     if (sm_failed()) return;
     const Config *c = &m->c;
+    const Layer *L = &m->layers[layer];
+    uint64_t *activations = m->routed_activations ? m->routed_activations + (size_t)layer * c->experts : NULL;
     uint32_t e, t, k, j, dim = c->dim, nbd = m->nb_dim;
     MatItem router = item(&L->router, NULL, m->route);
     double clock = clock_start(m);
@@ -636,6 +638,7 @@ static void routed_experts(Model *m, const Layer *L, uint32_t n) {
         /* Each token picks an expert at most once, so a group never exceeds the
          * batch the gather buffers hold (m->batch rows). */
         if (g > n) sm_fail(SM_ERR_STATE, "internal error: expert %u has %u rows for a batch of %u", e, g, n);
+        if (activations) activations[e] += g;
         for (j = 0; j < g; ++j) {
             uint32_t tok = m->members[j] / c->top_k;
             memcpy(m->gxd + (size_t)j * nbd, m->xd + (size_t)tok * nbd, nbd * sizeof(float));
@@ -675,7 +678,7 @@ static void ffn_block(Model *m, uint32_t l, uint32_t n) {
         add_rows(m->x, m->out, (size_t)n * c->dim);
         lap(m, PHASE_RESIDUAL, &clock);
     } else {
-        routed_experts(m, L, n);
+        routed_experts(m, l, n);
     }
     for (s = 0; s < c->shared; ++s) {
         expert_mlp(m, &L->shared[s], m->xd, m->xq, n);
@@ -718,8 +721,10 @@ static void model_forward_body(Model *m, const uint32_t *tokens, uint32_t n, uin
     rope_tables(m, n, pos0);
     lap(m, PHASE_ROPE, &clock);
     for (l = 0; l < c->layers; ++l) {
+        double start = m->layer_seconds ? now_seconds() : 0;
         attention_block(m, l, n, pos0); /* blocks time their own phases */
         ffn_block(m, l, n);
+        if (m->layer_seconds) m->layer_seconds[l] += now_seconds() - start;
     }
     clock = clock_start(m);
     if (mode != LOGITS_NONE) output_logits(m, n, mode);

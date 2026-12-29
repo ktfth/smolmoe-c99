@@ -3,10 +3,23 @@
 Ordem definida por impacto no objetivo (eficiência em produção) dividido pelo risco. Cada item só fecha com medição
 antes/depois registrada em [DECISIONS.md](DECISIONS.md).
 
-## Próximo: eficiência (prioridade principal)
+## Runtime de próxima geração
 
-Cada item é medido com `bun scripts/bench.ts --ab` contra o binário anterior. A ordem vem do perfil por fase
-(DECISIONS, iteração 5): o prefill agora é 70% produto de matrizes e 13% atenção.
+A [auditoria](ARCHITECTURE.md), a [baseline](BASELINE.md), a [pesquisa](RESEARCH.md) e os
+[experimentos](EXPERIMENTS.md) registram o ponto de partida e os primeiros resultados locais.
+
+1. **VALIDATED: medição inicial.** Fixar modelo, artefato, CPU, contexto e seed. Usar a mesma máquina para A/B de prefill e decode. Repetir em ARM64 e x86_64 antes de generalizar.
+2. **PARTIAL: cache de prefixos.** O cache exato já alcançou a meta para os prefixos testados do Qwen 0,5B. Medir corrigindo o custo de verificação da identidade em modelos maiores. Avaliar compartilhamento por blocos e descarte LRU somente com carga de várias sessões.
+3. **EXPERIMENTAL: geração JSON e schema plano.** A CLI aplica um perfil restrito de JSON Schema com tipos escalares, enums de strings e campos obrigatórios. A [filtragem pelo primeiro byte](EXPERIMENTS.md#filtragem-pelo-primeiro-byte-da-máscara) acelerou o decode nos dois Qwen avaliados. Objetos aninhados, arrays e gramáticas gerais ainda exigem validação de custo, conclusão e qualidade. A geração livre continua como padrão.
+4. **PARTIAL: desempenho e quantização.** Perfil aponta FFN como candidato inicial. Medir Q8 e Q5 sob os mesmos dados. Um protótipo de LUT ou AWQ precisa de calibração separada, comparação escalar e ganho ponta a ponta antes de alterar o formato ou o despacho.
+5. **PARTIAL: memória e MoE.** Usar as contagens de roteamento para montar uma análise de reutilização. Medir faults, RSS e I/O sob pressão antes de retomar cache próprio de pesos. Comparar KV f16 à referência f32 com recuperação e perplexidade antes de paginação, sinks e KIVI.
+6. **MISSING: especulação greedy.** Validar o vocabulário e medir propostas de 1 a 8 tokens. Só avançar para amostragem residual após paridade greedy e custo dos dois forwards medido no mesmo núcleo.
+7. **PARTIAL: distribuição e embedding.** Estabilizar ownership e erros da API C antes de adicionar Lua e LÖVE2D. Evoluir o bundle existente com um manifesto e usar medições de recursos para priorizar um planejador opt-in.
+
+## Hipóteses anteriores de eficiência
+
+A lista preserva as prioridades da iteração 5 de [DECISIONS.md](DECISIONS.md). Cache do sistema, NEON com SDOT e
+KV f16 já existem. Naquela medição, produto de matrizes representou 70% do prefill e atenção, 13%.
 
 0. **Kernel de matrizes do prefill.** Ele usa cerca de metade do que o processador permite por bloco e só ganha 2,4×
    com 4 threads. Caminhos a medir:

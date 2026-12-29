@@ -1,4 +1,5 @@
 /* smolmoe command-line interface. */
+#include <errno.h>
 #include <float.h>
 #include <inttypes.h>
 #include <math.h>
@@ -11,6 +12,8 @@
 #include "chat.h"
 #include "cmdcheck.h"
 #include "config.h"
+#include "json_mask.h"
+#include "json_schema.h"
 #include "kernels.h"
 #include "manual.h"
 #include "tldr.h"
@@ -34,6 +37,7 @@
 #define MAX_BATCH 512u
 #define MAX_THREADS 256u
 #define PROMPT_BYTES_PER_TOKEN 4u
+#define EXIT_JSON_INCOMPLETE 2
 
 typedef struct Options {
     const char *model, *config, *tokenizer, *prompt, *prompt_file, *system;
@@ -44,10 +48,13 @@ typedef struct Options {
     const char *manuais; /* --manuais: the command manuals file (tldr.h), or NULL: SMOLMOE_MANUAIS, else none */
     TldrMode manuals_mode; /* --modo-manuais: preciso (default) or rapido; nothing to do with --fast */
     uint32_t tokens, context, memory_mib, seed, threads, batch, top_k;
+    size_t memory_budget; /* optional ceiling for the model mapping plus tracked heap */
     float temperature, top_p;
     int scalar, fast, chat, hash_logits, tokenize_only, perplexity, interactive, tokens_given, no_tools, fixed_clock,
         profile;
     int kv_f16;
+    const char *schema; /* --schema: the reply is an object of this file (json_schema.h); sets json */
+    int json; /* --json: the reply is constrained to one JSON text */
     int shell_escape; /* "!comando" and "/rodar" run: 1 with --shell-escape; 0 (default) and -1 off; the last flag wins */
     int command_check; /* looking up the reply's commands: 0 on in a terminal, 1 also on piped input, -1 off */
     int book; /* the command book before chat messages: 0 on in the interactive chat, 1 also with --chat, -1 off */
@@ -68,6 +75,11 @@ typedef struct Stats {
     double nll;
     uint32_t nll_tokens;
     int system_kv;
+    double *token_intervals; /* --profile, one shot: elapsed between emitted token steps */
+    uint64_t mapped_file_bytes;
+    int json_complete;      /* --json: the output is one complete JSON text */
+    const char *stop_reason; /* --json: eos, token_limit or impossible */
+    uint32_t json_mask_hits, json_mask_builds;
 } Stats;
 
 /* Where the weights (and possibly the embedded config/tokenizer) come from. */
@@ -93,6 +105,7 @@ static void usage(FILE *out) {
           "  --system TEXT        chat system message (default: Brazilian Portuguese)\n"
           "  --prefix-cache FILE  keep the processed system prompt in FILE: later chats skip its prefill\n"
           "                       (checked against this model and prompt at every start; rebuilt when stale)\n"
+          "  --inspect-prefix-cache FILE   validate a named cache and print its metadata as JSON; use alone\n"
           "  --no-tools           chat without the built-in tools (date, days until a date, calc, convert, count)\n"
           "  --tools LIST         only these tools, comma-separated: data_atual,dias_ate,calcular,converter,contar\n"
           "  --now YYYY-MM-DDTHH:MM  fixed local time for the tools (default: the clock)\n"
@@ -113,12 +126,18 @@ static void usage(FILE *out) {
           "  --temperature X      0 = greedy (default), positive = sample\n"
           "  --top-k N            sample among the N most likely tokens (default 40, 0 = all)\n"
           "  --top-p X            nucleus sampling mass in (0,1] (default 0.95)\n"
-          "  --seed N             nonzero sampling seed (default 1)\n", out);
+          "  --seed N             nonzero sampling seed (default 1)\n"
+          "  --json               constrain a one-shot reply to one JSON text; the stats report json_complete and\n"
+          "                       stop_reason. Exit code 2: the output is not complete JSON\n"
+          "  --schema FILE        constrain a one-shot reply to a flat JSON object with the given schema.\n"
+          "                       Use type object, properties, additionalProperties false and optional required.\n"
+          "                       Fields support string, integer, number, boolean, null and string enums\n", out);
     fputs("resources\n"
           "  --context N          KV cache positions (default min(config, 2048))\n"
           "  --threads N          worker threads (default: physical cores)\n"
           "  --batch N            prompt tokens per forward pass (default 32)\n"
           "  --memory-mib N       heap ceiling, excluding mapped weights (default 512 plus the KV cache of up to 2048 positions)\n"
+          "  --memory-budget N    mapped model file plus tracked heap ceiling, bytes or suffix K/M/G (powers of 1024)\n"
           "  --kv-f16             store the KV cache in float16 (half the memory; opt-in, numerics change)\n"
           "  --scalar             disable SIMD kernels\n"
           "  --fast               lane-wise FMA dots; not bit-identical to the default\n"
@@ -148,6 +167,22 @@ static void usage(FILE *out) {
           "in a file you name, without the hash.\n", out);
 }
 
+static size_t parse_memory_budget(const char *text) {
+    char *end;
+    uintmax_t value, unit = 1;
+    if (*text < '0' || *text > '9') die("--memory-budget expects a positive byte count or a K/M/G suffix");
+    errno = 0;
+    value = strtoumax(text, &end, 10);
+    if (*end) {
+        if (!strcmp(end, "K")) unit = UINTMAX_C(1024);
+        else if (!strcmp(end, "M")) unit = UINTMAX_C(1048576);
+        else if (!strcmp(end, "G")) unit = UINTMAX_C(1073741824);
+        else die("--memory-budget uses bytes or one of the suffixes K, M and G");
+    }
+    if (errno == ERANGE || !value || value > SIZE_MAX / unit) die("--memory-budget is outside the addressable range");
+    return (size_t)(value * unit);
+}
+
 static void parse_value(Options *o, const char *opt, const char *value) {
     if (!strcmp(opt, "--model")) o->model = value;
     else if (!strcmp(opt, "--config")) o->config = value;
@@ -161,6 +196,7 @@ static void parse_value(Options *o, const char *opt, const char *value) {
         else die("--modo-manuais must be preciso or rapido, not %s", value);
     }
     else if (!strcmp(opt, "--system")) o->system = value;
+    else if (!strcmp(opt, "--schema")) o->schema = value;
     else if (!strcmp(opt, "--stats")) o->stats = value;
     else if (!strcmp(opt, "--trace")) o->trace = value;
     else if (!strcmp(opt, "--prefix-cache")) o->prefix_cache = value;
@@ -183,6 +219,7 @@ static void parse_value(Options *o, const char *opt, const char *value) {
         o->memory_mib = parse_u32(value, 1048576, "memory-mib");
         o->memory_given = 1;
     }
+    else if (!strcmp(opt, "--memory-budget")) o->memory_budget = parse_memory_budget(value);
     else if (!strcmp(opt, "--seed")) o->seed = parse_u32(value, UINT32_MAX, "seed");
     else if (!strcmp(opt, "--threads")) o->threads = parse_u32(value, MAX_THREADS, "threads");
     else if (!strcmp(opt, "--batch")) o->batch = parse_u32(value, MAX_BATCH, "batch");
@@ -243,6 +280,7 @@ static void parse_args(int argc, char **argv, Options *o) {
         if (!strcmp(opt, "--no-book")) { o->book = -1; continue; }
         if (!strcmp(opt, "--profile")) { o->profile = 1; continue; }
         if (!strcmp(opt, "--kv-f16")) { o->kv_f16 = 1; continue; }
+        if (!strcmp(opt, "--json")) { o->json = 1; continue; }
         if (!strcmp(opt, "--manual")) { o->manual = 1; continue; }
         if (opt[0] != '-' && !o->model) { o->model = opt; continue; }
         if (a + 1 >= argc) die("missing argument for %s", opt);
@@ -254,6 +292,12 @@ static void parse_args(int argc, char **argv, Options *o) {
         if (!o->prompt || is_blank_text(o->prompt)) die("--buscar-manual needs a question in --prompt");
         return;
     }
+    if (o->schema) o->json = 1;
+    if (o->json && (o->interactive || o->tokenize_only || o->perplexity || o->manual || o->check_commands ||
+                    (!o->prompt && !o->prompt_file)))
+        die("%s constrains a one-shot generation: it needs --prompt or --prompt-file and cannot be combined "
+            "with --interactive, --tokenize-only, --perplexity, --manual or --check-commands",
+            o->schema ? "--schema" : "--json");
     if (o->check_commands) return;
     if (o->manual) {
         if (o->model || o->prompt_file) die("--manual needs no model: pass the question with --prompt, or none to type them");
@@ -274,14 +318,12 @@ static void parse_args(int argc, char **argv, Options *o) {
 }
 
 static void check_output_paths(const Options *o) {
-    const char *inputs[5], *outputs[4];
+    const char *const inputs[] = {o->model, o->config, o->tokenizer, o->prompt_file, o->manuais, o->schema};
+    const char *const outputs[] = {o->stats, o->trace, o->token_ids, o->prefix_cache};
     size_t i, j;
-    inputs[0] = o->model; inputs[1] = o->config; inputs[2] = o->tokenizer; inputs[3] = o->prompt_file;
-    inputs[4] = o->manuais;
-    outputs[0] = o->stats; outputs[1] = o->trace; outputs[2] = o->token_ids; outputs[3] = o->prefix_cache;
-    for (i = 0; i < 4; ++i) {
+    for (i = 0; i < sizeof(outputs) / sizeof(*outputs); ++i) {
         if (!outputs[i]) continue;
-        for (j = 0; j < 5; ++j)
+        for (j = 0; j < sizeof(inputs) / sizeof(*inputs); ++j)
             if (same_file(outputs[i], inputs[j])) die("output path aliases an input: %s", outputs[i]);
         for (j = 0; j < i; ++j)
             if (same_file(outputs[i], outputs[j])) die("output paths alias each other: %s", outputs[i]);
@@ -303,6 +345,34 @@ static uint32_t read_prompt(const Options *o, unsigned char *buf, uint32_t cap) 
         memcpy(buf, o->prompt, n);
     }
     return (uint32_t)n;
+}
+
+/* --schema FILE, parsed into the arena: refused before any weight is read. */
+static const JsonSchema *load_schema(const char *path, Memory *mem) {
+    FileTail file;
+    char err[256];
+    JsonSchema *schema;
+    unsigned char *text;
+    if (!read_file_tail(path, JSON_SCHEMA_MAX_BYTES, &file, err, sizeof(err)))
+        die("--schema: cannot read %s: %s", path, err);
+    if (file.cut || file.size > JSON_SCHEMA_MAX_BYTES) {
+        free(file.data);
+        die("--schema: %s is larger than %u bytes", path, JSON_SCHEMA_MAX_BYTES);
+    }
+    if (file.n != file.size) {
+        free(file.data);
+        die("--schema: %s was not read in full", path);
+    }
+    text = (unsigned char *)mem_alloc(mem, file.n + 1, 1);
+    schema = (JsonSchema *)mem_alloc(mem, 1, sizeof(*schema));
+    if (!text || !schema) {
+        free(file.data);
+        die("%s", sm_last_error());
+    }
+    memcpy(text, file.data, file.n);
+    free(file.data);
+    if (json_schema_parse(schema, text, file.n) != SM_OK) die("--schema: %s: %s", path, sm_last_error());
+    return schema;
 }
 
 /* Whose examples the command book gives: those of `chosen` (the shell the chat
@@ -414,8 +484,13 @@ static void record_logits(const Options *o, FILE *trace, Stats *st, const float 
     }
 }
 
+static void print_counter(FILE *f, const char *key, int valid, uint64_t value) {
+    if (valid) fprintf(f, ",\"%s\":%" PRIu64, key, value);
+    else fprintf(f, ",\"%s\":null", key);
+}
+
 static void print_stats(FILE *f, const char *backend, const Options *o, const Model *m, const Memory *mem,
-                        uint64_t mapped, const Stats *st) {
+                        uint64_t mapped, const Stats *st, const ProcessCounters *counters) {
     double prefill = st->prefill_end - st->loaded, decode = st->ended - st->prefill_end;
     uint32_t decode_forwards = st->processed - st->prompt_tokens;
     fprintf(f,
@@ -432,6 +507,12 @@ static void print_stats(FILE *f, const char *backend, const Options *o, const Mo
             st->loaded - st->start, prefill, decode, st->first > 0 ? st->first - st->start : 0,
             prefill > 0 ? st->prompt_tokens / prefill : 0, decode > 0 ? decode_forwards / decode : 0,
             st->verify_start - st->start, st->verified - st->verify_start, st->inited - st->verified, m->expert_calls, o->hash_logits ? st->logits_hash : 0);
+    print_counter(f, "minor_faults", counters->split_faults_valid, counters->minor_faults);
+    print_counter(f, "major_faults", counters->split_faults_valid, counters->major_faults);
+    print_counter(f, "page_faults", counters->page_faults_valid, counters->page_faults);
+    print_counter(f, "io_read_bytes", counters->io_read_valid, counters->io_read_bytes);
+    fprintf(f, ",\"mapped_file_bytes\":%" PRIu64, st->mapped_file_bytes);
+    if (o->memory_budget) fprintf(f, ",\"memory_budget_bytes\":%zu", o->memory_budget);
     if (o->perplexity) {
         double mean = st->nll_tokens ? st->nll / st->nll_tokens : 0;
         fprintf(f, ",\"perplexity_tokens\":%u,\"nll\":%.6f,\"perplexity\":%.6f", st->nll_tokens, mean, exp(mean));
@@ -442,6 +523,9 @@ static void print_stats(FILE *f, const char *backend, const Options *o, const Mo
         fprintf(f, ",\"key_seconds\":%.6f,\"system_seconds\":%.6f,\"replay_seconds\":%.6f,\"first_visible_seconds\":%.6f",
                 st->key, st->system, st->replay, st->first_visible);
     }
+    if (o->json)
+        fprintf(f, ",\"json_complete\":%s,\"stop_reason\":\"%s\",\"json_mask_hits\":%u,\"json_mask_builds\":%u",
+                st->json_complete ? "true" : "false", st->stop_reason, st->json_mask_hits, st->json_mask_builds);
     if (st->prefix_cache) fprintf(f, ",\"prefix_cache\":\"%s\"", st->prefix_cache);
     if (o->profile) {
         uint32_t p;
@@ -449,6 +533,25 @@ static void print_stats(FILE *f, const char *backend, const Options *o, const Mo
         for (p = 0; p < MODEL_PHASES; ++p)
             fprintf(f, "%s\"%s\":%.6f", p ? "," : "", model_phase_name((ModelPhase)p), m->phase_seconds[p]);
         fputc('}', f);
+        fputs(",\"layer_seconds\":[", f);
+        for (p = 0; p < m->c.layers; ++p) fprintf(f, "%s%.6f", p ? "," : "", m->layer_seconds[p]);
+        fputc(']', f);
+        if (st->token_intervals) {
+            fputs(",\"token_intervals_seconds\":[", f);
+            for (p = 1; p < st->generated; ++p) fprintf(f, "%s%.6f", p > 1 ? "," : "", st->token_intervals[p - 1]);
+            fputc(']', f);
+        }
+        if (m->routed_activations) {
+            fputs(",\"routed_expert_activations\":[", f);
+            for (p = 0; p < m->c.layers; ++p) {
+                uint32_t e;
+                const uint64_t *row = m->routed_activations + (size_t)p * m->c.experts;
+                fputs(p ? ",[" : "[", f);
+                for (e = 0; e < m->c.experts; ++e) fprintf(f, "%s%" PRIu64, e ? "," : "", row[e]);
+                fputc(']', f);
+            }
+            fputc(']', f);
+        }
     }
     fputs("}\n", f);
     if (ferror(f)) die("statistics write failed");
@@ -622,6 +725,8 @@ typedef struct Run {
     Memory *mem;
     const uint64_t *stamp; /* the weights' file (MappedFile.stamp), or NULL */
     const Tldr *tldr; /* --manuais, or NULL */
+    JsonMask *json;   /* --json or --schema, or NULL */
+    const JsonSchema *schema; /* --schema, or NULL */
 } Run;
 
 static uint32_t default_threads(void) {
@@ -653,20 +758,48 @@ static void run_prompt(const Run *r) {
     const int every_logit = r->trace || r->o->hash_logits || r->o->perplexity;
     Stats *st = r->st;
     uint32_t pos, i;
+    double last_emission = 0;
+    JsonState json;
+    SchemaState shape; /* --schema, instead of json */
+    const char *flag = r->schema ? "--schema" : "--json";
+    if (r->json) {
+        json_state_init(&json);
+        schema_state_init(&shape);
+        st->stop_reason = "token_limit";
+    }
     st->loaded = now_seconds();
     pos = prefill_prompt(r);
     st->processed = st->prompt_tokens = r->np;
     st->prefill_end = now_seconds();
     for (i = 0; i < r->o->tokens; ++i) {
         uint32_t token, len;
+        if (r->json) {
+            if (!(r->schema ? json_mask_update_schema(r->json, r->schema, &shape)
+                            : json_mask_update(r->json, &json))) {
+                st->stop_reason = "impossible";
+                break;
+            }
+            r->sampler->banned = r->json->banned;
+        }
         sm_check(sampler_next(r->sampler, r->model->logits, &token));
         if (r->ids_out) fprintf(r->ids_out, "%u\n", token);
-        if (token == EOS_ID) break;
+        if (token == EOS_ID) {
+            if (r->json) st->stop_reason = "eos";
+            break;
+        }
         len = tokenizer_decode(r->tok, token, r->piece);
+        if (r->json && !(r->schema ? schema_state_feed(r->schema, &shape, r->piece, len)
+                                   : json_state_feed(&json, r->piece, len)))
+            die("%s: the sampler chose a banned token", flag);
         output_bytes(r->out, r->piece, len);
         if (fflush(stdout)) die("output flush failed");
         ++st->generated;
-        if (st->first == 0) st->first = now_seconds();
+        if (st->first == 0) st->first = last_emission = now_seconds();
+        else if (st->token_intervals) {
+            double emitted = now_seconds();
+            st->token_intervals[st->generated - 2] = emitted - last_emission;
+            last_emission = emitted;
+        }
         if (i + 1 < r->o->tokens) {
             LogitsMode mode = every_logit ? LOGITS_ALL : LOGITS_LAST;
             sm_check(model_forward(r->model, &token, 1, pos, mode));
@@ -675,8 +808,22 @@ static void run_prompt(const Run *r) {
             ++st->processed;
         }
     }
+    if (r->json) {
+        st->json_complete = r->schema ? schema_state_complete(&shape) : json_state_complete(&json);
+        st->json_mask_hits = r->json->hits;
+        st->json_mask_builds = r->json->builds;
+        /* A cut in the middle of a UTF-8 code point is incomplete JSON. Keep
+         * stdout valid UTF-8 by dropping the unwritten tail. */
+        if (!st->json_complete) r->out->n = 0;
+    }
     output_finish(r->out);
     st->ended = now_seconds();
+    if (r->json) {
+        if (!strcmp(st->stop_reason, "impossible"))
+            fprintf(stderr, "smolmoe: %s: no token of this vocabulary can continue the output\n", flag);
+        else if (!st->json_complete)
+            fprintf(stderr, "smolmoe: %s: token limit reached before the JSON was complete; raise --tokens\n", flag);
+    }
 }
 
 /* The chat's shell: in a terminal (recipes are written for it), or on piped
@@ -880,6 +1027,17 @@ static void enable_tools(Run *r, uint32_t context, uint32_t dim, Memory *mem) {
     r->tools = text != NULL;
 }
 
+static int inspect_prefix_cache(const char *path) {
+    PrefixCacheInfo info;
+    char error[256];
+    if (!prefix_cache_inspect(path, &info, error, sizeof(error))) die("--inspect-prefix-cache: %s", error);
+    if (printf("{\"format\":\"SMKVPRE1\",\"version\":%u,\"tokens\":%u,\"layers\":%u,\"kv_dim\":%u,"
+               "\"vocab\":%u,\"element_bytes\":%u,\"payload_bytes\":%zu}\n",
+               info.version, info.tokens, info.layers, info.kv_dim, info.vocab, info.element_bytes,
+               info.payload_bytes) < 0 || fflush(stdout)) die("prefix cache metadata write failed");
+    return 0;
+}
+
 int main(int argc, char **argv) {
     Options o;
     Stats st;
@@ -893,6 +1051,7 @@ int main(int argc, char **argv) {
     Run run;
     FILE *stats_out;
     unsigned char *banned;
+    JsonMask json_mask;
     uint32_t id_cap, i, context;
     const char *backend;
 
@@ -901,6 +1060,10 @@ int main(int argc, char **argv) {
     st.start = now_seconds();
     st.logits_hash = UINT64_C(14695981039346656037);
     platform_init(&argc, &argv);
+    if (argc >= 2 && !strcmp(argv[1], "--inspect-prefix-cache")) {
+        if (argc != 3) die("--inspect-prefix-cache needs exactly one file path");
+        return inspect_prefix_cache(argv[2]);
+    }
     parse_args(argc, argv, &o);
     if (o.find_manual) return find_manual(&o);
     if (o.check_commands) return check_commands_file(&o);
@@ -915,6 +1078,7 @@ int main(int argc, char **argv) {
     o.model = resolve_model_target(o.model, &mem);
     resolve_manuals(&o);
     check_output_paths(&o);
+    if (o.schema) run.schema = load_schema(o.schema, &mem);
     open_source(&o, &src, &mem);
     if (!src.present && !o.tokenize_only) {
         usage(stderr);
@@ -929,6 +1093,15 @@ int main(int argc, char **argv) {
     if (!o.memory_given)
         mem.limit = add_size(mem.limit, kv_cache_bytes(&c, context < DEFAULT_CONTEXT ? context : DEFAULT_CONTEXT,
                                                       o.kv_f16));
+    st.mapped_file_bytes = src.present ? src.file.size : 0;
+    if (o.memory_budget) {
+        size_t available;
+        if (st.mapped_file_bytes >= o.memory_budget ||
+            mem.used > o.memory_budget - (size_t)st.mapped_file_bytes)
+            die("--memory-budget is too small for the mapped model and its metadata");
+        available = o.memory_budget - (size_t)st.mapped_file_bytes;
+        if (available < mem.limit) mem.limit = available;
+    }
 
     run.o = &o;
     run.stamp = src.present ? src.file.stamp : NULL;
@@ -991,12 +1164,25 @@ int main(int argc, char **argv) {
         int every_logit = o.trace || o.hash_logits || o.perplexity;
         sm_check(model_init(&model, &c, &src.mf, context, batch, every_logit ? batch : 1, pool, &mem, o.kv_f16));
         model.profiling = o.profile;
+        if (o.profile) {
+            model.layer_seconds = (double *)mem_alloc(&mem, c.layers, sizeof(*model.layer_seconds));
+            if (!o.interactive && o.tokens > 1)
+                st.token_intervals = (double *)mem_alloc(&mem, o.tokens - 1, sizeof(*st.token_intervals));
+            if (c.experts > 1)
+                model.routed_activations = (uint64_t *)mem_alloc(&mem, mul_size(c.layers, c.experts),
+                                                               sizeof(*model.routed_activations));
+            sm_check(sm_last_status());
+        }
     }
     st.inited = now_seconds();
     banned = (unsigned char *)mem_alloc(&mem, c.vocab, 1);
     if (!banned) die("%s", sm_last_error());
     for (i = 0; i < c.vocab; ++i) banned[i] = (unsigned char)tokenizer_is_control(run.tok, i);
     run.banned = banned;
+    if (o.json) {
+        sm_check(json_mask_init(&json_mask, run.tok, c.vocab, banned, run.piece, &mem));
+        run.json = &json_mask;
+    }
     if (o.interactive) enable_tools(&run, context, c.dim, &mem);
     sm_check(sampler_init(&sampler, c.vocab, banned, o.temperature, o.top_k, o.top_p, o.seed, &mem));
     run.model = &model;
@@ -1010,13 +1196,16 @@ int main(int argc, char **argv) {
 
     close_output(run.trace, "trace");
     close_output(run.ids_out, "token ID output");
-    print_stats(stderr, backend, &o, &model, &mem, src.mf.size, &st);
-    if (stats_out) {
-        print_stats(stats_out, backend, &o, &model, &mem, src.mf.size, &st);
-        close_output(stats_out, "stats");
+    {
+        ProcessCounters counters = process_counters();
+        print_stats(stderr, backend, &o, &model, &mem, src.mf.size, &st, &counters);
+        if (stats_out) {
+            print_stats(stats_out, backend, &o, &model, &mem, src.mf.size, &st, &counters);
+            close_output(stats_out, "stats");
+        }
     }
     pool_destroy(pool);
     unmap_file(&src.file);
     mem_release(&mem);
-    return 0;
+    return o.json && !st.json_complete ? EXIT_JSON_INCOMPLETE : 0;
 }

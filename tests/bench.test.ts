@@ -1,7 +1,7 @@
 /** Performance pipeline: medians, run summaries and baseline comparison. */
 import { describe, expect, test } from "bun:test";
 
-import { type BenchReport, type RunStats, type ScenarioReport, compare, median, summarize } from "../scripts/bench";
+import { type BenchReport, type RunStats, type ScenarioReport, benchCsv, compare, median, summarize } from "../scripts/bench";
 
 function run(over: Partial<RunStats> = {}): RunStats {
   return {
@@ -50,6 +50,24 @@ describe("summarize", () => {
   test("runs of one scenario must produce the same text", () => {
     expect(() => summarize([run(), run({ output_hash: "bb" })])).toThrow(/different text/);
   });
+
+  test("reports sample distributions and distinguishes missing counters from zero", () => {
+    const runs = Array.from({ length: 6 }, (_, i) => run({ ttft_seconds: i + 1,
+      io_read_bytes: i === 0 ? 0 : null, layer_seconds: [0.25], system_kv: i === 0 ? "miss" : "hit" }));
+    const result = summarize(runs);
+    expect(result.distribution?.ttft_seconds).toEqual({ n: 6, p50: 3.5, p95: 6, mad: 1.5, median_ci95: [1, 6] });
+    expect(result.distribution?.io_read_bytes).toEqual({ n: 1, p50: 0, p95: 0, mad: 0 });
+    expect(result.distribution?.["layer.0"]?.p50).toBe(0.25);
+    expect([result.cache_hits, result.cache_attempts]).toEqual([5, 6]);
+  });
+});
+
+test("CSV retains operation and layer timings and quotes scenario names", () => {
+  const [columns, row] = benchCsv([{ ...report({}), samples: { 'chat, "uma CPU"': [run({ layer_seconds: [0.25] })] } }])
+    .split("\n");
+  expect(columns).toEndWith("phase.attention,phase.qkv,layer.0");
+  expect(row).toStartWith('"chat, ""uma CPU""",');
+  expect(row).toEndWith(",2,1,0.25");
 });
 
 describe("compare", () => {

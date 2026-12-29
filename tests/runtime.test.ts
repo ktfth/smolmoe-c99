@@ -136,6 +136,19 @@ describe("routing", () => {
     expect(stats.expert_calls).toBe(stats.processed_tokens * (c.top_k + c.shared_experts) * c.layers);
   });
 
+  test("profile counts the same routed expert activations across batch sizes and threads", () => {
+    const c = medium.settings;
+    const a = runOk(args(medium, ["--profile", "--threads", 1, "--batch", 1, "--hash-logits"])).stats;
+    const b = runOk(args(medium, ["--profile", "--threads", 2, "--batch", 8, "--hash-logits"])).stats;
+    expect(a.logits_hash).toBe(b.logits_hash);
+    expect(a.routed_expert_activations).toEqual(b.routed_expert_activations);
+    expect(a.routed_expert_activations).toHaveLength(c.layers);
+    for (const layer of a.routed_expert_activations as number[][]) {
+      expect(layer).toHaveLength(c.experts);
+      expect(layer.reduce((sum, count) => sum + count, 0)).toBe(a.processed_tokens * c.top_k);
+    }
+  });
+
   test("router_softmax: absent and 0 are the sigmoid rule, bit for bit; 1 is another rule; anything else is refused", () => {
     const config = join(work.path, "router.ini");
     const withKey = (value: string | null) => {
@@ -197,6 +210,11 @@ describe("statistics", () => {
     const { stats } = runOk(args(medium, ["--hash-logits", "--profile"]));
     expect(stats.logits_hash).toBe(plain.logits_hash);
     expect(plain.profile).toBeUndefined();
+    expect(plain.layer_seconds).toBeUndefined();
+    expect(plain.token_intervals_seconds).toBeUndefined();
+    expect(stats.layer_seconds).toHaveLength(2);
+    expect(stats.token_intervals_seconds).toHaveLength(Math.max(0, stats.generated_tokens - 1));
+    for (const interval of stats.token_intervals_seconds) expect(interval).toBeGreaterThanOrEqual(0);
     expect(Object.keys(stats.profile)).toEqual(["embed", "norm", "qkv", "rope", "attention", "attn_out", "ffn_up",
       "activation", "attn_quant", "ffn_down", "routing", "residual", "logits"]);
     const seconds = Object.values(stats.profile) as number[];
@@ -212,6 +230,17 @@ describe("statistics", () => {
     const auto = runOk(base).stats;
     expect(auto.budget_bytes).toBe(512 * 1048576 + auto.kv_bytes);
     expect(runOk([...base, "--memory-mib", 8]).stats.budget_bytes).toBe(8 * 1048576);
+  });
+
+  test("the combined memory budget covers the mapping and never raises the heap limit", () => {
+    const base = args(small);
+    const limited = runOk([...base, "--memory-budget", "8M"]).stats;
+    expect(limited.memory_budget_bytes).toBe(8 * 1048576);
+    expect(limited.budget_bytes + limited.mapped_file_bytes).toBe(limited.memory_budget_bytes);
+    expect(limited.tracked_peak_bytes + limited.mapped_file_bytes).toBeLessThanOrEqual(limited.memory_budget_bytes);
+    expect(runOk([...base, "--memory-budget", "16M", "--memory-mib", 8]).stats.budget_bytes).toBe(8 * 1048576);
+    expect(runFails([...base, "--memory-budget", "512"])).toContain("--memory-budget is too small");
+    expect(runFails([...base, "--memory-budget", "18446744073709551615G"])).toContain("outside the addressable range");
   });
 
   test("the default budget covers the KV cache only up to 2048 positions; a huge --context still fails cleanly", () => {

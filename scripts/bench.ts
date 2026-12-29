@@ -10,10 +10,11 @@
  * session and the old one is the base.
  *
  * usage: bun scripts/bench.ts [--model-dir DIR] [--binary PATH] [--runs N] [--threads N] [--batch N]
- *                             [--save FILE] [--compare FILE | --ab OLD_BINARY] [--threshold PCT]
+ *                             [--context N] [--tokens N] [--seed N] [--scenario NAME] [--no-profile]
+ *                             [--json] [--csv FILE] [--save FILE] [--compare FILE | --ab OLD_BINARY]
  */
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { cpus, platform, release, tmpdir } from "node:os";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { arch, cpus, platform, release, tmpdir, totalmem } from "node:os";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 
@@ -47,6 +48,21 @@ export interface RunStats {
   readonly replay_seconds?: number;
   readonly first_visible_seconds?: number;
   readonly decode_seconds?: number;
+  readonly prefill_seconds?: number;
+  readonly processed_tokens?: number;
+  readonly tracked_peak_bytes?: number;
+  readonly mapped_bytes?: number;
+  readonly mapped_file_bytes?: number;
+  readonly memory_budget_bytes?: number;
+  readonly kv_bytes?: number;
+  readonly io_read_bytes?: number | null;
+  readonly minor_faults?: number | null;
+  readonly major_faults?: number | null;
+  readonly page_faults?: number | null;
+  readonly layer_seconds?: readonly number[];
+  readonly token_intervals_seconds?: readonly number[];
+  readonly system_kv?: "off" | "hit" | "miss";
+  readonly wall_seconds?: number;
 }
 
 /* What the owner feels, in seconds, in the order it happens: opening the file, checking it, setting up the model,
@@ -64,7 +80,7 @@ const KEY_PARTS: readonly Part[] = ["open", "verify", "key", "system", "first_vi
 export interface ScenarioReport {
   readonly prompt_tokens: number;
   readonly generated_tokens: number;
-  readonly prefill_tokens_per_second: number;
+  readonly prefill_tokens_per_second: number | null;
   readonly decode_tokens_per_second: number;
   readonly ttft_seconds: number;
   readonly rss_mib: number;
@@ -72,16 +88,33 @@ export interface ScenarioReport {
   readonly phases: Readonly<Record<string, number>>;
   /* Median seconds of each part of the time (PARTS) the runs report. */
   readonly parts?: Readonly<Partial<Record<Part, number>>>;
+  readonly distribution?: Readonly<Record<string, Distribution>>;
+  readonly cache_hits?: number;
+  readonly cache_attempts?: number;
+  readonly output_hash?: string;
+}
+
+interface Distribution {
+  readonly n: number;
+  readonly p50: number;
+  readonly p95: number;
+  readonly mad: number;
+  readonly median_ci95?: readonly [number, number];
 }
 
 export interface BenchReport {
   readonly date: string;
   readonly commit: string;
-  readonly machine: { readonly cpu: string; readonly logical_cores: number; readonly os: string };
+  readonly machine: { readonly cpu: string; readonly logical_cores: number; readonly os: string;
+    readonly arch?: string; readonly ram_bytes?: number };
   readonly backend: string;
   readonly threads: number;
   readonly batch: number;
   readonly runs: number;
+  readonly setup?: { readonly context: number; readonly seed: number; readonly reply_tokens: number;
+    readonly binary_bytes: number; readonly weights_bytes: number; readonly compiler?: string;
+    readonly build_flags?: string; readonly profiler: boolean; readonly os_page_cache: "unknown" };
+  readonly samples?: Readonly<Record<string, readonly RunStats[]>>;
   readonly scenarios: Readonly<Record<string, ScenarioReport>>;
 }
 
@@ -111,20 +144,71 @@ export function median(xs: readonly number[]): number {
   return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
 }
 
+function distribution(xs: readonly number[], independentRuns = true): Distribution {
+  const sorted = [...xs].sort((a, b) => a - b);
+  const p50 = median(sorted);
+  // Two-sided exact binomial interval for the median under independent draws.
+  let edge = 0, mass = 2 ** -sorted.length, tail = mass;
+  while (independentRuns && tail <= 0.025 && edge + 1 < sorted.length / 2) {
+    ++edge;
+    mass *= (sorted.length - edge + 1) / edge;
+    tail += mass;
+  }
+  const bounds = edge ? { median_ci95: [sorted[edge - 1]!, sorted[sorted.length - edge]!] as const } : {};
+  return { n: sorted.length, p50, p95: sorted[Math.ceil(sorted.length * 0.95) - 1]!,
+    mad: median(sorted.map((x) => Math.abs(x - p50))), ...bounds };
+}
+
+const MEASURED = ["wall_seconds", "ttft_seconds", "first_visible_seconds", "load_seconds", "open_seconds",
+  "verify_seconds", "init_seconds", "prefill_seconds", "prefill_tokens_per_second", "decode_seconds",
+  "decode_tokens_per_second", "rss_peak_bytes", "tracked_peak_bytes", "mapped_bytes", "mapped_file_bytes", "memory_budget_bytes", "kv_bytes",
+  "io_read_bytes", "minor_faults", "major_faults", "page_faults"] as const;
+
+function decodeMsPerStep(r: RunStats): number | undefined {
+  if (r.processed_tokens === undefined || r.decode_seconds === undefined) return undefined;
+  const steps = r.processed_tokens - r.prompt_tokens;
+  return steps > 0 ? r.decode_seconds * 1000 / steps : undefined;
+}
+
 export function summarize(runs: readonly RunStats[]): ScenarioReport {
   if (!runs.length) throw new Error("no runs to summarize");
   const hashes = new Set(runs.map((r) => r.output_hash));
   if (hashes.size > 1) throw new Error("runs of the same scenario produced different text");
+  const cacheHits = runs.filter((r) => r.system_kv === "hit").length;
   const names = Object.keys(runs[0].profile ?? {});
+  const measurements = new Map<string, Distribution>();
+  for (const metric of [...MEASURED, "decode_ms_per_step"] as const) {
+    const xs = runs.map((r) => {
+      if (metric === "decode_ms_per_step") return decodeMsPerStep(r);
+      if (metric === "prefill_tokens_per_second" && r.system_kv === "hit") return undefined;
+      return r[metric];
+    })
+      .filter((x): x is number => typeof x === "number" && Number.isFinite(x));
+    if (xs.length) measurements.set(metric, distribution(xs));
+  }
+  for (const phase of names) {
+    const xs = runs.flatMap((r) => r.profile?.[phase] === undefined ? [] : [r.profile[phase]]);
+    if (xs.length) measurements.set(`phase.${phase}`, distribution(xs));
+  }
+  for (let layer = 0; layer < (runs[0].layer_seconds?.length ?? 0); ++layer) {
+    const xs = runs.flatMap((r) => r.layer_seconds?.[layer] === undefined ? [] : [r.layer_seconds[layer]!]);
+    if (xs.length) measurements.set(`layer.${layer}`, distribution(xs));
+  }
+  const intervals = runs.flatMap((r) => r.token_intervals_seconds?.map((seconds) => seconds * 1000) ?? []);
+  if (intervals.length) measurements.set("token_interval_ms", distribution(intervals, false));
   return {
     prompt_tokens: runs[0].prompt_tokens,
     generated_tokens: median(runs.map((r) => r.generated_tokens)),
-    prefill_tokens_per_second: median(runs.map((r) => r.prefill_tokens_per_second)),
+    prefill_tokens_per_second: measurements.get("prefill_tokens_per_second")?.p50 ?? null,
     decode_tokens_per_second: median(runs.map((r) => r.decode_tokens_per_second)),
     ttft_seconds: median(runs.map((r) => r.ttft_seconds)),
     rss_mib: Math.max(...runs.map((r) => r.rss_peak_bytes)) / 1048576,
     phases: Object.fromEntries(names.map((n) => [n, median(runs.map((r) => r.profile?.[n] ?? 0))])),
     parts: partsOf(runs),
+    distribution: Object.fromEntries(measurements),
+    cache_hits: cacheHits,
+    cache_attempts: runs.filter((r) => r.system_kv === "hit" || r.system_kv === "miss").length,
+    output_hash: runs[0].output_hash,
   };
 }
 
@@ -149,6 +233,7 @@ export function compare(base: BenchReport, now: BenchReport, thresholdPercent: n
   for (const [scenario, b] of Object.entries(base.scenarios)) {
     const n = now.scenarios[scenario];
     for (const [metric, higherIsBetter] of KEY_METRICS) {
+      if (metric === "prefill_tokens_per_second" && (b.cache_hits || n?.cache_hits)) continue;
       const bv = b[metric] as number, nv = (n?.[metric] as number | undefined) ?? 0;
       if (!(bv > 0)) continue; /* e.g. no decode in a prefill-only scenario */
       if (!(nv > 0)) {
@@ -192,7 +277,7 @@ export interface Scenario {
 
 function runOnce(binary: string, s: Scenario, extra: readonly string[], warm: string): RunStats {
   const cold = s.cache === "fria" ? mkdtempSync(join(tmpdir(), "smolmoe-bench-")) : undefined;
-  const env: Record<string, string> = { ...(process.env as Record<string, string>), SMOLMOE_ENV: "dev",
+  const env: Record<string, string> = { ...(process.env as Record<string, string>), SMOLMOE_ENV: "dev", SMOLMOE_MANUAIS: "",
     SMOLMOE_KV_CACHE: cold ?? (s.cache === "quente" ? warm : "0") };
   try {
     return runWith(binary, [...s.args, ...extra], s.input, env);
@@ -202,22 +287,24 @@ function runOnce(binary: string, s: Scenario, extra: readonly string[], warm: st
 }
 
 function runWith(binary: string, args: readonly string[], input: string | undefined, env: Record<string, string>): RunStats {
+  const start = performance.now();
   const proc = Bun.spawnSync([binary, ...args], { stdout: "pipe", stderr: "pipe", env,
     stdin: input === undefined ? "ignore" : new TextEncoder().encode(input) });
+  const wall_seconds = (performance.now() - start) / 1000;
   const stderr = proc.stderr.toString();
   if (proc.exitCode !== 0) throw new Error(`benchmark run failed: ${stderr}`);
   /* The statistics are the last thing on stderr; in the chat, the "[dev] > " prompt shares their line. */
   const at = stderr.lastIndexOf('{"version"');
   if (at < 0) throw new Error(`no statistics in the run's output: ${stderr.slice(-400)}`);
   const stats = JSON.parse(stderr.slice(at).trim()) as Omit<RunStats, "output_hash">;
-  return { ...stats, output_hash: Bun.hash(proc.stdout).toString(16) };
+  return { ...stats, wall_seconds, output_hash: Bun.hash(proc.stdout).toString(16) };
 }
 
 /* Runs every scenario `runs` times per binary, alternating binaries (and their
  * order on each round) so slow drifts such as heat hit all of them alike. */
-function measure(binaries: readonly string[], scenarios: Readonly<Record<string, Scenario>>, runs: number):
+function measure(binaries: readonly string[], scenarios: Readonly<Record<string, Scenario>>, runs: number, profile: boolean):
     Record<string, RunStats[]>[] {
-  const extra = binaries.map((b) => (supportsProfile(b) ? ["--profile"] : []));
+  const extra = binaries.map((b) => (profile && supportsProfile(b) ? ["--profile"] : []));
   const results = binaries.map(() => Object.fromEntries(Object.keys(scenarios).map((s) => [s, [] as RunStats[]])));
   /* One warm cache directory per binary: a build that changes the key must not load the other's copy. */
   const warm = binaries.map(() => mkdtempSync(join(tmpdir(), "smolmoe-bench-quente-")));
@@ -235,6 +322,33 @@ function measure(binaries: readonly string[], scenarios: Readonly<Record<string,
     for (const w of warm) rmSync(w, { recursive: true, force: true });
   }
   return results;
+}
+
+function csvValue(value: string | number | null | undefined): string {
+  if (value === null || value === undefined) return "";
+  const text = String(value);
+  return /[,"\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+}
+
+export function benchCsv(reports: readonly BenchReport[]): string {
+  const samples = reports.flatMap((r) => Object.values(r.samples ?? {}).flat());
+  const phaseNames = [...new Set(samples.flatMap((r) => Object.keys(r.profile ?? {})))].sort();
+  const layerCount = samples.reduce((count, r) => Math.max(count, r.layer_seconds?.length ?? 0), 0);
+  const layers = Array.from({ length: layerCount }, (_, i) => i);
+  const fields = ["scenario", "binary", "run", "backend", "output_hash", "system_kv", "prompt_tokens", "generated_tokens",
+    ...MEASURED, "decode_ms_per_step", ...phaseNames.map((name) => `phase.${name}`), ...layers.map((i) => `layer.${i}`)];
+  const lines = [fields.join(",")];
+  for (const report of reports) {
+    for (const [name, samples] of Object.entries(report.samples ?? {})) {
+      samples.forEach((r, i) => lines.push([
+        name, report.commit, i + 1, r.backend, r.output_hash, r.system_kv, r.prompt_tokens, r.generated_tokens,
+        ...MEASURED.map((metric) => metric === "prefill_tokens_per_second" && r.system_kv === "hit" ? null : r[metric]),
+        decodeMsPerStep(r),
+        ...phaseNames.map((phase) => r.profile?.[phase]), ...layers.map((layer) => r.layer_seconds?.[layer]),
+      ].map(csvValue).join(",")));
+    }
+  }
+  return lines.join("\n") + "\n";
 }
 
 /* The first LONG_PROMPT_BYTES of the Portuguese eval text, cut at a line end. */
@@ -266,7 +380,8 @@ function printReport(r: BenchReport): void {
   for (const [name, s] of Object.entries(r.scenarios)) {
     const total = Object.values(s.phases).reduce((a, b) => a + b, 0);
     console.log(`\n${name}: ${s.prompt_tokens} tokens de entrada, ${s.generated_tokens} gerados`);
-    console.log(`  leitura ${s.prefill_tokens_per_second.toFixed(1)} tok/s · escrita ${s.decode_tokens_per_second.toFixed(1)} tok/s` +
+    const prefill = s.prefill_tokens_per_second === null ? "— (cache)" : `${s.prefill_tokens_per_second.toFixed(1)} tok/s`;
+    console.log(`  leitura ${prefill} · escrita ${s.decode_tokens_per_second.toFixed(1)} tok/s` +
       ` · 1º token ${s.ttft_seconds.toFixed(2)} s · RSS ${s.rss_mib.toFixed(0)} MiB`);
     const parts = Object.entries(s.parts ?? {});
     if (parts.length)
@@ -293,6 +408,15 @@ function main(): void {
       runs: { type: "string", default: "5" },
       threads: { type: "string" },
       batch: { type: "string" },
+      context: { type: "string", default: "1024" },
+      tokens: { type: "string", default: "64" },
+      seed: { type: "string", default: "1" },
+      scenario: { type: "string", multiple: true },
+      "no-profile": { type: "boolean" },
+      json: { type: "boolean" },
+      csv: { type: "string" },
+      compiler: { type: "string" },
+      "build-flags": { type: "string" },
       save: { type: "string" },
       compare: { type: "string" },
       ab: { type: "string" },
@@ -304,33 +428,42 @@ function main(): void {
     console.error(`model not found in ${dir} (bun scripts/fetch-models.ts; see docs/MODELS.md)`);
     process.exit(2);
   }
-  const runs = Number.parseInt(values.runs!, 10);
-  if (!(runs >= 1)) throw new Error("--runs must be a positive integer");
+  const runs = positiveInt(values.runs!, "runs", 1000);
+  const context = positiveInt(values.context!, "context");
+  const reply_tokens = positiveInt(values.tokens!, "tokens");
+  const seed = positiveInt(values.seed!, "seed", 0xFFFFFFFF);
+  const profile = !values["no-profile"];
   const tokenizer = tokenizerIn(dir);
   const chat = tokenizer.endsWith(".qbp");
-  const common = ["--model", join(dir, "model.smoe"), "--config", join(dir, "config.ini"), "--tokenizer", tokenizer,
-    "--context", "1024",
+  const weights = join(dir, "model.smoe");
+  const common = ["--model", weights, "--config", join(dir, "config.ini"), "--tokenizer", tokenizer,
+    "--context", String(context), "--seed", String(seed),
     ...(values.threads ? ["--threads", values.threads] : []), ...(values.batch ? ["--batch", values.batch] : [])];
   const scenarios: Record<string, Scenario> = {
     /* Reading a long prompt: what the chat pays at startup and for tool results. */
     leitura: { args: [...common, "--prompt", longPrompt(), "--tokens", "1"] },
     /* A short chat question and a 64-token answer: time to first token and writing speed. */
     chat: { args: [...common, "--prompt", chat ? CHAT_PROMPT : "Once upon a time, there was a little robot",
-      "--tokens", "64", ...(chat ? ["--chat"] : [])] },
+      "--tokens", String(reply_tokens), ...(chat ? ["--chat"] : [])] },
   };
   if (chat) {
     /* The chat as the owner uses it (-i, tools on): with the system prompt's cache missing, then hitting. */
-    const conversa = [...common, "-i", "--now", CHAT_NOW, "--tokens", "64", "--no-book"];
+    const conversa = [...common, "-i", "--now", CHAT_NOW, "--tokens", String(reply_tokens), "--no-book"];
     scenarios["conversa-fria"] = { args: conversa, input: `${CHAT_PROMPT}\n/sair\n`, cache: "fria" };
     scenarios.conversa = { args: conversa, input: `${CHAT_PROMPT}\n/sair\n`, cache: "quente" };
   }
+  const selected = values.scenario ? Object.fromEntries(values.scenario.map((name) => {
+    if (!Object.hasOwn(scenarios, name)) throw new Error(`unknown scenario: ${name}`);
+    return [name, scenarios[name]!];
+  })) : scenarios;
   if (values.compare && values.ab) throw new Error("use either --compare or --ab");
   const threshold = Number(values.threshold);
   if (!Number.isFinite(threshold) || threshold < 0) throw new Error("--threshold must be a percentage >= 0");
   const binaries = [resolve(values.binary!), ...(values.ab ? [resolve(values.ab)] : [])];
-  const machine = { cpu: cpus()[0]?.model.trim() ?? "unknown", logical_cores: cpus().length, os: `${platform()} ${release()}` };
-  const reports = measure(binaries, scenarios, runs).map((results, i): BenchReport => {
-    const first = results.leitura[0]!;
+  const machine = { cpu: cpus()[0]?.model.trim() ?? "unknown", logical_cores: cpus().length,
+    os: `${platform()} ${release()}`, arch: arch(), ram_bytes: totalmem() };
+  const reports = measure(binaries, selected, runs, profile).map((results, i): BenchReport => {
+    const first = Object.values(results)[0]![0]!;
     return {
       date: new Date().toISOString(),
       commit: i === 0 ? gitCommit() : `base: ${binaries[i]}`,
@@ -339,23 +472,36 @@ function main(): void {
       threads: first.threads,
       batch: first.batch,
       runs,
+      setup: { context, seed, reply_tokens, binary_bytes: statSync(binaries[i]!).size,
+        weights_bytes: statSync(weights).size, profiler: first.profile !== undefined, os_page_cache: "unknown",
+        compiler: i === 0 ? values.compiler : undefined, build_flags: i === 0 ? values["build-flags"] : undefined },
+      samples: results,
       scenarios: Object.fromEntries(Object.entries(results).map(([name, rs]) => [name, summarize(rs)])),
     };
   });
   const report = reports[0];
-  printReport(report);
   if (values.save) writeFileSync(values.save, JSON.stringify(report, null, 2) + "\n");
+  if (values.csv) writeFileSync(values.csv, benchCsv(reports));
   let base: BenchReport | undefined = reports[1];
   if (values.compare) {
     base = JSON.parse(readFileSync(values.compare, "utf8")) as BenchReport;
     if (base.machine.cpu !== report.machine.cpu)
       console.warn(`\naviso: a base foi medida em outra máquina (${base.machine.cpu})`);
   }
-  if (base) {
-    const deltas = compare(base, report, threshold);
-    printDeltas(deltas);
-    if (deltas.some((d) => d.verdict === "pior")) process.exit(1);
+  const deltas = base ? compare(base, report, threshold) : undefined;
+  if (values.json) console.log(JSON.stringify(base ? { current: report, base, deltas } : report, null, 2));
+  else {
+    printReport(report);
+    if (deltas) printDeltas(deltas);
   }
+  if (deltas?.some((d) => d.verdict === "pior")) process.exit(1);
+}
+
+function positiveInt(value: string, flag: string, max = 0xFFFFFFFF): number {
+  const n = Number(value);
+  if (!/^\d+$/.test(value) || !Number.isSafeInteger(n) || n < 1 || n > max)
+    throw new Error(`--${flag} must be an integer between 1 and ${max}`);
+  return n;
 }
 
 if (import.meta.main) main();
