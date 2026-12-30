@@ -1,0 +1,4239 @@
+{
+  "experiment": "ASM-01 / 100",
+  "utc": "2026-12-30T03:13:50.382697+00:00",
+  "commit": "0f05d399e7a12617a008efd46dd6cd5015d206c9",
+  "source_report": "asm01.json",
+  "binary_sha256": "cac8a63097ad121071042626c091fa6fd29792130a85e24283cc62b8c56d691a",
+  "os": "6.18.58.1-microsoft-standard-WSL2",
+  "weights": {
+    "model": "Qwen2.5-0.5B-Instruct",
+    "q8": "9f6de8916fcfe841245a0ae7593ba66b5d2cac98c4f8d13fa4ad696889055260",
+    "q5": "10de04e954d6715c9a52150e6b278de2c839465d57ae453f732183161031a043",
+    "q5_source": "smolmoe-quantize --in Q8 --out Q5, SHA-256 identical to local model-q5.smoe"
+  },
+  "args": [
+    "--temperature",
+    "0",
+    "--context",
+    "2048",
+    "--seed",
+    "1",
+    "--tokens",
+    "4",
+    "--memory-budget",
+    "8G"
+  ],
+  "SMOLMOE_KV_CACHE": 0,
+  "comparison": "--trace (%a) and stdout byte for byte, same format and arguments, AVX2 then ASM; counters [ASM Q8 rows, ASM Q5 rows, GEMM calls]",
+  "parallelism": "single-thread tests on CPU 2, concurrent with the separate 2/4-thread group. Correctness only.",
+  "summary": {
+    "tests": 100,
+    "passed": 100,
+    "failed": 0,
+    "positions_matched": 790,
+    "logits_matched": 120029440,
+    "elapsed_seconds": 109.8
+  },
+  "cases": [
+    {
+      "id": 1,
+      "format": "q8",
+      "flag": "--asm-dot",
+      "threads": 1,
+      "batch": 1,
+      "prompt": "A capital do Brasil é",
+      "affinity": "2",
+      "passed": true,
+      "avx2": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "a80e1fd76cf0640a99be6ffdd95604c4e27d5901e43d36fdf436030ace38331d",
+        "output_sha256": "31e56f7bfebb06d97f40fb327716f30a203ebbe6ff73f26918da75fd50232a09",
+        "prefill": [
+          0,
+          0,
+          845
+        ],
+        "decode": [
+          0,
+          0,
+          507
+        ]
+      },
+      "asm": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "a80e1fd76cf0640a99be6ffdd95604c4e27d5901e43d36fdf436030ace38331d",
+        "output_sha256": "31e56f7bfebb06d97f40fb327716f30a203ebbe6ff73f26918da75fd50232a09",
+        "prefill": [
+          2280320,
+          0,
+          0
+        ],
+        "decode": [
+          1368192,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "format": "q8",
+      "flag": "--asm-dot",
+      "threads": 1,
+      "batch": 32,
+      "prompt": "A capital do Brasil é",
+      "affinity": "2",
+      "passed": true,
+      "avx2": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "a80e1fd76cf0640a99be6ffdd95604c4e27d5901e43d36fdf436030ace38331d",
+        "output_sha256": "31e56f7bfebb06d97f40fb327716f30a203ebbe6ff73f26918da75fd50232a09",
+        "prefill": [
+          0,
+          0,
+          169
+        ],
+        "decode": [
+          0,
+          0,
+          507
+        ]
+      },
+      "asm": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "a80e1fd76cf0640a99be6ffdd95604c4e27d5901e43d36fdf436030ace38331d",
+        "output_sha256": "31e56f7bfebb06d97f40fb327716f30a203ebbe6ff73f26918da75fd50232a09",
+        "prefill": [
+          0,
+          0,
+          169
+        ],
+        "decode": [
+          1368192,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "format": "q8",
+      "flag": "--asm-dot",
+      "threads": 2,
+      "batch": 1,
+      "prompt": "A capital do Brasil é",
+      "affinity": "0,4",
+      "passed": true,
+      "avx2": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "a80e1fd76cf0640a99be6ffdd95604c4e27d5901e43d36fdf436030ace38331d",
+        "output_sha256": "31e56f7bfebb06d97f40fb327716f30a203ebbe6ff73f26918da75fd50232a09",
+        "prefill": [
+          0,
+          0,
+          1210
+        ],
+        "decode": [
+          0,
+          0,
+          726
+        ]
+      },
+      "asm": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "a80e1fd76cf0640a99be6ffdd95604c4e27d5901e43d36fdf436030ace38331d",
+        "output_sha256": "31e56f7bfebb06d97f40fb327716f30a203ebbe6ff73f26918da75fd50232a09",
+        "prefill": [
+          2280320,
+          0,
+          0
+        ],
+        "decode": [
+          1368192,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": 4,
+      "format": "q8",
+      "flag": "--asm-dot",
+      "threads": 4,
+      "batch": 32,
+      "prompt": "A capital do Brasil é",
+      "affinity": "0,1,4,5",
+      "passed": true,
+      "avx2": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "a80e1fd76cf0640a99be6ffdd95604c4e27d5901e43d36fdf436030ace38331d",
+        "output_sha256": "31e56f7bfebb06d97f40fb327716f30a203ebbe6ff73f26918da75fd50232a09",
+        "prefill": [
+          0,
+          0,
+          436
+        ],
+        "decode": [
+          0,
+          0,
+          1308
+        ]
+      },
+      "asm": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "a80e1fd76cf0640a99be6ffdd95604c4e27d5901e43d36fdf436030ace38331d",
+        "output_sha256": "31e56f7bfebb06d97f40fb327716f30a203ebbe6ff73f26918da75fd50232a09",
+        "prefill": [
+          0,
+          0,
+          436
+        ],
+        "decode": [
+          1368192,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": 5,
+      "format": "q5",
+      "flag": "--asm-dot",
+      "threads": 1,
+      "batch": 32,
+      "prompt": "A capital do Brasil é",
+      "affinity": "2",
+      "passed": true,
+      "avx2": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "da7849339b6a4cb248cc61754c781739f8e32f8df7cb868f346bef790c334d6f",
+        "output_sha256": "31e56f7bfebb06d97f40fb327716f30a203ebbe6ff73f26918da75fd50232a09",
+        "prefill": [
+          0,
+          0,
+          169
+        ],
+        "decode": [
+          0,
+          0,
+          507
+        ]
+      },
+      "asm": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "da7849339b6a4cb248cc61754c781739f8e32f8df7cb868f346bef790c334d6f",
+        "output_sha256": "31e56f7bfebb06d97f40fb327716f30a203ebbe6ff73f26918da75fd50232a09",
+        "prefill": [
+          0,
+          0,
+          169
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 6,
+      "format": "q5",
+      "flag": "--asm-dot",
+      "threads": 2,
+      "batch": 1,
+      "prompt": "A capital do Brasil é",
+      "affinity": "0,4",
+      "passed": true,
+      "avx2": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "da7849339b6a4cb248cc61754c781739f8e32f8df7cb868f346bef790c334d6f",
+        "output_sha256": "31e56f7bfebb06d97f40fb327716f30a203ebbe6ff73f26918da75fd50232a09",
+        "prefill": [
+          0,
+          0,
+          1210
+        ],
+        "decode": [
+          0,
+          0,
+          726
+        ]
+      },
+      "asm": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "da7849339b6a4cb248cc61754c781739f8e32f8df7cb868f346bef790c334d6f",
+        "output_sha256": "31e56f7bfebb06d97f40fb327716f30a203ebbe6ff73f26918da75fd50232a09",
+        "prefill": [
+          0,
+          2280320,
+          0
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 7,
+      "format": "q5",
+      "flag": "--asm-dot",
+      "threads": 4,
+      "batch": 32,
+      "prompt": "A capital do Brasil é",
+      "affinity": "0,1,4,5",
+      "passed": true,
+      "avx2": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "da7849339b6a4cb248cc61754c781739f8e32f8df7cb868f346bef790c334d6f",
+        "output_sha256": "31e56f7bfebb06d97f40fb327716f30a203ebbe6ff73f26918da75fd50232a09",
+        "prefill": [
+          0,
+          0,
+          436
+        ],
+        "decode": [
+          0,
+          0,
+          1308
+        ]
+      },
+      "asm": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "da7849339b6a4cb248cc61754c781739f8e32f8df7cb868f346bef790c334d6f",
+        "output_sha256": "31e56f7bfebb06d97f40fb327716f30a203ebbe6ff73f26918da75fd50232a09",
+        "prefill": [
+          0,
+          0,
+          436
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 8,
+      "format": "q5",
+      "flag": "--asm-dot2",
+      "threads": 1,
+      "batch": 1,
+      "prompt": "A capital do Brasil é",
+      "affinity": "2",
+      "passed": true,
+      "avx2": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "da7849339b6a4cb248cc61754c781739f8e32f8df7cb868f346bef790c334d6f",
+        "output_sha256": "31e56f7bfebb06d97f40fb327716f30a203ebbe6ff73f26918da75fd50232a09",
+        "prefill": [
+          0,
+          0,
+          845
+        ],
+        "decode": [
+          0,
+          0,
+          507
+        ]
+      },
+      "asm": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "da7849339b6a4cb248cc61754c781739f8e32f8df7cb868f346bef790c334d6f",
+        "output_sha256": "31e56f7bfebb06d97f40fb327716f30a203ebbe6ff73f26918da75fd50232a09",
+        "prefill": [
+          0,
+          2280320,
+          0
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 9,
+      "format": "q5",
+      "flag": "--asm-dot2",
+      "threads": 2,
+      "batch": 32,
+      "prompt": "A capital do Brasil é",
+      "affinity": "0,4",
+      "passed": true,
+      "avx2": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "da7849339b6a4cb248cc61754c781739f8e32f8df7cb868f346bef790c334d6f",
+        "output_sha256": "31e56f7bfebb06d97f40fb327716f30a203ebbe6ff73f26918da75fd50232a09",
+        "prefill": [
+          0,
+          0,
+          242
+        ],
+        "decode": [
+          0,
+          0,
+          726
+        ]
+      },
+      "asm": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "da7849339b6a4cb248cc61754c781739f8e32f8df7cb868f346bef790c334d6f",
+        "output_sha256": "31e56f7bfebb06d97f40fb327716f30a203ebbe6ff73f26918da75fd50232a09",
+        "prefill": [
+          0,
+          0,
+          242
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 10,
+      "format": "q5",
+      "flag": "--asm-dot2",
+      "threads": 4,
+      "batch": 1,
+      "prompt": "A capital do Brasil é",
+      "affinity": "0,1,4,5",
+      "passed": true,
+      "avx2": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "da7849339b6a4cb248cc61754c781739f8e32f8df7cb868f346bef790c334d6f",
+        "output_sha256": "31e56f7bfebb06d97f40fb327716f30a203ebbe6ff73f26918da75fd50232a09",
+        "prefill": [
+          0,
+          0,
+          2180
+        ],
+        "decode": [
+          0,
+          0,
+          1308
+        ]
+      },
+      "asm": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "da7849339b6a4cb248cc61754c781739f8e32f8df7cb868f346bef790c334d6f",
+        "output_sha256": "31e56f7bfebb06d97f40fb327716f30a203ebbe6ff73f26918da75fd50232a09",
+        "prefill": [
+          0,
+          2280320,
+          0
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 11,
+      "format": "q8",
+      "flag": "--asm-dot",
+      "threads": 1,
+      "batch": 1,
+      "prompt": "2 + 2 =",
+      "affinity": "2",
+      "passed": true,
+      "avx2": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "cffd43a5bd2ed6ab4385ff9adbbfffba37ec9fc22898d5de2b7f51ae52998ce5",
+        "output_sha256": "ad8f1914e2e738aa41d4c378466aff04710918d1621f0464bea443dc9d244cd8",
+        "prefill": [
+          0,
+          0,
+          845
+        ],
+        "decode": [
+          0,
+          0,
+          507
+        ]
+      },
+      "asm": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "cffd43a5bd2ed6ab4385ff9adbbfffba37ec9fc22898d5de2b7f51ae52998ce5",
+        "output_sha256": "ad8f1914e2e738aa41d4c378466aff04710918d1621f0464bea443dc9d244cd8",
+        "prefill": [
+          2280320,
+          0,
+          0
+        ],
+        "decode": [
+          1368192,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": 12,
+      "format": "q8",
+      "flag": "--asm-dot",
+      "threads": 1,
+      "batch": 32,
+      "prompt": "2 + 2 =",
+      "affinity": "2",
+      "passed": true,
+      "avx2": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "cffd43a5bd2ed6ab4385ff9adbbfffba37ec9fc22898d5de2b7f51ae52998ce5",
+        "output_sha256": "ad8f1914e2e738aa41d4c378466aff04710918d1621f0464bea443dc9d244cd8",
+        "prefill": [
+          0,
+          0,
+          169
+        ],
+        "decode": [
+          0,
+          0,
+          507
+        ]
+      },
+      "asm": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "cffd43a5bd2ed6ab4385ff9adbbfffba37ec9fc22898d5de2b7f51ae52998ce5",
+        "output_sha256": "ad8f1914e2e738aa41d4c378466aff04710918d1621f0464bea443dc9d244cd8",
+        "prefill": [
+          0,
+          0,
+          169
+        ],
+        "decode": [
+          1368192,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": 13,
+      "format": "q8",
+      "flag": "--asm-dot",
+      "threads": 2,
+      "batch": 32,
+      "prompt": "2 + 2 =",
+      "affinity": "0,4",
+      "passed": true,
+      "avx2": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "cffd43a5bd2ed6ab4385ff9adbbfffba37ec9fc22898d5de2b7f51ae52998ce5",
+        "output_sha256": "ad8f1914e2e738aa41d4c378466aff04710918d1621f0464bea443dc9d244cd8",
+        "prefill": [
+          0,
+          0,
+          242
+        ],
+        "decode": [
+          0,
+          0,
+          726
+        ]
+      },
+      "asm": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "cffd43a5bd2ed6ab4385ff9adbbfffba37ec9fc22898d5de2b7f51ae52998ce5",
+        "output_sha256": "ad8f1914e2e738aa41d4c378466aff04710918d1621f0464bea443dc9d244cd8",
+        "prefill": [
+          0,
+          0,
+          242
+        ],
+        "decode": [
+          1368192,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": 14,
+      "format": "q8",
+      "flag": "--asm-dot",
+      "threads": 4,
+      "batch": 1,
+      "prompt": "2 + 2 =",
+      "affinity": "0,1,4,5",
+      "passed": true,
+      "avx2": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "cffd43a5bd2ed6ab4385ff9adbbfffba37ec9fc22898d5de2b7f51ae52998ce5",
+        "output_sha256": "ad8f1914e2e738aa41d4c378466aff04710918d1621f0464bea443dc9d244cd8",
+        "prefill": [
+          0,
+          0,
+          2180
+        ],
+        "decode": [
+          0,
+          0,
+          1308
+        ]
+      },
+      "asm": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "cffd43a5bd2ed6ab4385ff9adbbfffba37ec9fc22898d5de2b7f51ae52998ce5",
+        "output_sha256": "ad8f1914e2e738aa41d4c378466aff04710918d1621f0464bea443dc9d244cd8",
+        "prefill": [
+          2280320,
+          0,
+          0
+        ],
+        "decode": [
+          1368192,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": 15,
+      "format": "q5",
+      "flag": "--asm-dot",
+      "threads": 1,
+      "batch": 1,
+      "prompt": "2 + 2 =",
+      "affinity": "2",
+      "passed": true,
+      "avx2": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "3cedde3ce7302a985d8a079b153ef633e7cc00d5783614ab9f5a0f23785ab1da",
+        "output_sha256": "ad8f1914e2e738aa41d4c378466aff04710918d1621f0464bea443dc9d244cd8",
+        "prefill": [
+          0,
+          0,
+          845
+        ],
+        "decode": [
+          0,
+          0,
+          507
+        ]
+      },
+      "asm": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "3cedde3ce7302a985d8a079b153ef633e7cc00d5783614ab9f5a0f23785ab1da",
+        "output_sha256": "ad8f1914e2e738aa41d4c378466aff04710918d1621f0464bea443dc9d244cd8",
+        "prefill": [
+          0,
+          2280320,
+          0
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 16,
+      "format": "q5",
+      "flag": "--asm-dot",
+      "threads": 2,
+      "batch": 32,
+      "prompt": "2 + 2 =",
+      "affinity": "0,4",
+      "passed": true,
+      "avx2": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "3cedde3ce7302a985d8a079b153ef633e7cc00d5783614ab9f5a0f23785ab1da",
+        "output_sha256": "ad8f1914e2e738aa41d4c378466aff04710918d1621f0464bea443dc9d244cd8",
+        "prefill": [
+          0,
+          0,
+          242
+        ],
+        "decode": [
+          0,
+          0,
+          726
+        ]
+      },
+      "asm": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "3cedde3ce7302a985d8a079b153ef633e7cc00d5783614ab9f5a0f23785ab1da",
+        "output_sha256": "ad8f1914e2e738aa41d4c378466aff04710918d1621f0464bea443dc9d244cd8",
+        "prefill": [
+          0,
+          0,
+          242
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 17,
+      "format": "q5",
+      "flag": "--asm-dot",
+      "threads": 4,
+      "batch": 1,
+      "prompt": "2 + 2 =",
+      "affinity": "0,1,4,5",
+      "passed": true,
+      "avx2": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "3cedde3ce7302a985d8a079b153ef633e7cc00d5783614ab9f5a0f23785ab1da",
+        "output_sha256": "ad8f1914e2e738aa41d4c378466aff04710918d1621f0464bea443dc9d244cd8",
+        "prefill": [
+          0,
+          0,
+          2180
+        ],
+        "decode": [
+          0,
+          0,
+          1308
+        ]
+      },
+      "asm": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "3cedde3ce7302a985d8a079b153ef633e7cc00d5783614ab9f5a0f23785ab1da",
+        "output_sha256": "ad8f1914e2e738aa41d4c378466aff04710918d1621f0464bea443dc9d244cd8",
+        "prefill": [
+          0,
+          2280320,
+          0
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 18,
+      "format": "q5",
+      "flag": "--asm-dot2",
+      "threads": 1,
+      "batch": 32,
+      "prompt": "2 + 2 =",
+      "affinity": "2",
+      "passed": true,
+      "avx2": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "3cedde3ce7302a985d8a079b153ef633e7cc00d5783614ab9f5a0f23785ab1da",
+        "output_sha256": "ad8f1914e2e738aa41d4c378466aff04710918d1621f0464bea443dc9d244cd8",
+        "prefill": [
+          0,
+          0,
+          169
+        ],
+        "decode": [
+          0,
+          0,
+          507
+        ]
+      },
+      "asm": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "3cedde3ce7302a985d8a079b153ef633e7cc00d5783614ab9f5a0f23785ab1da",
+        "output_sha256": "ad8f1914e2e738aa41d4c378466aff04710918d1621f0464bea443dc9d244cd8",
+        "prefill": [
+          0,
+          0,
+          169
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 19,
+      "format": "q5",
+      "flag": "--asm-dot2",
+      "threads": 2,
+      "batch": 1,
+      "prompt": "2 + 2 =",
+      "affinity": "0,4",
+      "passed": true,
+      "avx2": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "3cedde3ce7302a985d8a079b153ef633e7cc00d5783614ab9f5a0f23785ab1da",
+        "output_sha256": "ad8f1914e2e738aa41d4c378466aff04710918d1621f0464bea443dc9d244cd8",
+        "prefill": [
+          0,
+          0,
+          1210
+        ],
+        "decode": [
+          0,
+          0,
+          726
+        ]
+      },
+      "asm": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "3cedde3ce7302a985d8a079b153ef633e7cc00d5783614ab9f5a0f23785ab1da",
+        "output_sha256": "ad8f1914e2e738aa41d4c378466aff04710918d1621f0464bea443dc9d244cd8",
+        "prefill": [
+          0,
+          2280320,
+          0
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 20,
+      "format": "q5",
+      "flag": "--asm-dot2",
+      "threads": 4,
+      "batch": 32,
+      "prompt": "2 + 2 =",
+      "affinity": "0,1,4,5",
+      "passed": true,
+      "avx2": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "3cedde3ce7302a985d8a079b153ef633e7cc00d5783614ab9f5a0f23785ab1da",
+        "output_sha256": "ad8f1914e2e738aa41d4c378466aff04710918d1621f0464bea443dc9d244cd8",
+        "prefill": [
+          0,
+          0,
+          436
+        ],
+        "decode": [
+          0,
+          0,
+          1308
+        ]
+      },
+      "asm": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "3cedde3ce7302a985d8a079b153ef633e7cc00d5783614ab9f5a0f23785ab1da",
+        "output_sha256": "ad8f1914e2e738aa41d4c378466aff04710918d1621f0464bea443dc9d244cd8",
+        "prefill": [
+          0,
+          0,
+          436
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 21,
+      "format": "q8",
+      "flag": "--asm-dot",
+      "threads": 1,
+      "batch": 1,
+      "prompt": "O céu é",
+      "affinity": "2",
+      "passed": true,
+      "avx2": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "5ae09ba158759c3d674681c5a8f9e4157f1d5b07947167979ab92bcf82e50059",
+        "output_sha256": "07cbd31381ed02552094ac068d5c8e8cfd8d70947094d199dd0be3c35c5a7702",
+        "prefill": [
+          0,
+          0,
+          676
+        ],
+        "decode": [
+          0,
+          0,
+          507
+        ]
+      },
+      "asm": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "5ae09ba158759c3d674681c5a8f9e4157f1d5b07947167979ab92bcf82e50059",
+        "output_sha256": "07cbd31381ed02552094ac068d5c8e8cfd8d70947094d199dd0be3c35c5a7702",
+        "prefill": [
+          1824256,
+          0,
+          0
+        ],
+        "decode": [
+          1368192,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": 22,
+      "format": "q8",
+      "flag": "--asm-dot",
+      "threads": 1,
+      "batch": 32,
+      "prompt": "O céu é",
+      "affinity": "2",
+      "passed": true,
+      "avx2": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "5ae09ba158759c3d674681c5a8f9e4157f1d5b07947167979ab92bcf82e50059",
+        "output_sha256": "07cbd31381ed02552094ac068d5c8e8cfd8d70947094d199dd0be3c35c5a7702",
+        "prefill": [
+          0,
+          0,
+          169
+        ],
+        "decode": [
+          0,
+          0,
+          507
+        ]
+      },
+      "asm": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "5ae09ba158759c3d674681c5a8f9e4157f1d5b07947167979ab92bcf82e50059",
+        "output_sha256": "07cbd31381ed02552094ac068d5c8e8cfd8d70947094d199dd0be3c35c5a7702",
+        "prefill": [
+          0,
+          0,
+          169
+        ],
+        "decode": [
+          1368192,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": 23,
+      "format": "q8",
+      "flag": "--asm-dot",
+      "threads": 2,
+      "batch": 1,
+      "prompt": "O céu é",
+      "affinity": "0,4",
+      "passed": true,
+      "avx2": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "5ae09ba158759c3d674681c5a8f9e4157f1d5b07947167979ab92bcf82e50059",
+        "output_sha256": "07cbd31381ed02552094ac068d5c8e8cfd8d70947094d199dd0be3c35c5a7702",
+        "prefill": [
+          0,
+          0,
+          968
+        ],
+        "decode": [
+          0,
+          0,
+          726
+        ]
+      },
+      "asm": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "5ae09ba158759c3d674681c5a8f9e4157f1d5b07947167979ab92bcf82e50059",
+        "output_sha256": "07cbd31381ed02552094ac068d5c8e8cfd8d70947094d199dd0be3c35c5a7702",
+        "prefill": [
+          1824256,
+          0,
+          0
+        ],
+        "decode": [
+          1368192,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": 24,
+      "format": "q8",
+      "flag": "--asm-dot",
+      "threads": 4,
+      "batch": 32,
+      "prompt": "O céu é",
+      "affinity": "0,1,4,5",
+      "passed": true,
+      "avx2": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "5ae09ba158759c3d674681c5a8f9e4157f1d5b07947167979ab92bcf82e50059",
+        "output_sha256": "07cbd31381ed02552094ac068d5c8e8cfd8d70947094d199dd0be3c35c5a7702",
+        "prefill": [
+          0,
+          0,
+          436
+        ],
+        "decode": [
+          0,
+          0,
+          1308
+        ]
+      },
+      "asm": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "5ae09ba158759c3d674681c5a8f9e4157f1d5b07947167979ab92bcf82e50059",
+        "output_sha256": "07cbd31381ed02552094ac068d5c8e8cfd8d70947094d199dd0be3c35c5a7702",
+        "prefill": [
+          0,
+          0,
+          436
+        ],
+        "decode": [
+          1368192,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": 25,
+      "format": "q5",
+      "flag": "--asm-dot",
+      "threads": 1,
+      "batch": 32,
+      "prompt": "O céu é",
+      "affinity": "2",
+      "passed": true,
+      "avx2": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "2c383015ee0f66049a2960112c35746e1e3d34f0b86abfb866db3cf75c115fec",
+        "output_sha256": "07cbd31381ed02552094ac068d5c8e8cfd8d70947094d199dd0be3c35c5a7702",
+        "prefill": [
+          0,
+          0,
+          169
+        ],
+        "decode": [
+          0,
+          0,
+          507
+        ]
+      },
+      "asm": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "2c383015ee0f66049a2960112c35746e1e3d34f0b86abfb866db3cf75c115fec",
+        "output_sha256": "07cbd31381ed02552094ac068d5c8e8cfd8d70947094d199dd0be3c35c5a7702",
+        "prefill": [
+          0,
+          0,
+          169
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 26,
+      "format": "q5",
+      "flag": "--asm-dot",
+      "threads": 2,
+      "batch": 1,
+      "prompt": "O céu é",
+      "affinity": "0,4",
+      "passed": true,
+      "avx2": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "2c383015ee0f66049a2960112c35746e1e3d34f0b86abfb866db3cf75c115fec",
+        "output_sha256": "07cbd31381ed02552094ac068d5c8e8cfd8d70947094d199dd0be3c35c5a7702",
+        "prefill": [
+          0,
+          0,
+          968
+        ],
+        "decode": [
+          0,
+          0,
+          726
+        ]
+      },
+      "asm": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "2c383015ee0f66049a2960112c35746e1e3d34f0b86abfb866db3cf75c115fec",
+        "output_sha256": "07cbd31381ed02552094ac068d5c8e8cfd8d70947094d199dd0be3c35c5a7702",
+        "prefill": [
+          0,
+          1824256,
+          0
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 27,
+      "format": "q5",
+      "flag": "--asm-dot",
+      "threads": 4,
+      "batch": 32,
+      "prompt": "O céu é",
+      "affinity": "0,1,4,5",
+      "passed": true,
+      "avx2": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "2c383015ee0f66049a2960112c35746e1e3d34f0b86abfb866db3cf75c115fec",
+        "output_sha256": "07cbd31381ed02552094ac068d5c8e8cfd8d70947094d199dd0be3c35c5a7702",
+        "prefill": [
+          0,
+          0,
+          436
+        ],
+        "decode": [
+          0,
+          0,
+          1308
+        ]
+      },
+      "asm": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "2c383015ee0f66049a2960112c35746e1e3d34f0b86abfb866db3cf75c115fec",
+        "output_sha256": "07cbd31381ed02552094ac068d5c8e8cfd8d70947094d199dd0be3c35c5a7702",
+        "prefill": [
+          0,
+          0,
+          436
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 28,
+      "format": "q5",
+      "flag": "--asm-dot2",
+      "threads": 1,
+      "batch": 1,
+      "prompt": "O céu é",
+      "affinity": "2",
+      "passed": true,
+      "avx2": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "2c383015ee0f66049a2960112c35746e1e3d34f0b86abfb866db3cf75c115fec",
+        "output_sha256": "07cbd31381ed02552094ac068d5c8e8cfd8d70947094d199dd0be3c35c5a7702",
+        "prefill": [
+          0,
+          0,
+          676
+        ],
+        "decode": [
+          0,
+          0,
+          507
+        ]
+      },
+      "asm": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "2c383015ee0f66049a2960112c35746e1e3d34f0b86abfb866db3cf75c115fec",
+        "output_sha256": "07cbd31381ed02552094ac068d5c8e8cfd8d70947094d199dd0be3c35c5a7702",
+        "prefill": [
+          0,
+          1824256,
+          0
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 29,
+      "format": "q5",
+      "flag": "--asm-dot2",
+      "threads": 2,
+      "batch": 32,
+      "prompt": "O céu é",
+      "affinity": "0,4",
+      "passed": true,
+      "avx2": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "2c383015ee0f66049a2960112c35746e1e3d34f0b86abfb866db3cf75c115fec",
+        "output_sha256": "07cbd31381ed02552094ac068d5c8e8cfd8d70947094d199dd0be3c35c5a7702",
+        "prefill": [
+          0,
+          0,
+          242
+        ],
+        "decode": [
+          0,
+          0,
+          726
+        ]
+      },
+      "asm": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "2c383015ee0f66049a2960112c35746e1e3d34f0b86abfb866db3cf75c115fec",
+        "output_sha256": "07cbd31381ed02552094ac068d5c8e8cfd8d70947094d199dd0be3c35c5a7702",
+        "prefill": [
+          0,
+          0,
+          242
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 30,
+      "format": "q5",
+      "flag": "--asm-dot2",
+      "threads": 4,
+      "batch": 1,
+      "prompt": "O céu é",
+      "affinity": "0,1,4,5",
+      "passed": true,
+      "avx2": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "2c383015ee0f66049a2960112c35746e1e3d34f0b86abfb866db3cf75c115fec",
+        "output_sha256": "07cbd31381ed02552094ac068d5c8e8cfd8d70947094d199dd0be3c35c5a7702",
+        "prefill": [
+          0,
+          0,
+          1744
+        ],
+        "decode": [
+          0,
+          0,
+          1308
+        ]
+      },
+      "asm": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "2c383015ee0f66049a2960112c35746e1e3d34f0b86abfb866db3cf75c115fec",
+        "output_sha256": "07cbd31381ed02552094ac068d5c8e8cfd8d70947094d199dd0be3c35c5a7702",
+        "prefill": [
+          0,
+          1824256,
+          0
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 31,
+      "format": "q8",
+      "flag": "--asm-dot",
+      "threads": 1,
+      "batch": 1,
+      "prompt": "Once upon a time",
+      "affinity": "2",
+      "passed": true,
+      "avx2": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "4933a47a8cdd339f9f154a478a78296f557b24c192104deb063f187f22de6889",
+        "output_sha256": "915cb26176032ac2881bc2dbed98f2bfe575e92f1c0370b818cbbf125111f9c0",
+        "prefill": [
+          0,
+          0,
+          676
+        ],
+        "decode": [
+          0,
+          0,
+          507
+        ]
+      },
+      "asm": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "4933a47a8cdd339f9f154a478a78296f557b24c192104deb063f187f22de6889",
+        "output_sha256": "915cb26176032ac2881bc2dbed98f2bfe575e92f1c0370b818cbbf125111f9c0",
+        "prefill": [
+          1824256,
+          0,
+          0
+        ],
+        "decode": [
+          1368192,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": 32,
+      "format": "q8",
+      "flag": "--asm-dot",
+      "threads": 1,
+      "batch": 32,
+      "prompt": "Once upon a time",
+      "affinity": "2",
+      "passed": true,
+      "avx2": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "4933a47a8cdd339f9f154a478a78296f557b24c192104deb063f187f22de6889",
+        "output_sha256": "915cb26176032ac2881bc2dbed98f2bfe575e92f1c0370b818cbbf125111f9c0",
+        "prefill": [
+          0,
+          0,
+          169
+        ],
+        "decode": [
+          0,
+          0,
+          507
+        ]
+      },
+      "asm": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "4933a47a8cdd339f9f154a478a78296f557b24c192104deb063f187f22de6889",
+        "output_sha256": "915cb26176032ac2881bc2dbed98f2bfe575e92f1c0370b818cbbf125111f9c0",
+        "prefill": [
+          0,
+          0,
+          169
+        ],
+        "decode": [
+          1368192,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": 33,
+      "format": "q8",
+      "flag": "--asm-dot",
+      "threads": 2,
+      "batch": 32,
+      "prompt": "Once upon a time",
+      "affinity": "0,4",
+      "passed": true,
+      "avx2": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "4933a47a8cdd339f9f154a478a78296f557b24c192104deb063f187f22de6889",
+        "output_sha256": "915cb26176032ac2881bc2dbed98f2bfe575e92f1c0370b818cbbf125111f9c0",
+        "prefill": [
+          0,
+          0,
+          242
+        ],
+        "decode": [
+          0,
+          0,
+          726
+        ]
+      },
+      "asm": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "4933a47a8cdd339f9f154a478a78296f557b24c192104deb063f187f22de6889",
+        "output_sha256": "915cb26176032ac2881bc2dbed98f2bfe575e92f1c0370b818cbbf125111f9c0",
+        "prefill": [
+          0,
+          0,
+          242
+        ],
+        "decode": [
+          1368192,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": 34,
+      "format": "q8",
+      "flag": "--asm-dot",
+      "threads": 4,
+      "batch": 1,
+      "prompt": "Once upon a time",
+      "affinity": "0,1,4,5",
+      "passed": true,
+      "avx2": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "4933a47a8cdd339f9f154a478a78296f557b24c192104deb063f187f22de6889",
+        "output_sha256": "915cb26176032ac2881bc2dbed98f2bfe575e92f1c0370b818cbbf125111f9c0",
+        "prefill": [
+          0,
+          0,
+          1744
+        ],
+        "decode": [
+          0,
+          0,
+          1308
+        ]
+      },
+      "asm": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "4933a47a8cdd339f9f154a478a78296f557b24c192104deb063f187f22de6889",
+        "output_sha256": "915cb26176032ac2881bc2dbed98f2bfe575e92f1c0370b818cbbf125111f9c0",
+        "prefill": [
+          1824256,
+          0,
+          0
+        ],
+        "decode": [
+          1368192,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": 35,
+      "format": "q5",
+      "flag": "--asm-dot",
+      "threads": 1,
+      "batch": 1,
+      "prompt": "Once upon a time",
+      "affinity": "2",
+      "passed": true,
+      "avx2": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "841bdf0c589591bc71dd1ac613e05e77b428f992ff4513f613c212c90a82eece",
+        "output_sha256": "915cb26176032ac2881bc2dbed98f2bfe575e92f1c0370b818cbbf125111f9c0",
+        "prefill": [
+          0,
+          0,
+          676
+        ],
+        "decode": [
+          0,
+          0,
+          507
+        ]
+      },
+      "asm": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "841bdf0c589591bc71dd1ac613e05e77b428f992ff4513f613c212c90a82eece",
+        "output_sha256": "915cb26176032ac2881bc2dbed98f2bfe575e92f1c0370b818cbbf125111f9c0",
+        "prefill": [
+          0,
+          1824256,
+          0
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 36,
+      "format": "q5",
+      "flag": "--asm-dot",
+      "threads": 2,
+      "batch": 32,
+      "prompt": "Once upon a time",
+      "affinity": "0,4",
+      "passed": true,
+      "avx2": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "841bdf0c589591bc71dd1ac613e05e77b428f992ff4513f613c212c90a82eece",
+        "output_sha256": "915cb26176032ac2881bc2dbed98f2bfe575e92f1c0370b818cbbf125111f9c0",
+        "prefill": [
+          0,
+          0,
+          242
+        ],
+        "decode": [
+          0,
+          0,
+          726
+        ]
+      },
+      "asm": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "841bdf0c589591bc71dd1ac613e05e77b428f992ff4513f613c212c90a82eece",
+        "output_sha256": "915cb26176032ac2881bc2dbed98f2bfe575e92f1c0370b818cbbf125111f9c0",
+        "prefill": [
+          0,
+          0,
+          242
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 37,
+      "format": "q5",
+      "flag": "--asm-dot",
+      "threads": 4,
+      "batch": 1,
+      "prompt": "Once upon a time",
+      "affinity": "0,1,4,5",
+      "passed": true,
+      "avx2": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "841bdf0c589591bc71dd1ac613e05e77b428f992ff4513f613c212c90a82eece",
+        "output_sha256": "915cb26176032ac2881bc2dbed98f2bfe575e92f1c0370b818cbbf125111f9c0",
+        "prefill": [
+          0,
+          0,
+          1744
+        ],
+        "decode": [
+          0,
+          0,
+          1308
+        ]
+      },
+      "asm": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "841bdf0c589591bc71dd1ac613e05e77b428f992ff4513f613c212c90a82eece",
+        "output_sha256": "915cb26176032ac2881bc2dbed98f2bfe575e92f1c0370b818cbbf125111f9c0",
+        "prefill": [
+          0,
+          1824256,
+          0
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 38,
+      "format": "q5",
+      "flag": "--asm-dot2",
+      "threads": 1,
+      "batch": 32,
+      "prompt": "Once upon a time",
+      "affinity": "2",
+      "passed": true,
+      "avx2": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "841bdf0c589591bc71dd1ac613e05e77b428f992ff4513f613c212c90a82eece",
+        "output_sha256": "915cb26176032ac2881bc2dbed98f2bfe575e92f1c0370b818cbbf125111f9c0",
+        "prefill": [
+          0,
+          0,
+          169
+        ],
+        "decode": [
+          0,
+          0,
+          507
+        ]
+      },
+      "asm": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "841bdf0c589591bc71dd1ac613e05e77b428f992ff4513f613c212c90a82eece",
+        "output_sha256": "915cb26176032ac2881bc2dbed98f2bfe575e92f1c0370b818cbbf125111f9c0",
+        "prefill": [
+          0,
+          0,
+          169
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 39,
+      "format": "q5",
+      "flag": "--asm-dot2",
+      "threads": 2,
+      "batch": 1,
+      "prompt": "Once upon a time",
+      "affinity": "0,4",
+      "passed": true,
+      "avx2": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "841bdf0c589591bc71dd1ac613e05e77b428f992ff4513f613c212c90a82eece",
+        "output_sha256": "915cb26176032ac2881bc2dbed98f2bfe575e92f1c0370b818cbbf125111f9c0",
+        "prefill": [
+          0,
+          0,
+          968
+        ],
+        "decode": [
+          0,
+          0,
+          726
+        ]
+      },
+      "asm": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "841bdf0c589591bc71dd1ac613e05e77b428f992ff4513f613c212c90a82eece",
+        "output_sha256": "915cb26176032ac2881bc2dbed98f2bfe575e92f1c0370b818cbbf125111f9c0",
+        "prefill": [
+          0,
+          1824256,
+          0
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 40,
+      "format": "q5",
+      "flag": "--asm-dot2",
+      "threads": 4,
+      "batch": 32,
+      "prompt": "Once upon a time",
+      "affinity": "0,1,4,5",
+      "passed": true,
+      "avx2": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "841bdf0c589591bc71dd1ac613e05e77b428f992ff4513f613c212c90a82eece",
+        "output_sha256": "915cb26176032ac2881bc2dbed98f2bfe575e92f1c0370b818cbbf125111f9c0",
+        "prefill": [
+          0,
+          0,
+          436
+        ],
+        "decode": [
+          0,
+          0,
+          1308
+        ]
+      },
+      "asm": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "841bdf0c589591bc71dd1ac613e05e77b428f992ff4513f613c212c90a82eece",
+        "output_sha256": "915cb26176032ac2881bc2dbed98f2bfe575e92f1c0370b818cbbf125111f9c0",
+        "prefill": [
+          0,
+          0,
+          436
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 41,
+      "format": "q8",
+      "flag": "--asm-dot",
+      "threads": 1,
+      "batch": 1,
+      "prompt": "São Paulo fica",
+      "affinity": "2",
+      "passed": true,
+      "avx2": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "1c3a024a4268ddb74c0b8b58279d0d61f26374754cb1e5402b2883c0822452b5",
+        "output_sha256": "b1daef3ddd8846841113aa460812aab7dcc53d7a77c12e4d0deaa5b12b22d12d",
+        "prefill": [
+          0,
+          0,
+          676
+        ],
+        "decode": [
+          0,
+          0,
+          507
+        ]
+      },
+      "asm": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "1c3a024a4268ddb74c0b8b58279d0d61f26374754cb1e5402b2883c0822452b5",
+        "output_sha256": "b1daef3ddd8846841113aa460812aab7dcc53d7a77c12e4d0deaa5b12b22d12d",
+        "prefill": [
+          1824256,
+          0,
+          0
+        ],
+        "decode": [
+          1368192,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": 42,
+      "format": "q8",
+      "flag": "--asm-dot",
+      "threads": 1,
+      "batch": 32,
+      "prompt": "São Paulo fica",
+      "affinity": "2",
+      "passed": true,
+      "avx2": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "1c3a024a4268ddb74c0b8b58279d0d61f26374754cb1e5402b2883c0822452b5",
+        "output_sha256": "b1daef3ddd8846841113aa460812aab7dcc53d7a77c12e4d0deaa5b12b22d12d",
+        "prefill": [
+          0,
+          0,
+          169
+        ],
+        "decode": [
+          0,
+          0,
+          507
+        ]
+      },
+      "asm": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "1c3a024a4268ddb74c0b8b58279d0d61f26374754cb1e5402b2883c0822452b5",
+        "output_sha256": "b1daef3ddd8846841113aa460812aab7dcc53d7a77c12e4d0deaa5b12b22d12d",
+        "prefill": [
+          0,
+          0,
+          169
+        ],
+        "decode": [
+          1368192,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": 43,
+      "format": "q8",
+      "flag": "--asm-dot",
+      "threads": 2,
+      "batch": 1,
+      "prompt": "São Paulo fica",
+      "affinity": "0,4",
+      "passed": true,
+      "avx2": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "1c3a024a4268ddb74c0b8b58279d0d61f26374754cb1e5402b2883c0822452b5",
+        "output_sha256": "b1daef3ddd8846841113aa460812aab7dcc53d7a77c12e4d0deaa5b12b22d12d",
+        "prefill": [
+          0,
+          0,
+          968
+        ],
+        "decode": [
+          0,
+          0,
+          726
+        ]
+      },
+      "asm": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "1c3a024a4268ddb74c0b8b58279d0d61f26374754cb1e5402b2883c0822452b5",
+        "output_sha256": "b1daef3ddd8846841113aa460812aab7dcc53d7a77c12e4d0deaa5b12b22d12d",
+        "prefill": [
+          1824256,
+          0,
+          0
+        ],
+        "decode": [
+          1368192,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": 44,
+      "format": "q8",
+      "flag": "--asm-dot",
+      "threads": 4,
+      "batch": 32,
+      "prompt": "São Paulo fica",
+      "affinity": "0,1,4,5",
+      "passed": true,
+      "avx2": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "1c3a024a4268ddb74c0b8b58279d0d61f26374754cb1e5402b2883c0822452b5",
+        "output_sha256": "b1daef3ddd8846841113aa460812aab7dcc53d7a77c12e4d0deaa5b12b22d12d",
+        "prefill": [
+          0,
+          0,
+          436
+        ],
+        "decode": [
+          0,
+          0,
+          1308
+        ]
+      },
+      "asm": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "1c3a024a4268ddb74c0b8b58279d0d61f26374754cb1e5402b2883c0822452b5",
+        "output_sha256": "b1daef3ddd8846841113aa460812aab7dcc53d7a77c12e4d0deaa5b12b22d12d",
+        "prefill": [
+          0,
+          0,
+          436
+        ],
+        "decode": [
+          1368192,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": 45,
+      "format": "q5",
+      "flag": "--asm-dot",
+      "threads": 1,
+      "batch": 32,
+      "prompt": "São Paulo fica",
+      "affinity": "2",
+      "passed": true,
+      "avx2": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "5902340b77312fe8243448aa82c507d6e95879a1f86d01172610e5cb130b09a7",
+        "output_sha256": "b1daef3ddd8846841113aa460812aab7dcc53d7a77c12e4d0deaa5b12b22d12d",
+        "prefill": [
+          0,
+          0,
+          169
+        ],
+        "decode": [
+          0,
+          0,
+          507
+        ]
+      },
+      "asm": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "5902340b77312fe8243448aa82c507d6e95879a1f86d01172610e5cb130b09a7",
+        "output_sha256": "b1daef3ddd8846841113aa460812aab7dcc53d7a77c12e4d0deaa5b12b22d12d",
+        "prefill": [
+          0,
+          0,
+          169
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 46,
+      "format": "q5",
+      "flag": "--asm-dot",
+      "threads": 2,
+      "batch": 1,
+      "prompt": "São Paulo fica",
+      "affinity": "0,4",
+      "passed": true,
+      "avx2": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "5902340b77312fe8243448aa82c507d6e95879a1f86d01172610e5cb130b09a7",
+        "output_sha256": "b1daef3ddd8846841113aa460812aab7dcc53d7a77c12e4d0deaa5b12b22d12d",
+        "prefill": [
+          0,
+          0,
+          968
+        ],
+        "decode": [
+          0,
+          0,
+          726
+        ]
+      },
+      "asm": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "5902340b77312fe8243448aa82c507d6e95879a1f86d01172610e5cb130b09a7",
+        "output_sha256": "b1daef3ddd8846841113aa460812aab7dcc53d7a77c12e4d0deaa5b12b22d12d",
+        "prefill": [
+          0,
+          1824256,
+          0
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 47,
+      "format": "q5",
+      "flag": "--asm-dot",
+      "threads": 4,
+      "batch": 32,
+      "prompt": "São Paulo fica",
+      "affinity": "0,1,4,5",
+      "passed": true,
+      "avx2": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "5902340b77312fe8243448aa82c507d6e95879a1f86d01172610e5cb130b09a7",
+        "output_sha256": "b1daef3ddd8846841113aa460812aab7dcc53d7a77c12e4d0deaa5b12b22d12d",
+        "prefill": [
+          0,
+          0,
+          436
+        ],
+        "decode": [
+          0,
+          0,
+          1308
+        ]
+      },
+      "asm": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "5902340b77312fe8243448aa82c507d6e95879a1f86d01172610e5cb130b09a7",
+        "output_sha256": "b1daef3ddd8846841113aa460812aab7dcc53d7a77c12e4d0deaa5b12b22d12d",
+        "prefill": [
+          0,
+          0,
+          436
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 48,
+      "format": "q5",
+      "flag": "--asm-dot2",
+      "threads": 1,
+      "batch": 1,
+      "prompt": "São Paulo fica",
+      "affinity": "2",
+      "passed": true,
+      "avx2": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "5902340b77312fe8243448aa82c507d6e95879a1f86d01172610e5cb130b09a7",
+        "output_sha256": "b1daef3ddd8846841113aa460812aab7dcc53d7a77c12e4d0deaa5b12b22d12d",
+        "prefill": [
+          0,
+          0,
+          676
+        ],
+        "decode": [
+          0,
+          0,
+          507
+        ]
+      },
+      "asm": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "5902340b77312fe8243448aa82c507d6e95879a1f86d01172610e5cb130b09a7",
+        "output_sha256": "b1daef3ddd8846841113aa460812aab7dcc53d7a77c12e4d0deaa5b12b22d12d",
+        "prefill": [
+          0,
+          1824256,
+          0
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 49,
+      "format": "q5",
+      "flag": "--asm-dot2",
+      "threads": 2,
+      "batch": 32,
+      "prompt": "São Paulo fica",
+      "affinity": "0,4",
+      "passed": true,
+      "avx2": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "5902340b77312fe8243448aa82c507d6e95879a1f86d01172610e5cb130b09a7",
+        "output_sha256": "b1daef3ddd8846841113aa460812aab7dcc53d7a77c12e4d0deaa5b12b22d12d",
+        "prefill": [
+          0,
+          0,
+          242
+        ],
+        "decode": [
+          0,
+          0,
+          726
+        ]
+      },
+      "asm": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "5902340b77312fe8243448aa82c507d6e95879a1f86d01172610e5cb130b09a7",
+        "output_sha256": "b1daef3ddd8846841113aa460812aab7dcc53d7a77c12e4d0deaa5b12b22d12d",
+        "prefill": [
+          0,
+          0,
+          242
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 50,
+      "format": "q5",
+      "flag": "--asm-dot2",
+      "threads": 4,
+      "batch": 1,
+      "prompt": "São Paulo fica",
+      "affinity": "0,1,4,5",
+      "passed": true,
+      "avx2": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "5902340b77312fe8243448aa82c507d6e95879a1f86d01172610e5cb130b09a7",
+        "output_sha256": "b1daef3ddd8846841113aa460812aab7dcc53d7a77c12e4d0deaa5b12b22d12d",
+        "prefill": [
+          0,
+          0,
+          1744
+        ],
+        "decode": [
+          0,
+          0,
+          1308
+        ]
+      },
+      "asm": {
+        "positions": 7,
+        "generated": 4,
+        "trace_sha256": "5902340b77312fe8243448aa82c507d6e95879a1f86d01172610e5cb130b09a7",
+        "output_sha256": "b1daef3ddd8846841113aa460812aab7dcc53d7a77c12e4d0deaa5b12b22d12d",
+        "prefill": [
+          0,
+          1824256,
+          0
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 51,
+      "format": "q8",
+      "flag": "--asm-dot",
+      "threads": 1,
+      "batch": 1,
+      "prompt": "Hoje vou explicar",
+      "affinity": "2",
+      "passed": true,
+      "avx2": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "1194594b323c623882f4103903e4d394806cb3911c44367b8bb83abeebb713d4",
+        "output_sha256": "ac7a5fa13516baf6baedbf4e9992a660eda86ca690b7779b2c2773c249cb5c57",
+        "prefill": [
+          0,
+          0,
+          845
+        ],
+        "decode": [
+          0,
+          0,
+          507
+        ]
+      },
+      "asm": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "1194594b323c623882f4103903e4d394806cb3911c44367b8bb83abeebb713d4",
+        "output_sha256": "ac7a5fa13516baf6baedbf4e9992a660eda86ca690b7779b2c2773c249cb5c57",
+        "prefill": [
+          2280320,
+          0,
+          0
+        ],
+        "decode": [
+          1368192,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": 52,
+      "format": "q8",
+      "flag": "--asm-dot",
+      "threads": 1,
+      "batch": 32,
+      "prompt": "Hoje vou explicar",
+      "affinity": "2",
+      "passed": true,
+      "avx2": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "1194594b323c623882f4103903e4d394806cb3911c44367b8bb83abeebb713d4",
+        "output_sha256": "ac7a5fa13516baf6baedbf4e9992a660eda86ca690b7779b2c2773c249cb5c57",
+        "prefill": [
+          0,
+          0,
+          169
+        ],
+        "decode": [
+          0,
+          0,
+          507
+        ]
+      },
+      "asm": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "1194594b323c623882f4103903e4d394806cb3911c44367b8bb83abeebb713d4",
+        "output_sha256": "ac7a5fa13516baf6baedbf4e9992a660eda86ca690b7779b2c2773c249cb5c57",
+        "prefill": [
+          0,
+          0,
+          169
+        ],
+        "decode": [
+          1368192,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": 53,
+      "format": "q8",
+      "flag": "--asm-dot",
+      "threads": 2,
+      "batch": 32,
+      "prompt": "Hoje vou explicar",
+      "affinity": "0,4",
+      "passed": true,
+      "avx2": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "1194594b323c623882f4103903e4d394806cb3911c44367b8bb83abeebb713d4",
+        "output_sha256": "ac7a5fa13516baf6baedbf4e9992a660eda86ca690b7779b2c2773c249cb5c57",
+        "prefill": [
+          0,
+          0,
+          242
+        ],
+        "decode": [
+          0,
+          0,
+          726
+        ]
+      },
+      "asm": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "1194594b323c623882f4103903e4d394806cb3911c44367b8bb83abeebb713d4",
+        "output_sha256": "ac7a5fa13516baf6baedbf4e9992a660eda86ca690b7779b2c2773c249cb5c57",
+        "prefill": [
+          0,
+          0,
+          242
+        ],
+        "decode": [
+          1368192,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": 54,
+      "format": "q8",
+      "flag": "--asm-dot",
+      "threads": 4,
+      "batch": 1,
+      "prompt": "Hoje vou explicar",
+      "affinity": "0,1,4,5",
+      "passed": true,
+      "avx2": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "1194594b323c623882f4103903e4d394806cb3911c44367b8bb83abeebb713d4",
+        "output_sha256": "ac7a5fa13516baf6baedbf4e9992a660eda86ca690b7779b2c2773c249cb5c57",
+        "prefill": [
+          0,
+          0,
+          2180
+        ],
+        "decode": [
+          0,
+          0,
+          1308
+        ]
+      },
+      "asm": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "1194594b323c623882f4103903e4d394806cb3911c44367b8bb83abeebb713d4",
+        "output_sha256": "ac7a5fa13516baf6baedbf4e9992a660eda86ca690b7779b2c2773c249cb5c57",
+        "prefill": [
+          2280320,
+          0,
+          0
+        ],
+        "decode": [
+          1368192,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": 55,
+      "format": "q5",
+      "flag": "--asm-dot",
+      "threads": 1,
+      "batch": 1,
+      "prompt": "Hoje vou explicar",
+      "affinity": "2",
+      "passed": true,
+      "avx2": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "6465a5ef2953a0940bc9e8da9579cf8dbf58863cb5fa8f3d8dce97e4b86cff67",
+        "output_sha256": "3ad1debd9e41b75b36cceaf63c8c50dd96c649f617dc351a3615f00ab30938f1",
+        "prefill": [
+          0,
+          0,
+          845
+        ],
+        "decode": [
+          0,
+          0,
+          507
+        ]
+      },
+      "asm": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "6465a5ef2953a0940bc9e8da9579cf8dbf58863cb5fa8f3d8dce97e4b86cff67",
+        "output_sha256": "3ad1debd9e41b75b36cceaf63c8c50dd96c649f617dc351a3615f00ab30938f1",
+        "prefill": [
+          0,
+          2280320,
+          0
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 56,
+      "format": "q5",
+      "flag": "--asm-dot",
+      "threads": 2,
+      "batch": 32,
+      "prompt": "Hoje vou explicar",
+      "affinity": "0,4",
+      "passed": true,
+      "avx2": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "6465a5ef2953a0940bc9e8da9579cf8dbf58863cb5fa8f3d8dce97e4b86cff67",
+        "output_sha256": "3ad1debd9e41b75b36cceaf63c8c50dd96c649f617dc351a3615f00ab30938f1",
+        "prefill": [
+          0,
+          0,
+          242
+        ],
+        "decode": [
+          0,
+          0,
+          726
+        ]
+      },
+      "asm": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "6465a5ef2953a0940bc9e8da9579cf8dbf58863cb5fa8f3d8dce97e4b86cff67",
+        "output_sha256": "3ad1debd9e41b75b36cceaf63c8c50dd96c649f617dc351a3615f00ab30938f1",
+        "prefill": [
+          0,
+          0,
+          242
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 57,
+      "format": "q5",
+      "flag": "--asm-dot",
+      "threads": 4,
+      "batch": 1,
+      "prompt": "Hoje vou explicar",
+      "affinity": "0,1,4,5",
+      "passed": true,
+      "avx2": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "6465a5ef2953a0940bc9e8da9579cf8dbf58863cb5fa8f3d8dce97e4b86cff67",
+        "output_sha256": "3ad1debd9e41b75b36cceaf63c8c50dd96c649f617dc351a3615f00ab30938f1",
+        "prefill": [
+          0,
+          0,
+          2180
+        ],
+        "decode": [
+          0,
+          0,
+          1308
+        ]
+      },
+      "asm": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "6465a5ef2953a0940bc9e8da9579cf8dbf58863cb5fa8f3d8dce97e4b86cff67",
+        "output_sha256": "3ad1debd9e41b75b36cceaf63c8c50dd96c649f617dc351a3615f00ab30938f1",
+        "prefill": [
+          0,
+          2280320,
+          0
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 58,
+      "format": "q5",
+      "flag": "--asm-dot2",
+      "threads": 1,
+      "batch": 32,
+      "prompt": "Hoje vou explicar",
+      "affinity": "2",
+      "passed": true,
+      "avx2": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "6465a5ef2953a0940bc9e8da9579cf8dbf58863cb5fa8f3d8dce97e4b86cff67",
+        "output_sha256": "3ad1debd9e41b75b36cceaf63c8c50dd96c649f617dc351a3615f00ab30938f1",
+        "prefill": [
+          0,
+          0,
+          169
+        ],
+        "decode": [
+          0,
+          0,
+          507
+        ]
+      },
+      "asm": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "6465a5ef2953a0940bc9e8da9579cf8dbf58863cb5fa8f3d8dce97e4b86cff67",
+        "output_sha256": "3ad1debd9e41b75b36cceaf63c8c50dd96c649f617dc351a3615f00ab30938f1",
+        "prefill": [
+          0,
+          0,
+          169
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 59,
+      "format": "q5",
+      "flag": "--asm-dot2",
+      "threads": 2,
+      "batch": 1,
+      "prompt": "Hoje vou explicar",
+      "affinity": "0,4",
+      "passed": true,
+      "avx2": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "6465a5ef2953a0940bc9e8da9579cf8dbf58863cb5fa8f3d8dce97e4b86cff67",
+        "output_sha256": "3ad1debd9e41b75b36cceaf63c8c50dd96c649f617dc351a3615f00ab30938f1",
+        "prefill": [
+          0,
+          0,
+          1210
+        ],
+        "decode": [
+          0,
+          0,
+          726
+        ]
+      },
+      "asm": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "6465a5ef2953a0940bc9e8da9579cf8dbf58863cb5fa8f3d8dce97e4b86cff67",
+        "output_sha256": "3ad1debd9e41b75b36cceaf63c8c50dd96c649f617dc351a3615f00ab30938f1",
+        "prefill": [
+          0,
+          2280320,
+          0
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 60,
+      "format": "q5",
+      "flag": "--asm-dot2",
+      "threads": 4,
+      "batch": 32,
+      "prompt": "Hoje vou explicar",
+      "affinity": "0,1,4,5",
+      "passed": true,
+      "avx2": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "6465a5ef2953a0940bc9e8da9579cf8dbf58863cb5fa8f3d8dce97e4b86cff67",
+        "output_sha256": "3ad1debd9e41b75b36cceaf63c8c50dd96c649f617dc351a3615f00ab30938f1",
+        "prefill": [
+          0,
+          0,
+          436
+        ],
+        "decode": [
+          0,
+          0,
+          1308
+        ]
+      },
+      "asm": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "6465a5ef2953a0940bc9e8da9579cf8dbf58863cb5fa8f3d8dce97e4b86cff67",
+        "output_sha256": "3ad1debd9e41b75b36cceaf63c8c50dd96c649f617dc351a3615f00ab30938f1",
+        "prefill": [
+          0,
+          0,
+          436
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 61,
+      "format": "q8",
+      "flag": "--asm-dot",
+      "threads": 1,
+      "batch": 1,
+      "prompt": "def soma(a, b):",
+      "affinity": "2",
+      "passed": true,
+      "avx2": {
+        "positions": 9,
+        "generated": 4,
+        "trace_sha256": "07a6d691f688a74e56a358ceedb26980616ed4cf9fbf2741832289cb46160659",
+        "output_sha256": "e9c81edbe2c77c614d5f3e40fac6d9cc002fd2aaa9910995c5070972003d65c9",
+        "prefill": [
+          0,
+          0,
+          1014
+        ],
+        "decode": [
+          0,
+          0,
+          507
+        ]
+      },
+      "asm": {
+        "positions": 9,
+        "generated": 4,
+        "trace_sha256": "07a6d691f688a74e56a358ceedb26980616ed4cf9fbf2741832289cb46160659",
+        "output_sha256": "e9c81edbe2c77c614d5f3e40fac6d9cc002fd2aaa9910995c5070972003d65c9",
+        "prefill": [
+          2736384,
+          0,
+          0
+        ],
+        "decode": [
+          1368192,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": 62,
+      "format": "q8",
+      "flag": "--asm-dot",
+      "threads": 1,
+      "batch": 32,
+      "prompt": "def soma(a, b):",
+      "affinity": "2",
+      "passed": true,
+      "avx2": {
+        "positions": 9,
+        "generated": 4,
+        "trace_sha256": "07a6d691f688a74e56a358ceedb26980616ed4cf9fbf2741832289cb46160659",
+        "output_sha256": "e9c81edbe2c77c614d5f3e40fac6d9cc002fd2aaa9910995c5070972003d65c9",
+        "prefill": [
+          0,
+          0,
+          169
+        ],
+        "decode": [
+          0,
+          0,
+          507
+        ]
+      },
+      "asm": {
+        "positions": 9,
+        "generated": 4,
+        "trace_sha256": "07a6d691f688a74e56a358ceedb26980616ed4cf9fbf2741832289cb46160659",
+        "output_sha256": "e9c81edbe2c77c614d5f3e40fac6d9cc002fd2aaa9910995c5070972003d65c9",
+        "prefill": [
+          0,
+          0,
+          169
+        ],
+        "decode": [
+          1368192,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": 63,
+      "format": "q8",
+      "flag": "--asm-dot",
+      "threads": 2,
+      "batch": 1,
+      "prompt": "def soma(a, b):",
+      "affinity": "0,4",
+      "passed": true,
+      "avx2": {
+        "positions": 9,
+        "generated": 4,
+        "trace_sha256": "07a6d691f688a74e56a358ceedb26980616ed4cf9fbf2741832289cb46160659",
+        "output_sha256": "e9c81edbe2c77c614d5f3e40fac6d9cc002fd2aaa9910995c5070972003d65c9",
+        "prefill": [
+          0,
+          0,
+          1452
+        ],
+        "decode": [
+          0,
+          0,
+          726
+        ]
+      },
+      "asm": {
+        "positions": 9,
+        "generated": 4,
+        "trace_sha256": "07a6d691f688a74e56a358ceedb26980616ed4cf9fbf2741832289cb46160659",
+        "output_sha256": "e9c81edbe2c77c614d5f3e40fac6d9cc002fd2aaa9910995c5070972003d65c9",
+        "prefill": [
+          2736384,
+          0,
+          0
+        ],
+        "decode": [
+          1368192,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": 64,
+      "format": "q8",
+      "flag": "--asm-dot",
+      "threads": 4,
+      "batch": 32,
+      "prompt": "def soma(a, b):",
+      "affinity": "0,1,4,5",
+      "passed": true,
+      "avx2": {
+        "positions": 9,
+        "generated": 4,
+        "trace_sha256": "07a6d691f688a74e56a358ceedb26980616ed4cf9fbf2741832289cb46160659",
+        "output_sha256": "e9c81edbe2c77c614d5f3e40fac6d9cc002fd2aaa9910995c5070972003d65c9",
+        "prefill": [
+          0,
+          0,
+          436
+        ],
+        "decode": [
+          0,
+          0,
+          1308
+        ]
+      },
+      "asm": {
+        "positions": 9,
+        "generated": 4,
+        "trace_sha256": "07a6d691f688a74e56a358ceedb26980616ed4cf9fbf2741832289cb46160659",
+        "output_sha256": "e9c81edbe2c77c614d5f3e40fac6d9cc002fd2aaa9910995c5070972003d65c9",
+        "prefill": [
+          0,
+          0,
+          436
+        ],
+        "decode": [
+          1368192,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": 65,
+      "format": "q5",
+      "flag": "--asm-dot",
+      "threads": 1,
+      "batch": 32,
+      "prompt": "def soma(a, b):",
+      "affinity": "2",
+      "passed": true,
+      "avx2": {
+        "positions": 9,
+        "generated": 4,
+        "trace_sha256": "546dbae2d8fa8b28f2d45fd016afe1a8d72e7797774864d6c706b9ef21d7445e",
+        "output_sha256": "e9c81edbe2c77c614d5f3e40fac6d9cc002fd2aaa9910995c5070972003d65c9",
+        "prefill": [
+          0,
+          0,
+          169
+        ],
+        "decode": [
+          0,
+          0,
+          507
+        ]
+      },
+      "asm": {
+        "positions": 9,
+        "generated": 4,
+        "trace_sha256": "546dbae2d8fa8b28f2d45fd016afe1a8d72e7797774864d6c706b9ef21d7445e",
+        "output_sha256": "e9c81edbe2c77c614d5f3e40fac6d9cc002fd2aaa9910995c5070972003d65c9",
+        "prefill": [
+          0,
+          0,
+          169
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 66,
+      "format": "q5",
+      "flag": "--asm-dot",
+      "threads": 2,
+      "batch": 1,
+      "prompt": "def soma(a, b):",
+      "affinity": "0,4",
+      "passed": true,
+      "avx2": {
+        "positions": 9,
+        "generated": 4,
+        "trace_sha256": "546dbae2d8fa8b28f2d45fd016afe1a8d72e7797774864d6c706b9ef21d7445e",
+        "output_sha256": "e9c81edbe2c77c614d5f3e40fac6d9cc002fd2aaa9910995c5070972003d65c9",
+        "prefill": [
+          0,
+          0,
+          1452
+        ],
+        "decode": [
+          0,
+          0,
+          726
+        ]
+      },
+      "asm": {
+        "positions": 9,
+        "generated": 4,
+        "trace_sha256": "546dbae2d8fa8b28f2d45fd016afe1a8d72e7797774864d6c706b9ef21d7445e",
+        "output_sha256": "e9c81edbe2c77c614d5f3e40fac6d9cc002fd2aaa9910995c5070972003d65c9",
+        "prefill": [
+          0,
+          2736384,
+          0
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 67,
+      "format": "q5",
+      "flag": "--asm-dot",
+      "threads": 4,
+      "batch": 32,
+      "prompt": "def soma(a, b):",
+      "affinity": "0,1,4,5",
+      "passed": true,
+      "avx2": {
+        "positions": 9,
+        "generated": 4,
+        "trace_sha256": "546dbae2d8fa8b28f2d45fd016afe1a8d72e7797774864d6c706b9ef21d7445e",
+        "output_sha256": "e9c81edbe2c77c614d5f3e40fac6d9cc002fd2aaa9910995c5070972003d65c9",
+        "prefill": [
+          0,
+          0,
+          436
+        ],
+        "decode": [
+          0,
+          0,
+          1308
+        ]
+      },
+      "asm": {
+        "positions": 9,
+        "generated": 4,
+        "trace_sha256": "546dbae2d8fa8b28f2d45fd016afe1a8d72e7797774864d6c706b9ef21d7445e",
+        "output_sha256": "e9c81edbe2c77c614d5f3e40fac6d9cc002fd2aaa9910995c5070972003d65c9",
+        "prefill": [
+          0,
+          0,
+          436
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 68,
+      "format": "q5",
+      "flag": "--asm-dot2",
+      "threads": 1,
+      "batch": 1,
+      "prompt": "def soma(a, b):",
+      "affinity": "2",
+      "passed": true,
+      "avx2": {
+        "positions": 9,
+        "generated": 4,
+        "trace_sha256": "546dbae2d8fa8b28f2d45fd016afe1a8d72e7797774864d6c706b9ef21d7445e",
+        "output_sha256": "e9c81edbe2c77c614d5f3e40fac6d9cc002fd2aaa9910995c5070972003d65c9",
+        "prefill": [
+          0,
+          0,
+          1014
+        ],
+        "decode": [
+          0,
+          0,
+          507
+        ]
+      },
+      "asm": {
+        "positions": 9,
+        "generated": 4,
+        "trace_sha256": "546dbae2d8fa8b28f2d45fd016afe1a8d72e7797774864d6c706b9ef21d7445e",
+        "output_sha256": "e9c81edbe2c77c614d5f3e40fac6d9cc002fd2aaa9910995c5070972003d65c9",
+        "prefill": [
+          0,
+          2736384,
+          0
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 69,
+      "format": "q5",
+      "flag": "--asm-dot2",
+      "threads": 2,
+      "batch": 32,
+      "prompt": "def soma(a, b):",
+      "affinity": "0,4",
+      "passed": true,
+      "avx2": {
+        "positions": 9,
+        "generated": 4,
+        "trace_sha256": "546dbae2d8fa8b28f2d45fd016afe1a8d72e7797774864d6c706b9ef21d7445e",
+        "output_sha256": "e9c81edbe2c77c614d5f3e40fac6d9cc002fd2aaa9910995c5070972003d65c9",
+        "prefill": [
+          0,
+          0,
+          242
+        ],
+        "decode": [
+          0,
+          0,
+          726
+        ]
+      },
+      "asm": {
+        "positions": 9,
+        "generated": 4,
+        "trace_sha256": "546dbae2d8fa8b28f2d45fd016afe1a8d72e7797774864d6c706b9ef21d7445e",
+        "output_sha256": "e9c81edbe2c77c614d5f3e40fac6d9cc002fd2aaa9910995c5070972003d65c9",
+        "prefill": [
+          0,
+          0,
+          242
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 70,
+      "format": "q5",
+      "flag": "--asm-dot2",
+      "threads": 4,
+      "batch": 1,
+      "prompt": "def soma(a, b):",
+      "affinity": "0,1,4,5",
+      "passed": true,
+      "avx2": {
+        "positions": 9,
+        "generated": 4,
+        "trace_sha256": "546dbae2d8fa8b28f2d45fd016afe1a8d72e7797774864d6c706b9ef21d7445e",
+        "output_sha256": "e9c81edbe2c77c614d5f3e40fac6d9cc002fd2aaa9910995c5070972003d65c9",
+        "prefill": [
+          0,
+          0,
+          2616
+        ],
+        "decode": [
+          0,
+          0,
+          1308
+        ]
+      },
+      "asm": {
+        "positions": 9,
+        "generated": 4,
+        "trace_sha256": "546dbae2d8fa8b28f2d45fd016afe1a8d72e7797774864d6c706b9ef21d7445e",
+        "output_sha256": "e9c81edbe2c77c614d5f3e40fac6d9cc002fd2aaa9910995c5070972003d65c9",
+        "prefill": [
+          0,
+          2736384,
+          0
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 71,
+      "format": "q8",
+      "flag": "--asm-dot",
+      "threads": 1,
+      "batch": 1,
+      "prompt": "1, 2, 3,",
+      "affinity": "2",
+      "passed": true,
+      "avx2": {
+        "positions": 11,
+        "generated": 4,
+        "trace_sha256": "103bf722fe9649ab5a35e19864bb66c130b891b992263cdb86e4258d2ca11452",
+        "output_sha256": "c04d32822393b0bbf55f9a1093e35c00cb63396e2db7e249b0c3a63f3d216853",
+        "prefill": [
+          0,
+          0,
+          1352
+        ],
+        "decode": [
+          0,
+          0,
+          507
+        ]
+      },
+      "asm": {
+        "positions": 11,
+        "generated": 4,
+        "trace_sha256": "103bf722fe9649ab5a35e19864bb66c130b891b992263cdb86e4258d2ca11452",
+        "output_sha256": "c04d32822393b0bbf55f9a1093e35c00cb63396e2db7e249b0c3a63f3d216853",
+        "prefill": [
+          3648512,
+          0,
+          0
+        ],
+        "decode": [
+          1368192,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": 72,
+      "format": "q8",
+      "flag": "--asm-dot",
+      "threads": 1,
+      "batch": 32,
+      "prompt": "1, 2, 3,",
+      "affinity": "2",
+      "passed": true,
+      "avx2": {
+        "positions": 11,
+        "generated": 4,
+        "trace_sha256": "103bf722fe9649ab5a35e19864bb66c130b891b992263cdb86e4258d2ca11452",
+        "output_sha256": "c04d32822393b0bbf55f9a1093e35c00cb63396e2db7e249b0c3a63f3d216853",
+        "prefill": [
+          0,
+          0,
+          169
+        ],
+        "decode": [
+          0,
+          0,
+          507
+        ]
+      },
+      "asm": {
+        "positions": 11,
+        "generated": 4,
+        "trace_sha256": "103bf722fe9649ab5a35e19864bb66c130b891b992263cdb86e4258d2ca11452",
+        "output_sha256": "c04d32822393b0bbf55f9a1093e35c00cb63396e2db7e249b0c3a63f3d216853",
+        "prefill": [
+          0,
+          0,
+          169
+        ],
+        "decode": [
+          1368192,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": 73,
+      "format": "q8",
+      "flag": "--asm-dot",
+      "threads": 2,
+      "batch": 32,
+      "prompt": "1, 2, 3,",
+      "affinity": "0,4",
+      "passed": true,
+      "avx2": {
+        "positions": 11,
+        "generated": 4,
+        "trace_sha256": "103bf722fe9649ab5a35e19864bb66c130b891b992263cdb86e4258d2ca11452",
+        "output_sha256": "c04d32822393b0bbf55f9a1093e35c00cb63396e2db7e249b0c3a63f3d216853",
+        "prefill": [
+          0,
+          0,
+          242
+        ],
+        "decode": [
+          0,
+          0,
+          726
+        ]
+      },
+      "asm": {
+        "positions": 11,
+        "generated": 4,
+        "trace_sha256": "103bf722fe9649ab5a35e19864bb66c130b891b992263cdb86e4258d2ca11452",
+        "output_sha256": "c04d32822393b0bbf55f9a1093e35c00cb63396e2db7e249b0c3a63f3d216853",
+        "prefill": [
+          0,
+          0,
+          242
+        ],
+        "decode": [
+          1368192,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": 74,
+      "format": "q8",
+      "flag": "--asm-dot",
+      "threads": 4,
+      "batch": 1,
+      "prompt": "1, 2, 3,",
+      "affinity": "0,1,4,5",
+      "passed": true,
+      "avx2": {
+        "positions": 11,
+        "generated": 4,
+        "trace_sha256": "103bf722fe9649ab5a35e19864bb66c130b891b992263cdb86e4258d2ca11452",
+        "output_sha256": "c04d32822393b0bbf55f9a1093e35c00cb63396e2db7e249b0c3a63f3d216853",
+        "prefill": [
+          0,
+          0,
+          3488
+        ],
+        "decode": [
+          0,
+          0,
+          1308
+        ]
+      },
+      "asm": {
+        "positions": 11,
+        "generated": 4,
+        "trace_sha256": "103bf722fe9649ab5a35e19864bb66c130b891b992263cdb86e4258d2ca11452",
+        "output_sha256": "c04d32822393b0bbf55f9a1093e35c00cb63396e2db7e249b0c3a63f3d216853",
+        "prefill": [
+          3648512,
+          0,
+          0
+        ],
+        "decode": [
+          1368192,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": 75,
+      "format": "q5",
+      "flag": "--asm-dot",
+      "threads": 1,
+      "batch": 1,
+      "prompt": "1, 2, 3,",
+      "affinity": "2",
+      "passed": true,
+      "avx2": {
+        "positions": 11,
+        "generated": 4,
+        "trace_sha256": "41eafaa6522de35ad471742937d2eca40608bc2daef4982288599c19f9d39cd9",
+        "output_sha256": "c04d32822393b0bbf55f9a1093e35c00cb63396e2db7e249b0c3a63f3d216853",
+        "prefill": [
+          0,
+          0,
+          1352
+        ],
+        "decode": [
+          0,
+          0,
+          507
+        ]
+      },
+      "asm": {
+        "positions": 11,
+        "generated": 4,
+        "trace_sha256": "41eafaa6522de35ad471742937d2eca40608bc2daef4982288599c19f9d39cd9",
+        "output_sha256": "c04d32822393b0bbf55f9a1093e35c00cb63396e2db7e249b0c3a63f3d216853",
+        "prefill": [
+          0,
+          3648512,
+          0
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 76,
+      "format": "q5",
+      "flag": "--asm-dot",
+      "threads": 2,
+      "batch": 32,
+      "prompt": "1, 2, 3,",
+      "affinity": "0,4",
+      "passed": true,
+      "avx2": {
+        "positions": 11,
+        "generated": 4,
+        "trace_sha256": "41eafaa6522de35ad471742937d2eca40608bc2daef4982288599c19f9d39cd9",
+        "output_sha256": "c04d32822393b0bbf55f9a1093e35c00cb63396e2db7e249b0c3a63f3d216853",
+        "prefill": [
+          0,
+          0,
+          242
+        ],
+        "decode": [
+          0,
+          0,
+          726
+        ]
+      },
+      "asm": {
+        "positions": 11,
+        "generated": 4,
+        "trace_sha256": "41eafaa6522de35ad471742937d2eca40608bc2daef4982288599c19f9d39cd9",
+        "output_sha256": "c04d32822393b0bbf55f9a1093e35c00cb63396e2db7e249b0c3a63f3d216853",
+        "prefill": [
+          0,
+          0,
+          242
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 77,
+      "format": "q5",
+      "flag": "--asm-dot",
+      "threads": 4,
+      "batch": 1,
+      "prompt": "1, 2, 3,",
+      "affinity": "0,1,4,5",
+      "passed": true,
+      "avx2": {
+        "positions": 11,
+        "generated": 4,
+        "trace_sha256": "41eafaa6522de35ad471742937d2eca40608bc2daef4982288599c19f9d39cd9",
+        "output_sha256": "c04d32822393b0bbf55f9a1093e35c00cb63396e2db7e249b0c3a63f3d216853",
+        "prefill": [
+          0,
+          0,
+          3488
+        ],
+        "decode": [
+          0,
+          0,
+          1308
+        ]
+      },
+      "asm": {
+        "positions": 11,
+        "generated": 4,
+        "trace_sha256": "41eafaa6522de35ad471742937d2eca40608bc2daef4982288599c19f9d39cd9",
+        "output_sha256": "c04d32822393b0bbf55f9a1093e35c00cb63396e2db7e249b0c3a63f3d216853",
+        "prefill": [
+          0,
+          3648512,
+          0
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 78,
+      "format": "q5",
+      "flag": "--asm-dot2",
+      "threads": 1,
+      "batch": 32,
+      "prompt": "1, 2, 3,",
+      "affinity": "2",
+      "passed": true,
+      "avx2": {
+        "positions": 11,
+        "generated": 4,
+        "trace_sha256": "41eafaa6522de35ad471742937d2eca40608bc2daef4982288599c19f9d39cd9",
+        "output_sha256": "c04d32822393b0bbf55f9a1093e35c00cb63396e2db7e249b0c3a63f3d216853",
+        "prefill": [
+          0,
+          0,
+          169
+        ],
+        "decode": [
+          0,
+          0,
+          507
+        ]
+      },
+      "asm": {
+        "positions": 11,
+        "generated": 4,
+        "trace_sha256": "41eafaa6522de35ad471742937d2eca40608bc2daef4982288599c19f9d39cd9",
+        "output_sha256": "c04d32822393b0bbf55f9a1093e35c00cb63396e2db7e249b0c3a63f3d216853",
+        "prefill": [
+          0,
+          0,
+          169
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 79,
+      "format": "q5",
+      "flag": "--asm-dot2",
+      "threads": 2,
+      "batch": 1,
+      "prompt": "1, 2, 3,",
+      "affinity": "0,4",
+      "passed": true,
+      "avx2": {
+        "positions": 11,
+        "generated": 4,
+        "trace_sha256": "41eafaa6522de35ad471742937d2eca40608bc2daef4982288599c19f9d39cd9",
+        "output_sha256": "c04d32822393b0bbf55f9a1093e35c00cb63396e2db7e249b0c3a63f3d216853",
+        "prefill": [
+          0,
+          0,
+          1936
+        ],
+        "decode": [
+          0,
+          0,
+          726
+        ]
+      },
+      "asm": {
+        "positions": 11,
+        "generated": 4,
+        "trace_sha256": "41eafaa6522de35ad471742937d2eca40608bc2daef4982288599c19f9d39cd9",
+        "output_sha256": "c04d32822393b0bbf55f9a1093e35c00cb63396e2db7e249b0c3a63f3d216853",
+        "prefill": [
+          0,
+          3648512,
+          0
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 80,
+      "format": "q5",
+      "flag": "--asm-dot2",
+      "threads": 4,
+      "batch": 32,
+      "prompt": "1, 2, 3,",
+      "affinity": "0,1,4,5",
+      "passed": true,
+      "avx2": {
+        "positions": 11,
+        "generated": 4,
+        "trace_sha256": "41eafaa6522de35ad471742937d2eca40608bc2daef4982288599c19f9d39cd9",
+        "output_sha256": "c04d32822393b0bbf55f9a1093e35c00cb63396e2db7e249b0c3a63f3d216853",
+        "prefill": [
+          0,
+          0,
+          436
+        ],
+        "decode": [
+          0,
+          0,
+          1308
+        ]
+      },
+      "asm": {
+        "positions": 11,
+        "generated": 4,
+        "trace_sha256": "41eafaa6522de35ad471742937d2eca40608bc2daef4982288599c19f9d39cd9",
+        "output_sha256": "c04d32822393b0bbf55f9a1093e35c00cb63396e2db7e249b0c3a63f3d216853",
+        "prefill": [
+          0,
+          0,
+          436
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 81,
+      "format": "q8",
+      "flag": "--asm-dot",
+      "threads": 1,
+      "batch": 1,
+      "prompt": "A água ferve a",
+      "affinity": "2",
+      "passed": true,
+      "avx2": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "47451f681a3585f2e698e43419e7caea66e61559bb0a6be37c4fde36da46a9c8",
+        "output_sha256": "31cf2bbfc8aee3f64bd798fc7b45a67af32633a108ac233f5658c1c6977cbdca",
+        "prefill": [
+          0,
+          0,
+          845
+        ],
+        "decode": [
+          0,
+          0,
+          507
+        ]
+      },
+      "asm": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "47451f681a3585f2e698e43419e7caea66e61559bb0a6be37c4fde36da46a9c8",
+        "output_sha256": "31cf2bbfc8aee3f64bd798fc7b45a67af32633a108ac233f5658c1c6977cbdca",
+        "prefill": [
+          2280320,
+          0,
+          0
+        ],
+        "decode": [
+          1368192,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": 82,
+      "format": "q8",
+      "flag": "--asm-dot",
+      "threads": 1,
+      "batch": 32,
+      "prompt": "A água ferve a",
+      "affinity": "2",
+      "passed": true,
+      "avx2": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "47451f681a3585f2e698e43419e7caea66e61559bb0a6be37c4fde36da46a9c8",
+        "output_sha256": "31cf2bbfc8aee3f64bd798fc7b45a67af32633a108ac233f5658c1c6977cbdca",
+        "prefill": [
+          0,
+          0,
+          169
+        ],
+        "decode": [
+          0,
+          0,
+          507
+        ]
+      },
+      "asm": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "47451f681a3585f2e698e43419e7caea66e61559bb0a6be37c4fde36da46a9c8",
+        "output_sha256": "31cf2bbfc8aee3f64bd798fc7b45a67af32633a108ac233f5658c1c6977cbdca",
+        "prefill": [
+          0,
+          0,
+          169
+        ],
+        "decode": [
+          1368192,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": 83,
+      "format": "q8",
+      "flag": "--asm-dot",
+      "threads": 2,
+      "batch": 1,
+      "prompt": "A água ferve a",
+      "affinity": "0,4",
+      "passed": true,
+      "avx2": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "47451f681a3585f2e698e43419e7caea66e61559bb0a6be37c4fde36da46a9c8",
+        "output_sha256": "31cf2bbfc8aee3f64bd798fc7b45a67af32633a108ac233f5658c1c6977cbdca",
+        "prefill": [
+          0,
+          0,
+          1210
+        ],
+        "decode": [
+          0,
+          0,
+          726
+        ]
+      },
+      "asm": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "47451f681a3585f2e698e43419e7caea66e61559bb0a6be37c4fde36da46a9c8",
+        "output_sha256": "31cf2bbfc8aee3f64bd798fc7b45a67af32633a108ac233f5658c1c6977cbdca",
+        "prefill": [
+          2280320,
+          0,
+          0
+        ],
+        "decode": [
+          1368192,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": 84,
+      "format": "q8",
+      "flag": "--asm-dot",
+      "threads": 4,
+      "batch": 32,
+      "prompt": "A água ferve a",
+      "affinity": "0,1,4,5",
+      "passed": true,
+      "avx2": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "47451f681a3585f2e698e43419e7caea66e61559bb0a6be37c4fde36da46a9c8",
+        "output_sha256": "31cf2bbfc8aee3f64bd798fc7b45a67af32633a108ac233f5658c1c6977cbdca",
+        "prefill": [
+          0,
+          0,
+          436
+        ],
+        "decode": [
+          0,
+          0,
+          1308
+        ]
+      },
+      "asm": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "47451f681a3585f2e698e43419e7caea66e61559bb0a6be37c4fde36da46a9c8",
+        "output_sha256": "31cf2bbfc8aee3f64bd798fc7b45a67af32633a108ac233f5658c1c6977cbdca",
+        "prefill": [
+          0,
+          0,
+          436
+        ],
+        "decode": [
+          1368192,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": 85,
+      "format": "q5",
+      "flag": "--asm-dot",
+      "threads": 1,
+      "batch": 32,
+      "prompt": "A água ferve a",
+      "affinity": "2",
+      "passed": true,
+      "avx2": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "bdc2fe70f3c5221bd6ede825bad2602076bddf98b9ed724b06a21e967769003f",
+        "output_sha256": "de05c2f7a522ca99f5761f68f3d87f510900c2c63a025f8c3109e287ac20a243",
+        "prefill": [
+          0,
+          0,
+          169
+        ],
+        "decode": [
+          0,
+          0,
+          507
+        ]
+      },
+      "asm": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "bdc2fe70f3c5221bd6ede825bad2602076bddf98b9ed724b06a21e967769003f",
+        "output_sha256": "de05c2f7a522ca99f5761f68f3d87f510900c2c63a025f8c3109e287ac20a243",
+        "prefill": [
+          0,
+          0,
+          169
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 86,
+      "format": "q5",
+      "flag": "--asm-dot",
+      "threads": 2,
+      "batch": 1,
+      "prompt": "A água ferve a",
+      "affinity": "0,4",
+      "passed": true,
+      "avx2": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "bdc2fe70f3c5221bd6ede825bad2602076bddf98b9ed724b06a21e967769003f",
+        "output_sha256": "de05c2f7a522ca99f5761f68f3d87f510900c2c63a025f8c3109e287ac20a243",
+        "prefill": [
+          0,
+          0,
+          1210
+        ],
+        "decode": [
+          0,
+          0,
+          726
+        ]
+      },
+      "asm": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "bdc2fe70f3c5221bd6ede825bad2602076bddf98b9ed724b06a21e967769003f",
+        "output_sha256": "de05c2f7a522ca99f5761f68f3d87f510900c2c63a025f8c3109e287ac20a243",
+        "prefill": [
+          0,
+          2280320,
+          0
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 87,
+      "format": "q5",
+      "flag": "--asm-dot",
+      "threads": 4,
+      "batch": 32,
+      "prompt": "A água ferve a",
+      "affinity": "0,1,4,5",
+      "passed": true,
+      "avx2": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "bdc2fe70f3c5221bd6ede825bad2602076bddf98b9ed724b06a21e967769003f",
+        "output_sha256": "de05c2f7a522ca99f5761f68f3d87f510900c2c63a025f8c3109e287ac20a243",
+        "prefill": [
+          0,
+          0,
+          436
+        ],
+        "decode": [
+          0,
+          0,
+          1308
+        ]
+      },
+      "asm": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "bdc2fe70f3c5221bd6ede825bad2602076bddf98b9ed724b06a21e967769003f",
+        "output_sha256": "de05c2f7a522ca99f5761f68f3d87f510900c2c63a025f8c3109e287ac20a243",
+        "prefill": [
+          0,
+          0,
+          436
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 88,
+      "format": "q5",
+      "flag": "--asm-dot2",
+      "threads": 1,
+      "batch": 1,
+      "prompt": "A água ferve a",
+      "affinity": "2",
+      "passed": true,
+      "avx2": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "bdc2fe70f3c5221bd6ede825bad2602076bddf98b9ed724b06a21e967769003f",
+        "output_sha256": "de05c2f7a522ca99f5761f68f3d87f510900c2c63a025f8c3109e287ac20a243",
+        "prefill": [
+          0,
+          0,
+          845
+        ],
+        "decode": [
+          0,
+          0,
+          507
+        ]
+      },
+      "asm": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "bdc2fe70f3c5221bd6ede825bad2602076bddf98b9ed724b06a21e967769003f",
+        "output_sha256": "de05c2f7a522ca99f5761f68f3d87f510900c2c63a025f8c3109e287ac20a243",
+        "prefill": [
+          0,
+          2280320,
+          0
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 89,
+      "format": "q5",
+      "flag": "--asm-dot2",
+      "threads": 2,
+      "batch": 32,
+      "prompt": "A água ferve a",
+      "affinity": "0,4",
+      "passed": true,
+      "avx2": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "bdc2fe70f3c5221bd6ede825bad2602076bddf98b9ed724b06a21e967769003f",
+        "output_sha256": "de05c2f7a522ca99f5761f68f3d87f510900c2c63a025f8c3109e287ac20a243",
+        "prefill": [
+          0,
+          0,
+          242
+        ],
+        "decode": [
+          0,
+          0,
+          726
+        ]
+      },
+      "asm": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "bdc2fe70f3c5221bd6ede825bad2602076bddf98b9ed724b06a21e967769003f",
+        "output_sha256": "de05c2f7a522ca99f5761f68f3d87f510900c2c63a025f8c3109e287ac20a243",
+        "prefill": [
+          0,
+          0,
+          242
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 90,
+      "format": "q5",
+      "flag": "--asm-dot2",
+      "threads": 4,
+      "batch": 1,
+      "prompt": "A água ferve a",
+      "affinity": "0,1,4,5",
+      "passed": true,
+      "avx2": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "bdc2fe70f3c5221bd6ede825bad2602076bddf98b9ed724b06a21e967769003f",
+        "output_sha256": "de05c2f7a522ca99f5761f68f3d87f510900c2c63a025f8c3109e287ac20a243",
+        "prefill": [
+          0,
+          0,
+          2180
+        ],
+        "decode": [
+          0,
+          0,
+          1308
+        ]
+      },
+      "asm": {
+        "positions": 8,
+        "generated": 4,
+        "trace_sha256": "bdc2fe70f3c5221bd6ede825bad2602076bddf98b9ed724b06a21e967769003f",
+        "output_sha256": "de05c2f7a522ca99f5761f68f3d87f510900c2c63a025f8c3109e287ac20a243",
+        "prefill": [
+          0,
+          2280320,
+          0
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 91,
+      "format": "q8",
+      "flag": "--asm-dot",
+      "threads": 1,
+      "batch": 1,
+      "prompt": "Linux é um",
+      "affinity": "2",
+      "passed": true,
+      "avx2": {
+        "positions": 6,
+        "generated": 4,
+        "trace_sha256": "90d3fd7b8c5e13ccf1f020f5268b9a230f503cb8f9c92c3a08980909995a951e",
+        "output_sha256": "2d13ecaeea52f63a2cc3f1095d817c75e15bfa59b74230789db3bc8be3d61996",
+        "prefill": [
+          0,
+          0,
+          507
+        ],
+        "decode": [
+          0,
+          0,
+          507
+        ]
+      },
+      "asm": {
+        "positions": 6,
+        "generated": 4,
+        "trace_sha256": "90d3fd7b8c5e13ccf1f020f5268b9a230f503cb8f9c92c3a08980909995a951e",
+        "output_sha256": "2d13ecaeea52f63a2cc3f1095d817c75e15bfa59b74230789db3bc8be3d61996",
+        "prefill": [
+          1368192,
+          0,
+          0
+        ],
+        "decode": [
+          1368192,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": 92,
+      "format": "q8",
+      "flag": "--asm-dot",
+      "threads": 1,
+      "batch": 32,
+      "prompt": "Linux é um",
+      "affinity": "2",
+      "passed": true,
+      "avx2": {
+        "positions": 6,
+        "generated": 4,
+        "trace_sha256": "90d3fd7b8c5e13ccf1f020f5268b9a230f503cb8f9c92c3a08980909995a951e",
+        "output_sha256": "2d13ecaeea52f63a2cc3f1095d817c75e15bfa59b74230789db3bc8be3d61996",
+        "prefill": [
+          0,
+          0,
+          169
+        ],
+        "decode": [
+          0,
+          0,
+          507
+        ]
+      },
+      "asm": {
+        "positions": 6,
+        "generated": 4,
+        "trace_sha256": "90d3fd7b8c5e13ccf1f020f5268b9a230f503cb8f9c92c3a08980909995a951e",
+        "output_sha256": "2d13ecaeea52f63a2cc3f1095d817c75e15bfa59b74230789db3bc8be3d61996",
+        "prefill": [
+          0,
+          0,
+          169
+        ],
+        "decode": [
+          1368192,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": 93,
+      "format": "q8",
+      "flag": "--asm-dot",
+      "threads": 2,
+      "batch": 32,
+      "prompt": "Linux é um",
+      "affinity": "0,4",
+      "passed": true,
+      "avx2": {
+        "positions": 6,
+        "generated": 4,
+        "trace_sha256": "90d3fd7b8c5e13ccf1f020f5268b9a230f503cb8f9c92c3a08980909995a951e",
+        "output_sha256": "2d13ecaeea52f63a2cc3f1095d817c75e15bfa59b74230789db3bc8be3d61996",
+        "prefill": [
+          0,
+          0,
+          242
+        ],
+        "decode": [
+          0,
+          0,
+          726
+        ]
+      },
+      "asm": {
+        "positions": 6,
+        "generated": 4,
+        "trace_sha256": "90d3fd7b8c5e13ccf1f020f5268b9a230f503cb8f9c92c3a08980909995a951e",
+        "output_sha256": "2d13ecaeea52f63a2cc3f1095d817c75e15bfa59b74230789db3bc8be3d61996",
+        "prefill": [
+          0,
+          0,
+          242
+        ],
+        "decode": [
+          1368192,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": 94,
+      "format": "q8",
+      "flag": "--asm-dot",
+      "threads": 4,
+      "batch": 1,
+      "prompt": "Linux é um",
+      "affinity": "0,1,4,5",
+      "passed": true,
+      "avx2": {
+        "positions": 6,
+        "generated": 4,
+        "trace_sha256": "90d3fd7b8c5e13ccf1f020f5268b9a230f503cb8f9c92c3a08980909995a951e",
+        "output_sha256": "2d13ecaeea52f63a2cc3f1095d817c75e15bfa59b74230789db3bc8be3d61996",
+        "prefill": [
+          0,
+          0,
+          1308
+        ],
+        "decode": [
+          0,
+          0,
+          1308
+        ]
+      },
+      "asm": {
+        "positions": 6,
+        "generated": 4,
+        "trace_sha256": "90d3fd7b8c5e13ccf1f020f5268b9a230f503cb8f9c92c3a08980909995a951e",
+        "output_sha256": "2d13ecaeea52f63a2cc3f1095d817c75e15bfa59b74230789db3bc8be3d61996",
+        "prefill": [
+          1368192,
+          0,
+          0
+        ],
+        "decode": [
+          1368192,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": 95,
+      "format": "q5",
+      "flag": "--asm-dot",
+      "threads": 1,
+      "batch": 1,
+      "prompt": "Linux é um",
+      "affinity": "2",
+      "passed": true,
+      "avx2": {
+        "positions": 6,
+        "generated": 4,
+        "trace_sha256": "000b6dfeb4408d876d92aad4a87e43e2039d6eae4b735d3b8942401c3f532c95",
+        "output_sha256": "f382576ccb92eb96da85bdaf6d8a30b560087fe1a259c25caf19ce4d89f027bb",
+        "prefill": [
+          0,
+          0,
+          507
+        ],
+        "decode": [
+          0,
+          0,
+          507
+        ]
+      },
+      "asm": {
+        "positions": 6,
+        "generated": 4,
+        "trace_sha256": "000b6dfeb4408d876d92aad4a87e43e2039d6eae4b735d3b8942401c3f532c95",
+        "output_sha256": "f382576ccb92eb96da85bdaf6d8a30b560087fe1a259c25caf19ce4d89f027bb",
+        "prefill": [
+          0,
+          1368192,
+          0
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 96,
+      "format": "q5",
+      "flag": "--asm-dot",
+      "threads": 2,
+      "batch": 32,
+      "prompt": "Linux é um",
+      "affinity": "0,4",
+      "passed": true,
+      "avx2": {
+        "positions": 6,
+        "generated": 4,
+        "trace_sha256": "000b6dfeb4408d876d92aad4a87e43e2039d6eae4b735d3b8942401c3f532c95",
+        "output_sha256": "f382576ccb92eb96da85bdaf6d8a30b560087fe1a259c25caf19ce4d89f027bb",
+        "prefill": [
+          0,
+          0,
+          242
+        ],
+        "decode": [
+          0,
+          0,
+          726
+        ]
+      },
+      "asm": {
+        "positions": 6,
+        "generated": 4,
+        "trace_sha256": "000b6dfeb4408d876d92aad4a87e43e2039d6eae4b735d3b8942401c3f532c95",
+        "output_sha256": "f382576ccb92eb96da85bdaf6d8a30b560087fe1a259c25caf19ce4d89f027bb",
+        "prefill": [
+          0,
+          0,
+          242
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 97,
+      "format": "q5",
+      "flag": "--asm-dot",
+      "threads": 4,
+      "batch": 1,
+      "prompt": "Linux é um",
+      "affinity": "0,1,4,5",
+      "passed": true,
+      "avx2": {
+        "positions": 6,
+        "generated": 4,
+        "trace_sha256": "000b6dfeb4408d876d92aad4a87e43e2039d6eae4b735d3b8942401c3f532c95",
+        "output_sha256": "f382576ccb92eb96da85bdaf6d8a30b560087fe1a259c25caf19ce4d89f027bb",
+        "prefill": [
+          0,
+          0,
+          1308
+        ],
+        "decode": [
+          0,
+          0,
+          1308
+        ]
+      },
+      "asm": {
+        "positions": 6,
+        "generated": 4,
+        "trace_sha256": "000b6dfeb4408d876d92aad4a87e43e2039d6eae4b735d3b8942401c3f532c95",
+        "output_sha256": "f382576ccb92eb96da85bdaf6d8a30b560087fe1a259c25caf19ce4d89f027bb",
+        "prefill": [
+          0,
+          1368192,
+          0
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 98,
+      "format": "q5",
+      "flag": "--asm-dot2",
+      "threads": 1,
+      "batch": 32,
+      "prompt": "Linux é um",
+      "affinity": "2",
+      "passed": true,
+      "avx2": {
+        "positions": 6,
+        "generated": 4,
+        "trace_sha256": "000b6dfeb4408d876d92aad4a87e43e2039d6eae4b735d3b8942401c3f532c95",
+        "output_sha256": "f382576ccb92eb96da85bdaf6d8a30b560087fe1a259c25caf19ce4d89f027bb",
+        "prefill": [
+          0,
+          0,
+          169
+        ],
+        "decode": [
+          0,
+          0,
+          507
+        ]
+      },
+      "asm": {
+        "positions": 6,
+        "generated": 4,
+        "trace_sha256": "000b6dfeb4408d876d92aad4a87e43e2039d6eae4b735d3b8942401c3f532c95",
+        "output_sha256": "f382576ccb92eb96da85bdaf6d8a30b560087fe1a259c25caf19ce4d89f027bb",
+        "prefill": [
+          0,
+          0,
+          169
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 99,
+      "format": "q5",
+      "flag": "--asm-dot2",
+      "threads": 2,
+      "batch": 1,
+      "prompt": "Linux é um",
+      "affinity": "0,4",
+      "passed": true,
+      "avx2": {
+        "positions": 6,
+        "generated": 4,
+        "trace_sha256": "000b6dfeb4408d876d92aad4a87e43e2039d6eae4b735d3b8942401c3f532c95",
+        "output_sha256": "f382576ccb92eb96da85bdaf6d8a30b560087fe1a259c25caf19ce4d89f027bb",
+        "prefill": [
+          0,
+          0,
+          726
+        ],
+        "decode": [
+          0,
+          0,
+          726
+        ]
+      },
+      "asm": {
+        "positions": 6,
+        "generated": 4,
+        "trace_sha256": "000b6dfeb4408d876d92aad4a87e43e2039d6eae4b735d3b8942401c3f532c95",
+        "output_sha256": "f382576ccb92eb96da85bdaf6d8a30b560087fe1a259c25caf19ce4d89f027bb",
+        "prefill": [
+          0,
+          1368192,
+          0
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    },
+    {
+      "id": 100,
+      "format": "q5",
+      "flag": "--asm-dot2",
+      "threads": 4,
+      "batch": 32,
+      "prompt": "Linux é um",
+      "affinity": "0,1,4,5",
+      "passed": true,
+      "avx2": {
+        "positions": 6,
+        "generated": 4,
+        "trace_sha256": "000b6dfeb4408d876d92aad4a87e43e2039d6eae4b735d3b8942401c3f532c95",
+        "output_sha256": "f382576ccb92eb96da85bdaf6d8a30b560087fe1a259c25caf19ce4d89f027bb",
+        "prefill": [
+          0,
+          0,
+          436
+        ],
+        "decode": [
+          0,
+          0,
+          1308
+        ]
+      },
+      "asm": {
+        "positions": 6,
+        "generated": 4,
+        "trace_sha256": "000b6dfeb4408d876d92aad4a87e43e2039d6eae4b735d3b8942401c3f532c95",
+        "output_sha256": "f382576ccb92eb96da85bdaf6d8a30b560087fe1a259c25caf19ce4d89f027bb",
+        "prefill": [
+          0,
+          0,
+          436
+        ],
+        "decode": [
+          0,
+          1368192,
+          0
+        ]
+      }
+    }
+  ]
+}

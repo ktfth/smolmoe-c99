@@ -266,8 +266,24 @@ static int mat_rows(const MatTask *t, const MatItem *it, uint32_t r0, uint32_t r
     const GemmQ8 gemm = w->dtype == DTYPE_Q5 ? gemm_q5 : gemm_q8;
     uint32_t r, k;
     int ok = 1;
-    gemm(w->data + w->row_bytes * r0, w->row_bytes, t->xd, t->xq, r1 - r0, t->ntok, t->nb, it->y + r0, w->rows,
-         scratch);
+#if defined(SM_ASM_DOT) && defined(SM_HAVE_AVX2)
+    /* The native GEMMs have private r4/dot helpers. Only replace GEMV. */
+    DotQ8 dot = w->dtype == DTYPE_Q5 ? dot_q5 : dot_q8;
+    if (t->ntok == 1 && (dot == dot_q8_asm || dot == dot_q5_asm || dot == dot_q5_asm2)) {
+        for (r = r0; r < r1; ++r)
+            it->y[r] = dot(w->data + w->row_bytes * r, t->xd, t->xq, t->nb);
+#ifdef SM_DOT_TEST
+        sm_add_fetch_u32(&dot_calls[w->dtype == DTYPE_Q5], r1 - r0, SM_ATOMIC_RELAXED);
+#endif
+    } else
+#endif
+    {
+        gemm(w->data + w->row_bytes * r0, w->row_bytes, t->xd, t->xq, r1 - r0, t->ntok, t->nb, it->y + r0,
+             w->rows, scratch);
+#if defined(SM_ASM_DOT) && defined(SM_HAVE_AVX2) && defined(SM_DOT_TEST)
+        sm_add_fetch_u32(&dot_calls[2], 1, SM_ATOMIC_RELAXED);
+#endif
+    }
     for (k = 0; k < t->ntok; ++k)
         for (r = r0; r < r1; ++r) {
             float *cell = &it->y[(size_t)k * w->rows + r];

@@ -42,6 +42,8 @@
 typedef struct Options {
     const char *model, *config, *tokenizer, *prompt, *prompt_file, *system;
     const char *stats, *trace, *token_ids, *prefix_cache;
+    const char *asm_status;
+    int asm_dot;
     const char *shell; /* --shell */
     const char *tools; /* --tools: the names on offer, or NULL for all */
     const char *check_commands; /* --check-commands: check a reply file and exit */
@@ -72,6 +74,9 @@ typedef struct Stats {
     uint32_t prompt_tokens, generated, processed, tool_calls;
     const char *prefix_cache; /* chat: PrefixCacheState name, or NULL */
     uint64_t logits_hash;
+#if defined(SM_ASM_DOT) && defined(SM_HAVE_AVX2) && defined(SM_DOT_TEST)
+    uint32_t prefill_calls[3];
+#endif
     double nll;
     uint32_t nll_tokens;
     int system_kv;
@@ -140,6 +145,7 @@ static void usage(FILE *out) {
           "  --memory-budget N    mapped model file plus tracked heap ceiling, bytes or suffix K/M/G (powers of 1024)\n"
           "  --kv-f16             store the KV cache in float16 (half the memory; opt-in, numerics change)\n"
           "  --scalar             disable SIMD kernels\n"
+          "  --asm-dot[2]         experimental single-vector dots (2 unrolls Q5), see asm_dot in stats\n"
           "  --fast               lane-wise FMA dots; not bit-identical to the default\n"
           "diagnostics\n"
           "  --stats FILE         JSON statistics (always printed to stderr)\n"
@@ -265,6 +271,8 @@ static void parse_args(int argc, char **argv, Options *o) {
         if (!o->not_for_find && !find_manual_takes(opt)) o->not_for_find = opt;
         if (!strcmp(opt, "--buscar-manual")) { o->find_manual = 1; continue; }
         if (!strcmp(opt, "--scalar")) { o->scalar = 1; continue; }
+        if (!strcmp(opt, "--asm-dot")) { o->asm_dot = 1; continue; }
+        if (!strcmp(opt, "--asm-dot2")) { o->asm_dot = 2; continue; }
         if (!strcmp(opt, "--fast")) { o->fast = 1; continue; }
         if (!strcmp(opt, "--chat")) { o->chat = 1; continue; }
         if (!strcmp(opt, "--interactive") || !strcmp(opt, "-i")) { o->interactive = 1; continue; }
@@ -507,6 +515,14 @@ static void print_stats(FILE *f, const char *backend, const Options *o, const Mo
             st->loaded - st->start, prefill, decode, st->first > 0 ? st->first - st->start : 0,
             prefill > 0 ? st->prompt_tokens / prefill : 0, decode > 0 ? decode_forwards / decode : 0,
             st->verify_start - st->start, st->verified - st->verify_start, st->inited - st->verified, m->expert_calls, o->hash_logits ? st->logits_hash : 0);
+    if (o->asm_status) fprintf(f, ",\"asm_dot\":\"%s\"", o->asm_status);
+#if defined(SM_ASM_DOT) && defined(SM_HAVE_AVX2) && defined(SM_DOT_TEST)
+    if (!o->interactive) {
+        const uint32_t *p = st->prefill_calls;
+        fprintf(f, ",\"prefill_calls\":[%u,%u,%u],\"decode_calls\":[%u,%u,%u]", p[0], p[1], p[2],
+                dot_calls[0] - p[0], dot_calls[1] - p[1], dot_calls[2] - p[2]);
+    }
+#endif
     print_counter(f, "minor_faults", counters->split_faults_valid, counters->minor_faults);
     print_counter(f, "major_faults", counters->split_faults_valid, counters->major_faults);
     print_counter(f, "page_faults", counters->page_faults_valid, counters->page_faults);
@@ -769,6 +785,9 @@ static void run_prompt(const Run *r) {
     }
     st->loaded = now_seconds();
     pos = prefill_prompt(r);
+#if defined(SM_ASM_DOT) && defined(SM_HAVE_AVX2) && defined(SM_DOT_TEST)
+    memcpy(st->prefill_calls, dot_calls, sizeof(dot_calls));
+#endif
     st->processed = st->prompt_tokens = r->np;
     st->prefill_end = now_seconds();
     for (i = 0; i < r->o->tokens; ++i) {
@@ -1154,6 +1173,7 @@ int main(int argc, char **argv) {
 
     if (o.fast) kernels_set_fast(1);
     backend = kernels_select(o.scalar);
+    if (o.asm_dot) o.asm_status = kernels_try_asm(o.asm_dot == 2);
     pool = pool_create(o.threads ? o.threads : default_threads(), &mem);
     if (!pool) die("%s", sm_last_error());
     st.verify_start = now_seconds();

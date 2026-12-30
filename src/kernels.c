@@ -28,6 +28,32 @@ PackF16 pack_f16 = pack_f16_scalar;
 
 static int want_fast, did_select, forced_scalar;
 
+#if defined(SM_ASM_DOT) && defined(SM_HAVE_AVX2) && defined(SM_DOT_TEST)
+int mask_avx2, mask_f16c;
+uint32_t dot_calls[3];
+#endif
+
+const char *kernels_try_asm(int unroll) {
+    if (forced_scalar) return "disabled: --scalar";
+    if (want_fast) return "disabled: --fast";
+#if defined(SM_ASM_DOT) && defined(SM_HAVE_AVX2)
+    int avx2 = __builtin_cpu_supports("avx2");
+    int f16c = sm_cpu_supports_avx2_f16c();
+#ifdef SM_DOT_TEST
+    avx2 = avx2 && !mask_avx2;
+    f16c = f16c && !mask_f16c;
+#endif
+    if (!avx2) return "disabled: no AVX2/YMM";
+    dot_q8 = dot_q8_asm;
+    if (!f16c) return "Q8 only: no F16C";
+    dot_q5 = unroll ? dot_q5_asm2 : dot_q5_asm;
+    return unroll ? "Q8 + Q5x2" : "Q8 + Q5";
+#else
+    (void)unroll;
+    return "disabled: built without ASM";
+#endif
+}
+
 static uint16_t rd_u16(const unsigned char *p) {
     return (uint16_t)(p[0] | p[1] << 8);
 }
@@ -216,7 +242,8 @@ void gemm_q5_scalar_fast(const unsigned char *w, size_t row_bytes, const float *
 SM_TARGET_AVX2
 static float reduce_avx2(__m256 acc) {
     __m128 s = _mm_add_ps(_mm256_castps256_ps128(acc), _mm256_extractf128_ps(acc, 1));
-    __m128 t = _mm_add_ps(s, _mm_movehl_ps(s, s));
+    /* Repeat the two required sums. Doubling the discarded lanes can overflow. */
+    __m128 t = _mm_add_ps(s, _mm_shuffle_ps(s, s, _MM_SHUFFLE(1, 0, 3, 2)));
     return _mm_cvtss_f32(_mm_add_ss(t, _mm_shuffle_ps(t, t, 1)));
 }
 
@@ -741,7 +768,11 @@ const char *kernels_select(int force_scalar) {
 #if defined(SM_HAVE_AVX2)
     /* F16C converts Q5 block scales exactly, matching f16_to_f32(). Fast mode
      * needs FMA; without it the scalar fast chain keeps the contract. */
-    if (sm_cpu_supports_avx2_f16c()) {
+    if (sm_cpu_supports_avx2_f16c()
+#if defined(SM_ASM_DOT) && defined(SM_DOT_TEST)
+        && !mask_avx2 && !mask_f16c
+#endif
+    ) {
         int fma = sm_cpu_supports_fma();
         quantize_q8 = quantize_q8_avx2;
         attend_f32 = attend_f32_avx2;

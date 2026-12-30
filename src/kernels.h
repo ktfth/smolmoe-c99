@@ -86,6 +86,18 @@ int kernels_cpu_i8mm(void);
 /* Selects the fastest supported backend; returns its name. */
 const char *kernels_select(int force_scalar);
 
+#if defined(SM_ASM_DOT) && defined(SM_HAVE_AVX2)
+float dot_q8_asm(const unsigned char *w, const float *xd, const int8_t *xq, uint32_t nb);
+float dot_q5_asm(const unsigned char *w, const float *xd, const int8_t *xq, uint32_t nb);
+float dot_q5_asm2(const unsigned char *w, const float *xd, const int8_t *xq, uint32_t nb);
+#ifdef SM_DOT_TEST
+extern int mask_avx2, mask_f16c;
+extern uint32_t dot_calls[3]; /* Q8, Q5, GEMM calls */
+#endif
+#endif
+/* After kernels_select, before starting workers. Returns the selection or fallback reason. */
+const char *kernels_try_asm(int unroll);
+
 float dot_q8_scalar(const unsigned char *w, const float *xd, const int8_t *xq, uint32_t nb);
 void dot_q8_scalar_x4(const unsigned char *w, const float *xd, const int8_t *xq, uint32_t nb,
                       uint32_t stride, float out[4]);

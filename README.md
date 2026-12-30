@@ -557,6 +557,7 @@ Cada resultado vem com:
 - **[docs/MODELS.md](docs/MODELS.md)** — Como baixar, verificar ou converter modelos (Qwen2.5, Gemma 3, Phi-4-mini, Q5) do Hugging Face.
 - **[docs/FORMAT.md](docs/FORMAT.md)** — Especificação binária dos contêineres `SMOEQ8`/`SMOEQ5` (v1, v2, v3), tokenizers (`SMQBP1`, `SMSPB1`) e trailer `SMOEBDL1`.
 - **[Arquitetura](docs/ARCHITECTURE.md), [baseline](docs/BASELINE.md) e [experimentos](docs/EXPERIMENTS.md)** — Auditoria do runtime, benchmark em uma CPU lógica e comandos para medir prefixos, memória e geração JSON.
+- **[ASM-01](docs/ASM-01.md)** — Produtos escalares Q5 e Q8 experimentais para Linux x86-64, testes bit a bit e medições pareadas no WSL2.
 - **[docs/DECISIONS.md](docs/DECISIONS.md)** — Histórico de engenharia, benchmarks A/B e experimentos descartados.
 - **[docs/ROADMAP.md](docs/ROADMAP.md)** — Próximos passos de otimização, novos modelos e ferramentas.
 - **[CONTRIBUTING.md](CONTRIBUTING.md)** — Como compilar, o estilo do C e o que os testes cobrem.

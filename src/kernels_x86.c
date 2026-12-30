@@ -26,7 +26,8 @@ static inline __m256 sm_acc(__m256 acc, float scale, __m256i prod) {
 SM_TARGET_AVX2_INLINE
 static inline float sm_reduce8(__m256 acc) {
     __m128 s = _mm_add_ps(_mm256_castps256_ps128(acc), _mm256_extractf128_ps(acc, 1));
-    __m128 t = _mm_add_ps(s, _mm_movehl_ps(s, s));
+    /* As in reduce_avx2, avoid spurious overflow in the discarded lanes. */
+    __m128 t = _mm_add_ps(s, _mm_shuffle_ps(s, s, _MM_SHUFFLE(1, 0, 3, 2)));
     return _mm_cvtss_f32(_mm_add_ss(t, _mm_shuffle_ps(t, t, 1)));
 }
 

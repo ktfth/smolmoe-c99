@@ -39,7 +39,14 @@ STD     := -std=c99 -Wall -Wextra -Wpedantic -Werror -Wshadow -Wstrict-prototype
 FPFLAGS := -ffp-contract=off -fno-fast-math
 CFLAGS  ?=
 LDFLAGS ?=
-BUILD   ?= build
+ASM_DOT ?= 0
+ifeq ($(ASM_DOT),1)
+  BUILD ?= build/asm
+  DOT_FLAGS := -DSM_ASM_DOT
+  DOT_OBJ = $(BUILD)/obj/dot_x86_64.o
+else
+  BUILD ?= build
+endif
 
 SOURCES := util platform process threadpool kernels kernels_x86 kernels_neon vecmath config tokenizer tokenizer_qwen modelfile container bundle model sampler json_state json_schema json_mask output mdterm textfold calendar calc tools shell cmdcheck cmdcheck_sh book tldr recipes manual sha256 prefixcache papel regex risco logtext engine chatlog chat main
 LIB     := $(filter-out main,$(SOURCES))
@@ -97,9 +104,9 @@ BUNDLE     := $(BUILD)/smolmoe-bundle$(EXE)
 GUI        := $(BUILD)/smolmoe-gui$(EXE)
 Q8PACK    := tools/q8pack$(EXE)
 
-OBJ        := $(SOURCES:%=$(BUILD)/obj/%.o)
+OBJ        := $(SOURCES:%=$(BUILD)/obj/%.o) $(DOT_OBJ)
 OBJ_SCALAR := $(SOURCES:%=$(BUILD)/scalar/%.o)
-OBJ_LIB    := $(LIB:%=$(BUILD)/obj/%.o)
+OBJ_LIB    := $(LIB:%=$(BUILD)/obj/%.o) $(DOT_OBJ)
 
 .PHONY: all scalar tools test test-unit test-integration sanitize release release-gui clean bench models qwen-pt wasi web gui \
 	qwen qwen-gui qwen-q5 qwen-q5-gui qwen-1.5b qwen-1.5b-gui qwen-1.5b-weights gemma gemma-gui gemma-weights phi phi-gui dolphin dolphin-gui dolphin-q5 dolphin-weights deepseek deepseek-gui deepseek-weights granite granite-gui granite-weights stories all-models phi-weights \
@@ -111,7 +118,22 @@ tools: $(Q8PACK)
 
 $(BUILD)/obj/%.o: src/%.c
 	@mkdir -p $(dir $@)
-	$(CC) $(ALLFLAGS) -c $< -o $@
+	$(CC) $(ALLFLAGS) $(DOT_FLAGS) -c $< -o $@
+
+ifeq ($(ASM_DOT),1)
+$(DOT_OBJ): src/dot_x86_64.S
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+.PHONY: test-asm
+test-asm: $(BUILD)/test-asm
+	$< $(ASM_ARGS)
+
+$(BUILD)/test-asm: $(BUILD)/tests/test_asm.o $(OBJ_LIB)
+	$(CC) $(OPT) $(PLATFORM) $(LDFLAGS) $^ -o $@ $(LDLIBS)
+
+-include $(BUILD)/tests/test_asm.d
+endif
 
 $(BUILD)/scalar/%.o: src/%.c
 	@mkdir -p $(dir $@)
@@ -119,7 +141,7 @@ $(BUILD)/scalar/%.o: src/%.c
 
 $(BUILD)/tests/%.o: tests/%.c
 	@mkdir -p $(dir $@)
-	$(CC) $(ALLFLAGS) -Isrc -c $< -o $@
+	$(CC) $(ALLFLAGS) $(DOT_FLAGS) -Isrc -c $< -o $@
 
 $(BIN): $(OBJ)
 	$(CC) $(OPT) $(PLATFORM) $(LDFLAGS) $^ -o $@ $(LDLIBS)
