@@ -59,6 +59,7 @@ struct SessionOptions {
     uint32_t threads = 0;  // 0: the physical cores
     std::string manuais;   // the command manuals file (--manuais, SMOLMOE_MANUAIS), or empty: none
     bool manuais_fast = false;  // --modo-manuais rapido: tldr.h's TLDR_FAST
+    std::string name;      // shown above the chat; empty: taken from the model's path
 };
 
 class ChatSession {
@@ -71,8 +72,9 @@ public:
     ChatSession &operator=(const ChatSession &) = delete;
 
     // Starts loading a model (path empty: the one inside this executable).
-    // Ignored unless the phase is NoModel.
-    void open(const std::string &path);
+    // offset and length: a self-contained model stored inside path's file
+    // (desktop.h); 0 and 0 read the whole file. Ignored unless the phase is NoModel.
+    void open(const std::string &path, uint64_t offset = 0, uint64_t length = 0);
     // The Manual mode (no model): send() answers at once with manual.h. Ignored
     // unless the phase is NoModel. close_manual() goes back to the first screen.
     void open_manual();
@@ -100,7 +102,7 @@ private:
         std::string text;
     };
 
-    void run(std::string path);
+    void run(std::string path, uint64_t offset, uint64_t length);
     void serve(Desktop *desktop);
     std::string with_tldr(const std::string &text);
     void changed();  // with the lock held

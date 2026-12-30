@@ -3,6 +3,12 @@
 ## Não lançado
 
 ### Adicionado
+- **App para Android (`make apk`, docs/ANDROID.md):** o chat num APK com o Qwen dentro, sem Termux e sem
+  permissões. A tela é a da janela do desktop (Dear ImGui sobre uma `NativeActivity` com OpenGL ES 3); o texto é
+  escrito na caixa do próprio Android (acentos, correção, colar), toque longo copia e o dedo rola a conversa. O modelo
+  fica sem compressão no APK e é mapeado de lá, sem cópia (`desktop_open` aceita `offset` e `length` dentro de um
+  arquivo). Usa só os núcleos rápidos do celular. Build sem Gradle: NDK, `aapt`, `zipalign -P 16` e `apksigner`.
+  Testado no emulador (x86_64 e arm64 traduzido); falta o celular de verdade.
 - [32 resumos de RFCs em português](docs/RFCS.md) com busca por número ou tecnologia no terminal e na janela.
   `make manuais-rfc` gera o catálogo local. `make manuais-rfc-textos` baixa também os textos em inglês e verifica o SHA-256.
   Atualize os executáveis antes de usar a nova versão de `todos.smman`.
