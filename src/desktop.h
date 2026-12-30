@@ -42,8 +42,10 @@ typedef struct DesktopOptions {
     uint32_t threads;  /* 0: the physical cores */
     EngineSink sink;   /* the replies; text, reply_end and notice are required */
     void (*stage)(void *ctx, DesktopStage stage); /* called with sink.ctx; may be NULL */
-    int no_tools;      /* 1: no date and calculation tools (with the manuals on, a small model calls the
-                          command of an example as if it were a tool) */
+    /* Zero in each of these keeps the window's defaults. */
+    const char *system;  /* UTF-8 system prompt, copied; NULL: engine_default_system() */
+    uint32_t max_reply;  /* tokens per reply; 0: DESKTOP_REPLY_TOKENS */
+    int no_tools;        /* nonzero: the tools are neither declared nor offered */
 } DesktopOptions;
 
 typedef struct DesktopInfo {

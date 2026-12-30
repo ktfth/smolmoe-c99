@@ -204,27 +204,35 @@ static int start_engine(Desktop *d, const DesktopOptions *o) {
     Engine *e = &d->engine;
     uint32_t i, ids, needed, open_marker = 0, close_marker = 0, encode_cap;
     unsigned char *banned;
-    const char *tools;
+    const char *tools = NULL, *system = o->system ? o->system : engine_default_system(d->tok);
+    size_t system_bytes = strlen(system);
+    char *system_copy;
     d->message_cap = d->model.context * DESKTOP_BYTES_PER_TOKEN;
-    encode_cap = (uint32_t)strlen(engine_default_system(d->tok)) + TOOLS_PROMPT_BYTES;
+    if (system_bytes > d->message_cap) {
+        sm_set(SM_ERR_RANGE, "the system prompt does not fit in --context");
+        return 0;
+    }
+    encode_cap = (uint32_t)system_bytes + TOOLS_PROMPT_BYTES;
     ids = tokenizer_prepare(d->tok, encode_cap > d->message_cap ? encode_cap : d->message_cap, &d->mem);
     if (sm_failed() || !ids) return 0;
     d->message = (char *)mem_alloc(&d->mem, (size_t)d->message_cap + 1, 1);
     e->ids = (uint32_t *)mem_alloc(&d->mem, ids, sizeof(uint32_t));
     e->piece = (unsigned char *)mem_alloc(&d->mem, tokenizer_max_piece(d->tok), 1);
     banned = (unsigned char *)mem_alloc(&d->mem, d->c.vocab, 1);
+    system_copy = (char *)mem_alloc(&d->mem, system_bytes + 1, 1);
     if (sm_failed()) return 0;
+    memcpy(system_copy, system, system_bytes + 1);
     for (i = 0; i < d->c.vocab; ++i) banned[i] = (unsigned char)tokenizer_is_control(d->tok, i);
-    tools = o->no_tools ? NULL
-                        : engine_tools_prompt(d->tok, engine_default_system(d->tok), d->model.context, e->ids,
-                                              &open_marker, &close_marker, &needed, &d->mem);
+    if (!o->no_tools)
+        tools = engine_tools_prompt(d->tok, system_copy, d->model.context, e->ids, &open_marker, &close_marker, &needed,
+                                    &d->mem);
     if (sm_failed()) return 0;
     if (sampler_init(&d->sampler, d->c.vocab, banned, 0.0f, 40, 0.95f, 1, &d->mem) != SM_OK) return 0;
     e->model = &d->model;
     e->tok = d->tok;
     e->sampler = &d->sampler;
-    e->system = tools ? tools : engine_default_system(d->tok);
-    e->max_reply = DESKTOP_REPLY_TOKENS;
+    e->system = tools ? tools : system_copy;
+    e->max_reply = o->max_reply ? o->max_reply : DESKTOP_REPLY_TOKENS;
     e->tools = tools != NULL;
     e->tool_open = open_marker;
     e->tool_close = close_marker;

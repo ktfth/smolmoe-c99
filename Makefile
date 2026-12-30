@@ -104,7 +104,8 @@ OBJ_LIB    := $(LIB:%=$(BUILD)/obj/%.o)
 
 .PHONY: all scalar tools test test-unit test-integration sanitize release release-gui clean bench models qwen-pt wasi web gui apk \
 	qwen qwen-gui qwen-q5 qwen-q5-gui qwen-1.5b qwen-1.5b-gui qwen-1.5b-weights gemma gemma-gui gemma-weights phi phi-gui dolphin dolphin-gui dolphin-q5 dolphin-weights deepseek deepseek-gui deepseek-weights granite granite-gui granite-weights stories all-models phi-weights \
-	chat run-gui run-web help inventario fuzz fuzz-run bench-kernels bateria manuais manuais-todos manuais-pt-br manuais-rfc manuais-rfc-textos
+	chat run-gui run-web help inventario fuzz fuzz-run bench-kernels bateria manuais manuais-todos manuais-pt-br manuais-rfc manuais-rfc-textos \
+	avatar run-avatar test-avatar smoke-avatar need-love
 
 all: $(BIN) $(QUANTIZE) $(BUNDLE)
 scalar: $(BIN_SCALAR)
@@ -429,6 +430,7 @@ help:
 	$(info $(EMPTY)  make apk             app Android: $(DIST)/smolmoe-qwen-pt.apk (APK_MODEL=qwen-q5, APK_ABI=x86_64))
 	$(info $(EMPTY)  make chat            abre o chat no terminal (MODEL=qwen|qwen-q5|qwen-1.5b|gemma|phi|dolphin|deepseek|granite))
 	$(info $(EMPTY)  make run-gui         abre a janela desktop (MODEL=qwen|qwen-q5|qwen-1.5b|gemma|phi|dolphin|deepseek|granite))
+	$(info $(EMPTY)  make run-avatar      abre a Estufa do Pingo, o jogo do avatar (precisa do LÖVE 11; docs/AVATAR.md))
 	$(info $(EMPTY)  make run-web         abre a interface web em http://localhost:8080)
 	$(info $(EMPTY)  make test            testes (em C e com o bun))
 	$(info $(EMPTY)  make bench-json      medição de inferência em JSON com uma thread)
@@ -605,6 +607,45 @@ $(BUILD)/tests/test_gui_session.o: tests/test_gui_session.cpp
 $(TEST_GUI_SESSION): $(BUILD)/tests/test_gui_session.o $(BUILD)/gui/session.o $(BUILD)/gui/args.o $(BUILD)/obj/desktop.o $(OBJ_LIB)
 	$(CXX) $(OPT) $(PLATFORM) $(LDFLAGS) $^ -o $@ $(LDLIBS)
 
+# The avatar game (avatar/, docs/AVATAR.md): LÖVE 11 draws it and talks to a
+# shared library over src/desktop.h. macOS and Linux. LOVE and PINGO_MODEL
+# choose the LÖVE program and the model.
+LOVE       ?= $(firstword $(shell command -v love 2>/dev/null) \
+	$(wildcard /Applications/love.app/Contents/MacOS/love $(HOME)/Applications/love.app/Contents/MacOS/love \
+	build/avatar-tools/love.app/Contents/MacOS/love))
+PINGO_LIB   = $(BUILD)/avatar/libpingo$(if $(filter Darwin,$(shell uname -s 2>/dev/null)),.dylib,.so)
+PINGO_OBJ  := $(LIB:%=$(BUILD)/avatar/obj/%.o) $(BUILD)/avatar/obj/desktop.o $(BUILD)/avatar/obj/pingo.o
+TEST_PINGO := $(BUILD)/test-pingo$(EXE)
+AVATAR_ENV  = PINGO_ROOT="$(CURDIR)" PINGO_LIB="$(abspath $(PINGO_LIB))"
+PIC_FLAGS   = $(ALLFLAGS) -fPIC -fvisibility=hidden -Isrc
+
+$(BUILD)/avatar/obj/%.o: src/%.c
+	@mkdir -p $(dir $@)
+	$(CC) $(PIC_FLAGS) -c $< -o $@
+$(BUILD)/avatar/obj/%.o: avatar/native/%.c
+	@mkdir -p $(dir $@)
+	$(CC) $(PIC_FLAGS) -c $< -o $@
+$(BUILD)/avatar/obj/test_pingo.o: avatar/tests/test_pingo.c
+	@mkdir -p $(dir $@)
+	$(CC) $(PIC_FLAGS) -Iavatar/native -c $< -o $@
+$(PINGO_LIB): $(PINGO_OBJ)
+	$(CC) $(OPT) $(PLATFORM) $(LDFLAGS) -shared $^ -o $@ $(LDLIBS)
+$(TEST_PINGO): $(BUILD)/avatar/obj/test_pingo.o $(PINGO_OBJ)
+	$(CC) $(OPT) $(PLATFORM) $(LDFLAGS) $^ -o $@ $(LDLIBS)
+
+need-love:
+	@test -n "$(LOVE)" || { echo "avatar: LÖVE 11 não encontrado; instale-o (https://love2d.org) ou use LOVE=/caminho/do/love"; exit 1; }
+avatar: $(PINGO_LIB)
+run-avatar: need-love $(PINGO_LIB)
+	$(AVATAR_ENV) "$(LOVE)" avatar
+test-avatar: need-love $(PINGO_LIB) $(TEST_PINGO)
+	$(TEST_PINGO)
+	$(AVATAR_ENV) "$(LOVE)" avatar --test
+# Plays a fixed script without a model and writes PNGs of each step; PINGO_REAL=1 plays a short one with the model.
+smoke-avatar: need-love $(PINGO_LIB)
+	@mkdir -p $(BUILD)/avatar/smoke
+	$(AVATAR_ENV) "$(LOVE)" avatar --smoke "$(abspath $(BUILD)/avatar/smoke)" $(if $(PINGO_REAL),--model)
+
 BENCH_ARGS ?=
 BENCH_BUILD_INFO = --compiler="$(shell $(CC) --version | head -n 1)" --build-flags="$(ALLFLAGS) $(LDFLAGS)"
 .PHONY: bench-json profile validate
@@ -698,6 +739,7 @@ clean:
 	rm -rf build dist tools/q8pack tools/q8pack.exe
 
 -include $(OBJ:.o=.d) $(OBJ_SCALAR:.o=.d) $(BUILD)/tests/test_kernels.d $(BUILD)/tests/test_tokenizer.d $(BUILD)/tests/test_calc.d \
+	$(PINGO_OBJ:.o=.d) $(BUILD)/avatar/obj/test_pingo.d \
 	$(BUILD)/tests/test_desktop.d $(BUILD)/tests/test_gui_session.d $(BUILD)/tests/json_main.d $(BUILD)/obj/desktop.d $(GUI_OBJ:.o=.d) \
 	$(BUILD)/obj/quantize_main.d $(BUILD)/obj/bundle_main.d $(BUILD)/obj/inventory_main.d $(OBJ_INV:.o=.d) $(BUILD)/tests/test_inventory.d $(BUILD)/tests/test_inventory_win.d $(WASI_OBJ:.o=.d) $(WASI_MT_OBJ:.o=.d) $(WASI)/mt/web.d $(WASI)/tests/test_kernels.d
 

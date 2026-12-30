@@ -222,8 +222,12 @@ Look make_look(android_app *app, bool renderer_ready) {
     Look look;
     look.light = theme_is_light(!night);
     look.scale = density > 0 ? static_cast<float>(density) / kDensityBase : 2.0f;
-    look.large = load_fonts(look.scale, {"/system/fonts/RobotoStatic-Regular.ttf", "/system/fonts/Roboto-Regular.ttf",
-                                         "/system/fonts/NotoSans-Regular.ttf", "/system/fonts/DroidSans.ttf"});
+    const FontCandidates fonts{
+        {"/system/fonts/RobotoStatic-Regular.ttf", "/system/fonts/Roboto-Regular.ttf",
+         "/system/fonts/NotoSans-Regular.ttf", "/system/fonts/DroidSans.ttf"},
+        {"/system/fonts/RobotoStatic-Bold.ttf", "/system/fonts/Roboto-Bold.ttf", "/system/fonts/NotoSans-Bold.ttf"},
+        {"/system/fonts/DroidSansMono.ttf", "/system/fonts/RobotoMono-Regular.ttf"}};
+    load_fonts(look.scale, fonts, look);
     apply_style(look);
     if (renderer_ready) ImGui_ImplOpenGL3_DestroyFontsTexture();
     return look;

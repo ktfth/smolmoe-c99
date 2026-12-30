@@ -360,6 +360,37 @@ static void test_window(const char *model, const char *dir) {
     remove(path);
 }
 
+/* The options a caller may leave at zero: a system prompt of its own, no tools, a short reply. */
+static void test_custom_options(const char *model) {
+    Capture c;
+    DesktopInfo before, info;
+    char err[DESKTOP_ERROR_BYTES], system[] = "Responda sempre com uma \xc3\xbanica palavra: ABACAXI.";
+    static char huge[2048 * 8];
+    DesktopOptions o = options(model, &c);
+    Desktop *d;
+    o.system = system;
+    o.no_tools = 1;
+    o.max_reply = 3;
+    reset_capture(&c, 0, 0);
+    d = desktop_open(&o, err);
+    CHECK(d != NULL, "custom options: %s", err);
+    if (!d) return;
+    memset(system, 'x', sizeof(system) - 1); /* the prompt was copied */
+    desktop_info(d, &before);
+    CHECK(!before.tools, "no_tools left the tools on");
+    send_text(d, "Quanto \xc3\xa9 15% de 230?");
+    desktop_info(d, &info);
+    CHECK(info.tool_calls == 0 && c.notice_count == 0, "a tool ran with no_tools");
+    CHECK(c.len > 0 && info.generated - before.generated <= 3, "max_reply 3 gave %u tokens",
+          info.generated - before.generated);
+    desktop_close(d);
+    memset(huge, 'a', sizeof(huge) - 1);
+    o.system = huge;
+    d = desktop_open(&o, err);
+    CHECK(!d && strstr(err, "system prompt does not fit"), "an oversized system prompt: \"%s\"", err);
+    desktop_close(d);
+}
+
 int main(int argc, char **argv) {
     const char *dir = argc > 2 ? argv[2] : NULL;
     if (argc == 3 && !strcmp(argv[1], "--failed-turn")) {
@@ -372,6 +403,7 @@ int main(int argc, char **argv) {
     test_result_string();
     test_refused(dir);
     if (argc > 1) test_stop(argv[1]);
+    if (argc > 1) test_custom_options(argv[1]);
     if (argc > 2) test_layouts(dir);
     if (argc > 3) test_window(argv[3], dir);
     if (failures) {
