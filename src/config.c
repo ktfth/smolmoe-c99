@@ -85,6 +85,7 @@ static void config_parse_body(const unsigned char *text, size_t size, Config *ou
             if (!strcmp(value, "smolmoe_qwen2")) c.qkv_bias = 1;
             else if (!strcmp(value, "smolmoe_gemma3")) c.gemma3 = c.qk_norm = 1;
             else if (!strcmp(value, "smolmoe_qwen3")) c.qk_norm = c.router_softmax = 1;
+            else if (!strcmp(value, "smolmoe_kimi_k3_040b")) c.kimi_k3 = 1;
             else if (strcmp(value, "smolmoe_v1")) sm_fail(SM_ERR_FORMAT, "unsupported architecture: %s", value);
         } else if (k < 13) {
             *fields[k - 1] = parse_u32(value, MAX_CONTEXT, s);
@@ -132,6 +133,10 @@ static void config_parse_body(const unsigned char *text, size_t size, Config *ou
         sm_fail(SM_ERR_FORMAT, "invalid config dimensions or special token IDs");
     /* The routing rule: the architecture's (sigmoids, or Qwen3's softmax) unless the key names it. */
     if (seen & (1u << KEY_ROUTER_SOFTMAX)) c.router_softmax = softmax_key;
+    if (c.kimi_k3 && (seen != ALL_REQUIRED || c.dim != 1024 || c.hidden != 2048 || c.layers != 8 ||
+                      c.heads != 8 || c.kv_heads != 8 || c.experts != 8 || c.top_k != 2 || c.shared != 1 ||
+                      c.vocab != 163840 || c.max_context != 4096 || c.eps != 1e-5f || c.theta != 10000.0f))
+        sm_fail(SM_ERR_FORMAT, "unsupported Kimi K3 0.40B profile");
     rope_defaults(&c, seen);
     if (sm_failed()) return;
     *out = c;

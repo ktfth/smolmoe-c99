@@ -6,12 +6,13 @@
  * first N coordinates of each head) and rope_attention_factor (scale of RoPE
  * cos/sin). Writers append them, when present, after the required keys.
  */
+import { KIMI_CONFIG, kimiTensors } from "./kimi";
 import { compareNames } from "./format";
 
 /** smolmoe_qwen3: Qwen3 (no QKV bias, per-head Q/K RMSNorm), routed by a softmax over the experts whose top_k
  * are renormalized (Qwen3-MoE's norm_topk_prob). */
-export type Architecture = "smolmoe_v1" | "smolmoe_qwen2" | "smolmoe_gemma3" | "smolmoe_qwen3";
-const ARCHITECTURES: ReadonlySet<string> = new Set<Architecture>(["smolmoe_v1", "smolmoe_qwen2", "smolmoe_gemma3", "smolmoe_qwen3"]);
+export type Architecture = "smolmoe_v1" | "smolmoe_qwen2" | "smolmoe_gemma3" | "smolmoe_qwen3" | "smolmoe_kimi_k3_040b";
+const ARCHITECTURES: ReadonlySet<string> = new Set<Architecture>(["smolmoe_v1", "smolmoe_qwen2", "smolmoe_gemma3", "smolmoe_qwen3", KIMI_CONFIG.architecture]);
 
 export interface ModelConfig {
   readonly architecture: Architecture;
@@ -94,6 +95,9 @@ const isU32 = (n: number, max: number) => Number.isSafeInteger(n) && n >= 0 && n
 /** The checks of config_parse (src/config.c) plus the optional RoPE/head_dim/sliding_window keys. Throws on failure. */
 export function validateConfig(c: ModelConfig): ModelConfig {
   if (!ARCHITECTURES.has(c.architecture)) throw new Error(`unsupported architecture: ${String(c.architecture)}`);
+  if (c.architecture === KIMI_CONFIG.architecture &&
+      (REQUIRED_KEYS.some(k => c[k] !== KIMI_CONFIG[k]) || OPTIONAL_KEYS.some(k => c[k] !== undefined)))
+    throw new Error("unsupported Kimi K3 0.40B profile");
   for (const k of REQUIRED_INT_KEYS) if (!isU32(c[k], MAX_CONTEXT)) throw new Error(`invalid ${k}: ${c[k]}`);
   for (const k of ["rms_eps", "rope_theta"] as const) {
     if (typeof c[k] !== "number") throw new Error(`invalid ${k}: ${String(c[k])}`);
@@ -209,6 +213,7 @@ export interface TensorSpec {
 
 /** The exact tensor set of model_init, sorted by name (checkpoint.py shapes()). */
 export function tensorSpecs(c: ModelConfig): readonly TensorSpec[] {
+  if (c.architecture === KIMI_CONFIG.architecture) return kimiTensors();
   const d = c.dim, h = c.hidden_dim, hd = c.head_dim ?? (c.dim / c.heads), qd = c.heads * hd, kd = c.kv_heads * hd;
   const m = (name: string, rows: number, cols: number): TensorSpec => ({ name, rows, cols, kind: "matrix" });
   const v = (name: string, cols: number): TensorSpec => ({ name, rows: 1, cols, kind: "vector" });
@@ -230,6 +235,7 @@ export function tensorSpecs(c: ModelConfig): readonly TensorSpec[] {
 }
 
 export function expectedTensorCount(c: ModelConfig): number {
+  if (c.architecture === KIMI_CONFIG.architecture) return kimiTensors().length;
   const qkvBias = c.architecture === "smolmoe_qwen2" ? 1 : 0;
   const gemma3 = c.architecture === "smolmoe_gemma3" ? 1 : 0;
   const qwen3 = c.architecture === "smolmoe_qwen3" ? 1 : 0;

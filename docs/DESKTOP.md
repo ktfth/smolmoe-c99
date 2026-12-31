@@ -44,8 +44,42 @@ Servem dois formatos de modelo:
 - um `model.smoe` com `config.ini` e `tokenizer.qbp` (ou `.spb`) na mesma pasta, o formato de `models/<nome>/`
   depois de `bun scripts/fetch-models.ts`.
 
-Um arquivo que não é modelo, ou um modelo sem chat, como o TinyStories, é recusado na primeira tela com o motivo, e
-dá para escolher outro.
+A janela aceita os modelos de chat e o Kimi K3 0.40B com busca local e continuação opcional. Se o arquivo for inválido ou
+o modelo não tiver suporte na janela, como o TinyStories, a primeira tela mostra o motivo e permite escolher outro.
+
+**Kimi K3 0.40B.** Gere a janela com `make kimi-k3-gui` (Q8) ou `make kimi-k3-q5-gui` (Q5).
+No Windows, abra `dist/kimi-k3-0.40b-gui.exe` ou `dist/kimi-k3-0.40b-q5-gui.exe` com dois cliques.
+Para usar os pesos separados, execute `make run-gui kimi-k3` ou `make run-gui kimi-k3-q5`.
+
+Na tela inicial, clique em **Usar exemplo** e **Perguntar** para consultar o manual de TypeScript.
+Para testar a geração de texto, escolha **Continuação experimental** e escreva o início de um texto.
+Clique em **Continuar** ou pressione Enter. Cada envio gera até 64 tokens. Use Esc ou **Parar** para interromper.
+O [modelo de teste](MODELS.md#kimi-k3-040b) não usa ferramentas nem o histórico de conversa.
+
+Clique em **Manuais**, escreva a dúvida e pressione **Consultar** ou Enter. Experimente “Quando usar crase?”,
+“HTTP/3”, “git status” ou “PostgreSQL SELECT”. A janela exibe o trecho e a fonte diretamente do catálogo,
+sem gerar texto ou executar comandos. **Voltar ao Kimi** restaura o texto anterior. Os dois modos mantêm históricos
+e rascunhos separados enquanto a janela está aberta. **Nova consulta** limpa as consultas recentes.
+**Limpar** na janela do Kimi apaga o histórico desta tela e desvincula o documento.
+
+Em **Biblioteca**, filtre por título, abra a obra ou clique em **Buscar nos textos** para localizar
+uma expressão no acervo. Dentro do leitor, faça uma pergunta e pressione Enter. A busca compara as páginas do livro inteiro e abre a passagem junto da resposta. Use **Busca exata** para encontrar uma expressão literal. Para adicionar seu próprio documento, clique em **+ Importar** ou solte um
+arquivo TXT ou Markdown na janela. Veja o [guia do leitor e da importação](BIBLIOTECA.md).
+
+Por padrão, a janela do Kimi procura `manuais/todos.smman` na pasta do executável e depois na pasta acima dela.
+O catálogo encontrado automaticamente serve para consulta direta. Sem ele, a janela oferece o manual básico
+de comandos de leitura. Use `make manuais-todos` para gerar o [catálogo completo](MANUAIS.md).
+Se copiar o executável para outro lugar, leve também a pasta `manuais` com o arquivo `todos.smman`,
+a biblioteca e as fontes. O pacote portátil inclui os três.
+
+Para incluir o verbete encontrado na entrada do modelo ao clicar em **Continuar**, especifique o catálogo
+com `--manuais` ou `SMOLMOE_MANUAIS`. Essa opção também define a fonte do botão **Manuais**.
+A continuação é experimental e pode divergir do original. Para ler o verbete fielmente, use **Consultar**.
+
+```sh
+./build/smolmoe-gui kimi-k3-q5 --manuais manuais/todos.smman
+./build/smolmoe kimi-k3 --manuais manuais/pt-br.smman --prompt "Quando usar crase?" --tokens 8
+```
 
 Os [Qwen experimentais para uma CPU](MODELS.md#qwen-experimentais-para-uma-cpu) incluem dois modelos abliterated
 e um para triagem de alertas de rede. O guia mostra como abrir os arquivos na janela com uma thread e contexto de
@@ -73,7 +107,10 @@ e um para triagem de alertas de rede. O guia mostra como abrir os arquivos na ja
 
 O `!comando` do terminal não existe na janela.
 
-**Modo Manual (sem modelo):** o botão **Modo Manual (sem modelo)** na primeira tela, ou `smolmoe-gui --manual`, abre uma conversa que responde na hora, sem pesos.
+Com `--manual --manuais ARQUIVO`, a consulta direta também aceita um catálogo misto sem abrir um modelo.
+O catálogo pode conter exemplos de comandos que alteram arquivos. A janela só exibe os exemplos.
+
+**Modo Manual básico (sem modelo nem catálogo)**. O botão **Modo Manual (sem modelo)** na primeira tela, ou `smolmoe-gui --manual`, abre uma conversa que responde na hora, sem pesos.
 
 - Responde a cinco consultas de leitura: versão do kernel, versão do sistema, espaço livre, tamanho das pastas, processos por CPU ou memória.
 - Cada resposta é um comando fixo, com explicação e fonte. Nada é executado.

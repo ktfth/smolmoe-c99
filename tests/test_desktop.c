@@ -305,7 +305,42 @@ static void test_failed_turn(const char *model) {
     desktop_close(d);
 }
 
+static void test_kimi(const char *path) {
+    static const char prompt[] = "The FitnessGram Pacer Test";
+    Capture c = {0};
+    DesktopOptions o = options(path, &c);
+    DesktopInfo info;
+    char err[DESKTOP_ERROR_BYTES];
+    Desktop *d;
+    o.context = 14; /* six input tokens, eight free positions */
+    o.threads = 2;
+    d = desktop_open(&o, err);
+    CHECK(d != NULL, "open Kimi: %s", err);
+    if (!d) return;
+    desktop_info(d, &info);
+    CHECK(info.continuation && !info.tools && !info.prompt_tokens, "expected independent prompts");
+    reset_capture(&c, 0, 3);
+    CHECK(desktop_send(d, prompt, strlen(prompt)) == 1, "send Kimi");
+    desktop_info(d, &info);
+    CHECK(info.stopped && info.generated == 3 && c.replies == 1, "stop Kimi");
+    reset_capture(&c, 0, 0);
+    CHECK(desktop_send(d, prompt, strlen(prompt)) == 1, "second prompt");
+    CHECK(!strcmp(c.reply, " is a multistage aerobic capacity test"), "unexpected continuation: %s", c.reply);
+    desktop_info(d, &info);
+    CHECK(!info.stopped && info.prompt_tokens == 12 && info.turns == 2 && info.generated == 11, "Kimi counters");
+    desktop_reset(d);
+    reset_capture(&c, 0, 0);
+    CHECK(desktop_send(d, " a a a a a a a a a a a a a a", 28) == 0 && c.notice_count == 1, "no room left");
+    CHECK(desktop_send(d, prompt, strlen(prompt)) == 1, "prompt after reset");
+    CHECK(!strcmp(c.reply, " is a multistage aerobic capacity test"), "Kimi reset");
+    desktop_close(d);
+}
+
 int main(int argc, char **argv) {
+    if (argc == 3 && !strcmp(argv[1], "--kimi")) {
+        test_kimi(argv[2]);
+        return failures ? 1 : 0;
+    }
     const char *dir = argc > 2 ? argv[2] : NULL;
     if (argc == 3 && !strcmp(argv[1], "--failed-turn")) {
         test_failed_turn(argv[2]);

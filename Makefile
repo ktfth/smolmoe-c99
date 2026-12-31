@@ -109,7 +109,7 @@ OBJ_SCALAR := $(SOURCES:%=$(BUILD)/scalar/%.o)
 OBJ_LIB    := $(LIB:%=$(BUILD)/obj/%.o) $(DOT_OBJ)
 
 .PHONY: all scalar tools test test-unit test-integration sanitize release release-gui clean bench models qwen-pt wasi web gui \
-	qwen qwen-gui qwen-q5 qwen-q5-gui qwen-1.5b qwen-1.5b-gui qwen-1.5b-weights gemma gemma-gui gemma-weights phi phi-gui dolphin dolphin-gui dolphin-q5 dolphin-weights deepseek deepseek-gui deepseek-weights granite granite-gui granite-weights stories all-models phi-weights \
+	qwen qwen-gui qwen-q5 qwen-q5-gui qwen-1.5b qwen-1.5b-gui qwen-1.5b-weights gemma gemma-gui gemma-weights phi phi-gui dolphin dolphin-gui dolphin-q5 dolphin-weights deepseek deepseek-gui deepseek-weights granite granite-gui granite-weights kimi-k3 kimi-k3-q5 kimi-k3-gui kimi-k3-q5-gui kimi-k3-weights stories all-models phi-weights \
 	chat run-gui run-web help inventario fuzz fuzz-run bench-kernels bateria manuais manuais-todos manuais-pt-br manuais-rfc manuais-rfc-textos
 
 all: $(BIN) $(QUANTIZE) $(BUNDLE)
@@ -256,7 +256,7 @@ test-unit: $(TEST_LOG) $(TEST_KERN) $(TEST_TOOLS) $(TEST_TOK) $(TEST_CALC) $(TES
 TEST_TIMEOUT_MS ?= 30000
 SLOW_TEST_MS ?= 180000
 
-test-integration: $(BIN) $(BIN_SCALAR) $(QUANTIZE) $(BUNDLE) $(CONSOLE_INPUT) $(TEST_DESKTOP) $(TEST_GUI_SESSION) $(TEST_PAPEL) $(TEST_REGEX) $(TEST_JSON)
+test-integration: $(BUILD)/kimi-pt-br$(EXE) $(BIN) $(BIN_SCALAR) $(QUANTIZE) $(BUNDLE) $(CONSOLE_INPUT) $(TEST_DESKTOP) $(TEST_GUI_SESSION) $(TEST_PAPEL) $(TEST_REGEX) $(TEST_JSON)
 	SMOLMOE_BUILD=$(BUILD) SMOLMOE_SLOW_MS=$(SLOW_TEST_MS) bun test --timeout $(TEST_TIMEOUT_MS)
 
 test: test-unit test-integration
@@ -290,6 +290,7 @@ GEMMA       := models/gemma-3-1b-it
 PHI         := models/phi-4-mini-instruct
 DOLPHIN     := models/dolphin3.0-llama3.2-1b
 DEEPSEEK    := models/deepseek-r1-distill-qwen-1.5b
+KIMI_K3     := models/kimi-k3-0.40b
 GRANITE     := models/granite-3.1-1b-a400m-instruct
 STORIES     := models/tinystories-15m
 REL_CLI     := $(RELEASE_DIR)/smolmoe$(EXE)
@@ -365,6 +366,25 @@ deepseek: release $(DEEPSEEK)/model.smoe
 	$(call bundle,deepseek-r1-1.5b,$(DEEPSEEK)/model.smoe,$(DEEPSEEK),tokenizer.qbp,$(REL_CLI))
 deepseek-gui: release-gui $(DEEPSEEK)/model.smoe
 	$(call bundle,deepseek-r1-1.5b-gui,$(DEEPSEEK)/model.smoe,$(DEEPSEEK),tokenizer.qbp,$(REL_GUI))
+$(BUILD)/kimi-pt-br$(EXE): $(BUILD)/tests/kimi_pt_br.o $(OBJ_LIB)
+	$(CC) $(OPT) $(PLATFORM) $(LDFLAGS) $^ -o $@ $(LDLIBS)
+
+.PHONY: kimi-pt-br kimi-pt-br-q5 kimi-pt-br-q8
+kimi-pt-br: $(BUILD)/kimi-pt-br$(EXE) $(KIMI_K3)/model.smoe
+	SMOLMOE_BUILD=$(BUILD) bun scripts/kimi-pt-br.ts validar
+kimi-pt-br-q5: $(BUILD)/kimi-pt-br$(EXE) $(KIMI_K3)/model-q5.smoe
+	SMOLMOE_BUILD=$(BUILD) bun scripts/kimi-pt-br.ts q5
+kimi-pt-br-q8: $(BUILD)/kimi-pt-br$(EXE) $(KIMI_K3)/model.smoe
+	SMOLMOE_BUILD=$(BUILD) bun scripts/kimi-pt-br.ts q8
+
+kimi-k3: release $(KIMI_K3)/model.smoe
+	$(call bundle,kimi-k3-0.40b,$(KIMI_K3)/model.smoe,$(KIMI_K3),tokenizer.qbp,$(REL_CLI))
+kimi-k3-q5: release $(KIMI_K3)/model-q5.smoe
+	$(call bundle,kimi-k3-0.40b-q5,$(KIMI_K3)/model-q5.smoe,$(KIMI_K3),tokenizer.qbp,$(REL_CLI))
+kimi-k3-gui: release-gui $(KIMI_K3)/model.smoe
+	$(call bundle,kimi-k3-0.40b-gui,$(KIMI_K3)/model.smoe,$(KIMI_K3),tokenizer.qbp,$(REL_GUI))
+kimi-k3-q5-gui: release-gui $(KIMI_K3)/model-q5.smoe
+	$(call bundle,kimi-k3-0.40b-q5-gui,$(KIMI_K3)/model-q5.smoe,$(KIMI_K3),tokenizer.qbp,$(REL_GUI))
 granite: release $(GRANITE)/model.smoe
 	$(call bundle,granite-3.1-1b,$(GRANITE)/model.smoe,$(GRANITE),tokenizer.qbp,$(REL_CLI))
 granite-gui: release-gui $(GRANITE)/model.smoe
@@ -429,6 +449,14 @@ $(DEEPSEEK)/model.smoe:
 deepseek-weights:
 	bun scripts/convert.ts fetch-deepseek downloads/deepseek-r1-distill-qwen-1.5b
 	bun scripts/convert.ts deepseek downloads/deepseek-r1-distill-qwen-1.5b $(DEEPSEEK)
+# Kimi K3 0.40B
+$(KIMI_K3)/model-q5.smoe: $(KIMI_K3)/model.smoe | release
+	$(RELEASE_DIR)/smolmoe-quantize$(EXE) --in $< --out $@
+$(KIMI_K3)/model.smoe:
+	$(MAKE) kimi-k3-weights
+kimi-k3-weights:
+	bun scripts/convert.ts fetch-kimi-k3 downloads/kimi-k3-0.40b
+	bun scripts/convert.ts kimi-k3 downloads/kimi-k3-0.40b $(KIMI_K3)
 # Granite 3.1 1B A400M Instruct (mistura de 32 experts, 8 por token): 2,7 GB de download, 1,5 GB em Q8.
 $(GRANITE)/model.smoe:
 	$(info Os pesos do Granite 3.1 1B A400M não estão em $(GRANITE); baixando e convertendo automaticamente...)
@@ -448,7 +476,7 @@ help:
 	$(info $(EMPTY)  make                 programa de terminal: build/smolmoe, smolmoe-bundle, smolmoe-quantize)
 	$(info $(EMPTY)  make gui             janela: build/smolmoe-gui)
 	$(info $(EMPTY)  make chat            abre o chat no terminal (MODEL=qwen|qwen-q5|qwen-1.5b|gemma|phi|dolphin|deepseek|granite))
-	$(info $(EMPTY)  make run-gui         abre a janela desktop (MODEL=qwen|qwen-q5|qwen-1.5b|gemma|phi|dolphin|deepseek|granite))
+	$(info $(EMPTY)  make run-gui         abre a janela desktop (MODEL=kimi-k3|kimi-k3-q5|qwen|qwen-q5|qwen-1.5b|gemma|phi|dolphin|deepseek|granite))
 	$(info $(EMPTY)  make run-web         abre a interface web em http://localhost:8080)
 	$(info $(EMPTY)  make test            testes (em C e com o bun))
 	$(info $(EMPTY)  make bench-json      medição de inferência em JSON com uma thread)
@@ -457,6 +485,7 @@ help:
 	$(info $(EMPTY)  make bateria         todos os modelos de models/ nos mesmos casos: tabela modelo x caso)
 	$(info $(EMPTY)  make manuais         manuais de comandos (tldr-pages) em manuais/tldr.smman, para --manuais)
 	$(info $(EMPTY)  make manuais-pt-br   português do Brasil em manuais/pt-br.smman, sem baixar nada)
+	$(info $(EMPTY)  make manuais-biblioteca  textos integrais das RFCs, ECMAScript e TypeScript para a janela)
 	$(info $(EMPTY)  make manuais-rfc     resumos das RFCs em manuais/rfc.smman, sem baixar nada)
 	$(info $(EMPTY)  make manuais-rfc-textos  inclui também os originais em inglês em manuais/rfc/)
 	$(info $(EMPTY)  make manuais-todos   RFCs, português, comandos e bancos de dados em manuais/todos.smman)
@@ -477,6 +506,14 @@ help:
 	$(info $(EMPTY)  make dolphin-gui     $(DIST)/dolphin3-llama3.2-1b-gui janela, Dolphin 3.0 Llama 3.2 1B)
 	$(info $(EMPTY)  make deepseek        $(DIST)/deepseek-r1-1.5b    terminal, DeepSeek-R1-Distill-Qwen 1,5B Q8 (2,0 GB; pesos: make deepseek-weights))
 	$(info $(EMPTY)  make deepseek-gui    $(DIST)/deepseek-r1-1.5b-gui janela, DeepSeek-R1 1,5B)
+	$(info $(EMPTY)  make testar-volumes  valida 10 mil consultas entre manuais de TypeScript)
+	$(info $(EMPTY)  make testar-perguntas testa 10 mil consultas e 10 mil repetições na sessão do Kimi Q5)
+	$(info $(EMPTY)  make kimi-pt-br      valida 10 mil casos de português brasileiro com o tokenizador Kimi)
+	$(info $(EMPTY)  make kimi-pt-br-q5   avalia os 10 mil casos no modelo Q5 ou use make kimi-pt-br-q8)
+	$(info $(EMPTY)  make kimi-k3-gui     $(DIST)/kimi-k3-0.40b-gui   busca local e continuação experimental em Q8)
+	$(info $(EMPTY)  make kimi-k3-q5-gui  $(DIST)/kimi-k3-0.40b-q5-gui busca local e continuação experimental em Q5)
+	$(info $(EMPTY)  make kimi-k3         $(DIST)/kimi-k3-0.40b       teste de continuação com --prompt, sem chat)
+	$(info $(EMPTY)  make kimi-k3-q5      $(DIST)/kimi-k3-0.40b-q5    o mesmo teste com pesos Q5)
 	$(info $(EMPTY)  make granite         $(DIST)/granite-3.1-1b      terminal, Granite 3.1 1B A400M Q8 (1,5 GB; pesos: make granite-weights))
 	$(info $(EMPTY)  make granite-gui     $(DIST)/granite-3.1-1b-gui  janela, Granite 3.1 1B A400M)
 	$(info $(EMPTY)  make dolphin-q5      $(DIST)/dolphin3-llama3.2-1b-q5 terminal, Dolphin em Q5 (850 MB))
@@ -490,6 +527,7 @@ help:
 chat: $(BIN) $(if $(filter qwen qwen-pt,$(MODEL)),$(QWEN)/model.smoe $(QWEN)/tokenizer.qbp) $(if $(filter qwen-q5 qwen-pt-q5,$(MODEL)),$(QWEN)/model-q5.smoe $(QWEN)/tokenizer.qbp) $(if $(filter qwen-1.5b,$(MODEL)),$(QWEN15)/model.smoe) $(if $(filter gemma gemma-3 gemma-3-1b,$(MODEL)),$(GEMMA)/model.smoe) $(if $(filter phi phi-4 phi-4-mini,$(MODEL)),$(PHI)/model.smoe) $(if $(filter dolphin dolphin-1b llama,$(MODEL)),$(DOLPHIN)/model.smoe) $(if $(filter dolphin-q5 llama-q5,$(MODEL)),$(DOLPHIN)/model-q5.smoe) $(if $(filter granite granite-1b,$(MODEL)),$(GRANITE)/model.smoe)
 	$(BIN) $(MODEL)
 
+run-gui: $(if $(filter kimi-k3,$(MODEL)),$(KIMI_K3)/model.smoe) $(if $(filter kimi-k3-q5,$(MODEL)),$(KIMI_K3)/model-q5.smoe)
 run-gui: $(GUI) $(if $(filter qwen qwen-pt,$(MODEL)),$(QWEN)/model.smoe $(QWEN)/tokenizer.qbp) $(if $(filter qwen-q5 qwen-pt-q5,$(MODEL)),$(QWEN)/model-q5.smoe $(QWEN)/tokenizer.qbp) $(if $(filter qwen-1.5b,$(MODEL)),$(QWEN15)/model.smoe) $(if $(filter gemma gemma-3 gemma-3-1b,$(MODEL)),$(GEMMA)/model.smoe) $(if $(filter phi phi-4 phi-4-mini,$(MODEL)),$(PHI)/model.smoe) $(if $(filter dolphin dolphin-1b llama,$(MODEL)),$(DOLPHIN)/model.smoe) $(if $(filter dolphin-q5 llama-q5,$(MODEL)),$(DOLPHIN)/model-q5.smoe) $(if $(filter granite granite-1b,$(MODEL)),$(GRANITE)/model.smoe)
 	$(GUI) $(MODEL)
 
@@ -590,7 +628,7 @@ else
   GUI_CFLAGS      = $(shell pkg-config --cflags glfw3)
   GUI_LIBS        = $(shell pkg-config --libs glfw3) -lGL -ldl
 endif
-GUI_OBJ    := $(addprefix $(BUILD)/gui/,$(GUI_MAIN).o session.o view.o markdown.o args.o) \
+GUI_OBJ    := $(addprefix $(BUILD)/gui/,$(GUI_MAIN).o session.o view.o markdown.o args.o library.o answers.o reader.o) \
 	$(addprefix $(BUILD)/imgui/,$(addsuffix .o,$(IMGUI_CORE) $(IMGUI_BACKENDS)))
 
 $(BUILD)/gui/%.o: gui/%.cpp
@@ -610,8 +648,8 @@ gui: $(GUI)
 $(BUILD)/tests/test_gui_session.o: tests/test_gui_session.cpp
 	@mkdir -p $(dir $@)
 	$(CXX) $(GUI_FLAGS) -Igui -c $< -o $@
-$(TEST_GUI_SESSION): $(BUILD)/tests/test_gui_session.o $(BUILD)/gui/session.o $(BUILD)/gui/args.o $(BUILD)/obj/desktop.o $(OBJ_LIB)
-	$(CXX) $(OPT) $(PLATFORM) $(LDFLAGS) $^ -o $@ $(LDLIBS)
+$(TEST_GUI_SESSION): $(BUILD)/tests/test_gui_session.o $(BUILD)/gui/library.o $(BUILD)/gui/answers.o $(BUILD)/gui/session.o $(BUILD)/gui/args.o $(BUILD)/obj/desktop.o $(OBJ_LIB)
+	$(CXX) $(OPT) $(PLATFORM) $(LDFLAGS) $(STATIC) $^ -o $@ $(LDLIBS)
 
 BENCH_ARGS ?=
 BENCH_BUILD_INFO = --compiler="$(shell $(CC) --version | head -n 1)" --build-flags="$(ALLFLAGS) $(LDFLAGS)"
@@ -642,6 +680,20 @@ manuais:
 
 manuais-rfc:
 	bun scripts/manuais/rfc.ts manuais
+
+.PHONY: manuais-biblioteca medir-biblioteca testar-perguntas testar-volumes
+testar-volumes: $(TEST_GUI_SESSION) $(KIMI_K3)/model-q5.smoe
+	$(TEST_GUI_SESSION) --related $(KIMI_K3)/model-q5.smoe
+
+testar-perguntas: $(TEST_GUI_SESSION) $(KIMI_K3)/model-q5.smoe
+	$(TEST_GUI_SESSION) --questions $(KIMI_K3)/model-q5.smoe
+	$(TEST_GUI_SESSION) --repeat $(KIMI_K3)/model-q5.smoe
+
+medir-biblioteca: $(TEST_GUI_SESSION)
+	SMOLMOE_BUILD=$(BUILD) bun scripts/manuais/medir.ts
+
+manuais-biblioteca: manuais-rfc-textos
+	python scripts/manuais/biblioteca.py
 
 manuais-rfc-textos:
 	bun scripts/manuais/rfc.ts manuais --textos
@@ -706,7 +758,7 @@ clean:
 	rm -rf build dist tools/q8pack tools/q8pack.exe
 
 -include $(OBJ:.o=.d) $(OBJ_SCALAR:.o=.d) $(BUILD)/tests/test_kernels.d $(BUILD)/tests/test_tokenizer.d $(BUILD)/tests/test_calc.d \
-	$(BUILD)/tests/test_desktop.d $(BUILD)/tests/test_gui_session.d $(BUILD)/tests/json_main.d $(BUILD)/obj/desktop.d $(GUI_OBJ:.o=.d) \
+	$(BUILD)/tests/kimi_pt_br.d $(BUILD)/tests/test_desktop.d $(BUILD)/tests/test_gui_session.d $(BUILD)/tests/json_main.d $(BUILD)/obj/desktop.d $(GUI_OBJ:.o=.d) \
 	$(BUILD)/obj/quantize_main.d $(BUILD)/obj/bundle_main.d $(BUILD)/obj/inventory_main.d $(OBJ_INV:.o=.d) $(BUILD)/tests/test_inventory.d $(BUILD)/tests/test_inventory_win.d $(WASI_OBJ:.o=.d) $(WASI_MT_OBJ:.o=.d) $(WASI)/mt/web.d $(WASI)/tests/test_kernels.d
 
 # Standalone scalar W4/A8 experiment. Keep automatic vectorization off on both compilers.

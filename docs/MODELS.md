@@ -14,6 +14,92 @@ pesos (`model.smoe`), o tokenizer, a `config.ini` e a `provenance.json`. Os dois
 | `models/dolphin3.0-llama3.2-1b` | Dolphin 3.0 Llama 3.2 1B (Cognitive Computations sobre Meta Llama 3.2), Q8 | Chat em inglês (português razoável), arquitetura Llama 3; por conversão (`make dolphin-weights`) | 1,3 GiB (Q5: 810 MiB) |
 | `models/deepseek-r1-distill-qwen-1.5b` | DeepSeek-R1-Distill-Qwen-1.5B (DeepSeek sobre Qwen2.5-Math-1.5B), Q8 | Raciocina antes de responder; bom em contas, fraco em fatos em português; sem ferramentas; por conversão (`make deepseek-weights`) e na página web | 1,9 GiB |
 | `models/granite-3.1-1b-a400m-instruct` | Granite 3.1 1B A400M Instruct (IBM), Q8 | Mistura de 32 experts, 8 por token: rápido, mas erra mais que o Qwen 1,5B e não deve orientar manutenção; sem ferramentas; por conversão (`make granite-weights`) | 1,4 GiB |
+| `models/kimi-k3-0.40b` | Kimi-K3-0.40B Q8 | Continuação de texto para testes com `--prompt` | 417 MiB |
+
+## Kimi K3 0.40B
+
+A variante [inference-optimization/Kimi-K3-0.40B](https://huggingface.co/inference-optimization/Kimi-K3-0.40B)
+foi inicializada do zero e treinada em uma coleção pequena de textos repetidos. A continuação abaixo verifica
+a implementação. O resultado não mede a qualidade de respostas a perguntas. O [K3 oficial](https://huggingface.co/moonshotai/Kimi-K3)
+tem 2,8 trilhões de parâmetros e fica fora deste perfil.
+
+```sh
+make kimi-k3
+./dist/kimi-k3-0.40b --prompt "The FitnessGram Pacer Test" --tokens 8
+# Windows PowerShell
+.\dist\kimi-k3-0.40b.exe --prompt "The FitnessGram Pacer Test" --tokens 8
+```
+
+Para abrir a [interface gráfica](DESKTOP.md), use `make kimi-k3-gui` ou `make kimi-k3-q5-gui`.
+O botão **Manuais** consulta o catálogo local diretamente. Para também incluir o verbete na entrada da
+continuação, informe `--manuais manuais/todos.smman` na janela ou no terminal.
+Na janela, escolha **Continuação experimental**, **Usar exemplo** e depois **Continuar**. O botão **Perguntar** usa a busca local.
+
+A saída esperada com temperatura zero é ` is a multistage aerobic capacity test`.
+Para usar o runtime separado e comparar a saída do kernel escalar com a do otimizado, rode na raiz do projeto
+
+```sh
+make kimi-k3-weights
+make
+./build/smolmoe kimi-k3 --prompt "The FitnessGram Pacer Test" --tokens 8 --profile
+make test
+```
+
+O alvo de pesos usa Bun para baixar aproximadamente 1,58 GB em `downloads/kimi-k3-0.40b/`.
+Ele confere a revisão e os quatro SHA-256 registrados em [provenance.json](../models/kimi-k3-0.40b/provenance.json).
+O conversor lê os dados do checkpoint sem executar código Python do repositório remoto. O arquivo de pesos
+Q8 ocupa 437.421.968 bytes. O executável empacotado inclui também a configuração e o tokenizer e funciona offline.
+
+Para reduzir o tamanho do executável, `make kimi-k3-q5` converte os pesos Q8 em Q5 e gera
+`dist/kimi-k3-0.40b-q5` (cerca de 274 MB, com extensão `.exe` no Windows). O runtime separado aceita
+o apelido `kimi-k3-q5`. A quantização pode alterar a continuação em outros prompts.
+
+O perfil permite até 4.096 tokens somando entrada e saída. Usa estado recorrente e cache de atenção em FP32.
+Aceita texto simples, sem `--chat`, visão, ferramentas, cache de prefixo persistente ou `--kv-f16`.
+Os testes que usam o modelo real rodam quando os pesos e o tokenizer estão presentes.
+A [especificação](FORMAT.md#kimi-k3-040b-text-profile) descreve a arquitetura.
+
+Na verificação local, os seis tokens do prompt acima deram a mesma previsão de próximo token em Q8
+e numa referência FP32 calculada a partir dos pesos originais. A maior diferença absoluta entre os
+logits vencedores foi de aproximadamente 0,029. O [teste de regressão](../tests/kimi.test.ts) confere essas previsões,
+os IDs do tokenizer, a contagem de ativações e a igualdade dos logits entre lotes e kernels.
+Q5 e Q8 geraram a mesma continuação nos primeiros 20 tokens desse exemplo.
+
+### Avaliação em português brasileiro
+
+A [bateria](../scripts/kimi-pt-br.ts) gera 10 mil entradas únicas com gabarito. São 20 grupos
+de 500 casos criados a partir de estruturas de frase reutilizadas. Há 250 exemplos de cada resposta por
+grupo. Os casos incluem concordância, crase, acentuação, regência, duração e compreensão de pedidos.
+São testes sintéticos de previsão de uma palavra. Eles não medem fluência em conversa nem treinam o modelo.
+
+Para gerar apenas o arquivo `build/avaliacao-pt-br/casos.jsonl`, rode `bun scripts/kimi-pt-br.ts`.
+Cada linha contém `id`, `grupo`, `entrada`, `correta` e `alternativa`. Os comandos abaixo usam o
+tokenizador nativo. Se faltarem os pesos, o Make pode iniciar o download descrito acima.
+
+```sh
+make kimi-pt-br          # confere o texto e as opções dos 10 mil casos
+make kimi-pt-br-q5       # avalia todos os casos com o modelo Q5
+make kimi-pt-br-q8       # avalia todos os casos com o modelo Q8
+```
+
+Após `make kimi-pt-br`, use `bun scripts/kimi-pt-br.ts q8 25` para uma amostra de 400 casos
+ou troque `25` por `5` para 2 mil. Para usar `q5`, gere antes os pesos com `make kimi-k3-q5`.
+As amostras usam os mesmos pares em ambas as quantizações, com igual número de casos por grupo.
+
+O [avaliador](../tests/kimi_pt_br.c) exige que o texto codificado e decodificado seja idêntico byte a byte.
+Cada opção deve ocupar um único token com espaço inicial. O modelo recebe apenas a entrada, sem histórico,
+alternativas ou gabarito. No relatório `build/avaliacao-pt-br/resultado-q5.json` ou `resultado-q8.json`,
+consulte os totais e o detalhamento por grupo.
+
+- `preferiuCorreta` conta quantas vezes o modelo atribuiu pontuação maior à palavra esperada que à alternativa.
+  Escolher sempre a mesma opção em cada grupo rende 50%. Os empates aparecem em `empates`.
+- `gerouCorreta` conta quantas vezes o próximo token escolhido com temperatura zero entre todos os tokens
+  permitidos coincidiu com a palavra esperada. Em continuações abertas, outras palavras também podem ser válidas.
+
+Abra o arquivo de mesmo nome com extensão `.html` no navegador para consultar as previsões por grupo e filtrar erros e empates.
+O arquivo `.jsonl` registra as previsões e as duas pontuações por caso.
+Amostras recebem o sufixo `-400` ou `-2000`. Um relatório de baixa pontuação é um resultado válido.
+Uma falha na leitura do texto, na tokenização ou na execução interrompe o teste.
 
 ## Qwen experimentais para uma CPU
 

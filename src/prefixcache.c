@@ -204,7 +204,7 @@ PrefixCacheState prefix_cache_prefill(Model *m, const uint32_t *ids, uint32_t n,
     MappedFile probe;
     char err[256];
     int existed;
-    if (!path) {
+    if (!path || m->kimi) {
         model_prefill(m, ids, n, 0, 0);
         return PREFIX_CACHE_OFF;
     }

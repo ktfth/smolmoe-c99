@@ -19,6 +19,7 @@ const char *gui_usage() {
            "uso: smolmoe-gui [MODELO.smoe] [opções]\n"
            "  Sem modelo, abre o que vem dentro do executável (smolmoe-bundle) ou pede um arquivo.\n"
            "  O .smoe pode ser autocontido ou ter config.ini e tokenizer.qbp ao lado.\n\n"
+           "  Use kimi-k3 ou kimi-k3-q5 para consultar manuais e testar a continuação de texto.\n"
            "  --context N   posições do KV cache (padrão 4096, limitado ao do modelo)\n"
            "  --threads N   threads de cálculo (padrão: os núcleos físicos)\n"
            "  --manuais ARQ catálogo de comandos, português ou RFCs (padrão: SMOLMOE_MANUAIS)\n"

@@ -302,6 +302,14 @@ void draw_markdown(std::string_view text, const MarkdownStyle &st, int entry_id,
         while (indent < ln.size() && indent < 3 && ln[indent] == ' ') ++indent;
         const std::string_view rest = ln.substr(indent);
 
+        // Anchor the source line without altering layout, selection, or copy.
+        const size_t begin = static_cast<size_t>(ln.data() - text.data());
+        if (st.anchor != std::string::npos && st.anchor >= begin && st.anchor <= begin+ln.size()) {
+            if (st.reveal) ImGui::SetScrollFromPosY(ImGui::GetCursorPosY() - ImGui::GetScrollY(), .15f);
+            const auto pos = ImGui::GetCursorScreenPos();
+            ImGui::GetWindowDrawList()->AddRectFilled({pos.x-6*st.scale,pos.y},
+                {pos.x-3*st.scale,pos.y+ImGui::GetTextLineHeight()}, ImGui::GetColorU32(st.accent), st.scale);
+        }
         // Blank line
         if (trim_sv(ln).empty()) {
             ImGui::Dummy(ImVec2(0.0f, 4.0f * st.scale));

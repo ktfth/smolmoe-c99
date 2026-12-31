@@ -5,12 +5,14 @@
 #define SMOLMOE_GUI_VIEW_H
 
 #include <functional>
+#include <future>
 #include <optional>
 #include <string>
 #include <vector>
 
 #include "imgui.h"
 #include "markdown.h"
+#include "library.h"
 #include "session.h"
 
 struct Platform {
@@ -18,6 +20,7 @@ struct Platform {
     // window then shows a path field). Returns nullopt when cancelled.
     std::function<std::optional<std::string>()> pick_file;
     std::function<void(const std::string &title)> set_title;
+    std::function<std::optional<std::string>()> pick_manual;
 };
 
 // Fonts and colors, rebuilt when the window's scale changes.
@@ -62,6 +65,19 @@ private:
     void draw_failed();
     void draw_chat();
     void draw_header();
+    void draw_manuals();
+    void draw_consultation();
+    void draw_library();
+    void draw_document();
+    void draw_book_search();
+    void search_book(bool literal);
+    void reset_book_search();
+    void draw_import();
+    void consult();
+    void open_document(size_t index);
+    void go_page(size_t index);
+    bool manual_button(const char *label, bool primary = false, float width = 0, float height = 0);
+    void manual_copy(const char *label, const std::string &id, const std::string &value);
     void draw_transcript(float height);
     void draw_entry(const Entry &entry, size_t index, bool last);
     void draw_input();
@@ -74,14 +90,30 @@ private:
     Look look_;
     SessionState state_;
     std::string input_;
+    std::string other_input_;  // keep Kimi and manual drafts separate
     std::string path_input_;
     std::string shown_name_;
     bool content_changed_ = false;
     bool scroll_to_bottom_ = false;
     bool focus_input_ = true;
+    bool experimental_ = false, show_source_ = false;
     bool close_requested_ = false;
     int select_entry_ = -1;
     CopyFeedback copied_;
+    manuals::Library library_;
+    bool scanned_ = false, browse_ = false, import_dialog_ = false, reader_top_ = false;
+    bool focus_search_ = false, focus_find_ = false, raw_ = false, searched_ = false;
+    std::string import_path_, filter_, find_, category_, current_page_, formatted_page_, pending_drop_;
+    std::vector<manuals::Answer> matches_;
+    bool literal_ = false, answer_top_ = false, collapsed_ = false;
+    std::string submitted_question_, return_book_;
+    size_t return_page_ = 0;
+    size_t page_ = 0, hit_ = 0;
+    double lookup_ms_ = 0;
+    std::atomic<bool> cancel_search_{false};
+    std::future<std::vector<std::string>> full_search_;
+    std::vector<std::string> full_hits_;
+    std::string searched_text_, running_text_;
 };
 
 #endif

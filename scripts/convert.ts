@@ -17,6 +17,8 @@
  *       Qwen3-30B-A3B-Instruct-2507 (pinned): 128 experts, 8 per token; ~32 GB in Q8.
  *   deepseek SOURCE OUTDIR [--container v2|v3] [--threads N]
  *       DeepSeek-R1-Distill-Qwen-1.5B (pinned): Qwen2 with its own output head; ~1.9 GB in Q8.
+ *   kimi-k3 SOURCE OUTDIR [--container v2|v3] [--threads N]
+ *       Kimi-K3-0.40B (pinned text-only test model).
  *   granite SOURCE OUTDIR [--container v2|v3] [--threads N]
  *       Granite 3.1 1B A400M Instruct (pinned): 32 experts, 8 per token; ~1.5 GB in Q8.
  *   fetch-qwen2 DIR [--size 0.5b|1.5b]
@@ -26,6 +28,7 @@
  *   fetch-llama DIR     download the pinned Dolphin 3.0 Llama 3.2 1B source files into DIR (SHA-256 verified, 2.5 GB)
  *   fetch-qwen3moe DIR  download the pinned Qwen3-30B-A3B-Instruct-2507 source files into DIR (SHA-256 verified, 61 GB)
  *   fetch-deepseek DIR  download the pinned DeepSeek-R1-Distill-Qwen-1.5B source files into DIR (SHA-256 verified, 3.6 GB)
+ *   fetch-kimi-k3 DIR download the pinned Kimi-K3-0.40B source files (1.58 GB)
  *   fetch-granite DIR   download the pinned Granite 3.1 1B A400M Instruct source files into DIR (SHA-256 verified, 2.7 GB)
  *   bundle MODEL CONFIG TOKENIZER OUT
  *       repackage a model into a single-file v3 container (same bytes as smolmoe-bundle)
@@ -43,6 +46,7 @@ import { DEEPSEEK_FILES, DEEPSEEK_R1_QWEN_1_5B, convertDeepSeek } from "./hf/dee
 import { fetchPinned } from "./hf/fetch";
 import { GEMMA3_1B, GEMMA3_FILES, convertGemma3 } from "./hf/gemma3";
 import { GRANITE_1B_A400M, GRANITE_FILES, convertGranite } from "./hf/granitemoe";
+import { KIMI_FILES, KIMI_REPO, convertKimi } from "./hf/kimi";
 import { DOLPHIN3_1B, DOLPHIN3_1B_FILES, convertLlama } from "./hf/llama";
 import { PHI4_MINI, PHI4_MINI_FILES, convertPhi3 } from "./hf/phi3";
 import { QWEN2_PINS, type Qwen2Size, convertQwen2, convertQwen2Custom, isQwen2Size, qwen2Files } from "./hf/qwen2";
@@ -51,9 +55,9 @@ import { bundleSingleFile } from "./smoe/bundle";
 import { checkFiles } from "./smoe/check";
 import { assertLittleEndian, message } from "./smoe/format";
 
-const USAGE = "usage: bun scripts/convert.ts qwen2|qwen2-custom|phi3|gemma3|llama|qwen3moe|deepseek|granite SOURCE OUTDIR [--container v2|v3] [--threads N]\n" +
+const USAGE = "usage: bun scripts/convert.ts qwen2|qwen2-custom|phi3|gemma3|llama|qwen3moe|deepseek|granite|kimi-k3 SOURCE OUTDIR [--container v2|v3] [--threads N]\n" +
   "       bun scripts/convert.ts fetch-qwen2 DIR [--size 0.5b|1.5b]\n" +
-  "       bun scripts/convert.ts fetch-phi3|fetch-gemma3|fetch-llama|fetch-qwen3moe|fetch-deepseek|fetch-granite DIR\n" +
+  "       bun scripts/convert.ts fetch-phi3|fetch-gemma3|fetch-llama|fetch-qwen3moe|fetch-deepseek|fetch-granite|fetch-kimi-k3 DIR\n" +
   "       bun scripts/convert.ts bundle MODEL CONFIG TOKENIZER OUT\n" +
   "       bun scripts/convert.ts check MODEL [--config C] [--tokenizer T]";
 
@@ -104,18 +108,18 @@ export async function main(argv: readonly string[]): Promise<void> {
   if (values.help || !command) throw new UsageError(USAGE);
   if (values.size !== undefined && command !== "fetch-qwen2") throw new UsageError(`--size is for fetch-qwen2\n${USAGE}`);
   if (command === "qwen2" || command === "qwen2-custom" || command === "phi3" || command === "gemma3" || command === "llama" ||
-    command === "qwen3moe" || command === "deepseek" || command === "granite") {
+    command === "qwen3moe" || command === "deepseek" || command === "granite" || command === "kimi-k3") {
     if (rest.length !== 2) throw new UsageError(USAGE);
     const options: ConvertOptions = { source: rest[0]!, output: rest[1]!, container: container(values.container),
       threads: threadCount(values.threads),
       pinned: command === "qwen2" || command === "phi3" || command === "qwen3moe" || command === "deepseek" ||
-        command === "granite", log };
+        command === "granite" || command === "kimi-k3", log };
     printReport(await (command === "qwen2" ? convertQwen2(options) : command === "qwen2-custom" ? convertQwen2Custom(options)
       : command === "qwen3moe" ? convertQwen3Moe(options) : command === "deepseek" ? convertDeepSeek(options)
-      : command === "granite" ? convertGranite(options)
+      : command === "granite" ? convertGranite(options) : command === "kimi-k3" ? convertKimi(options)
       : command === "phi3" ? convertPhi3(options) : command === "llama" ? convertLlama(options) : convertGemma3(options)));
   } else if (command === "fetch-qwen2" || command === "fetch-phi3" || command === "fetch-gemma3" || command === "fetch-llama" ||
-    command === "fetch-qwen3moe" || command === "fetch-deepseek" || command === "fetch-granite") {
+    command === "fetch-qwen3moe" || command === "fetch-deepseek" || command === "fetch-granite" || command === "fetch-kimi-k3") {
     if (rest.length !== 1) throw new UsageError(USAGE);
     const qwen = QWEN2_PINS[qwenSize(values.size)];
     const { fetched } = command === "fetch-qwen2" ? await fetchPinned(qwen.repo, qwen2Files(qwen), rest[0]!, log)
@@ -123,6 +127,7 @@ export async function main(argv: readonly string[]): Promise<void> {
       : command === "fetch-llama" ? await fetchPinned(DOLPHIN3_1B.repo, DOLPHIN3_1B_FILES, rest[0]!, log)
       : command === "fetch-qwen3moe" ? await fetchPinned(QWEN3_30B_A3B.repo, qwen3MoeFiles(QWEN3_30B_A3B), rest[0]!, log)
       : command === "fetch-deepseek" ? await fetchPinned(DEEPSEEK_R1_QWEN_1_5B.repo, DEEPSEEK_FILES, rest[0]!, log)
+      : command === "fetch-kimi-k3" ? await fetchPinned(KIMI_REPO, KIMI_FILES, rest[0]!, log)
       : command === "fetch-granite" ? await fetchPinned(GRANITE_1B_A400M.repo, GRANITE_FILES, rest[0]!, log)
       : await fetchPinned(GEMMA3_1B.repo, GEMMA3_FILES, rest[0]!, log);
     log(`${fetched.length} file(s) downloaded, the rest already present and verified`);

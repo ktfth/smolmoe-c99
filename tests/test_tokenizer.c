@@ -56,16 +56,16 @@ static void test_classes(void) {
 /* ---- pre-tokenizers ----------------------------------------------------- */
 
 /* Splits UTF-8 text and joins the pieces with '|' (absent from the inputs). */
-/* Pre-tokenizer under test: 0 qwen2, 1 o200k, 2 llama3. */
+/* Pre-tokenizer under test: 0 qwen2, 1 o200k, 2 llama3, 3 kimi. */
 static const char *split(int o200k, const char *text) {
     static char out[2048];
     uint32_t cp[256], n = 0, pos = 0, i = 0, w = 0, len = (uint32_t)strlen(text);
     uint8_t k[256];
     while (pos < len) cp[n++] = read_utf8((const unsigned char *)text, len, &pos);
-    for (i = 0; i < n; ++i) k[i] = unicode_class_bits(cp[i]);
+    for (i = 0; i < n; ++i) k[i] = o200k == 3 ? kimi_class_bits(cp[i]) : unicode_class_bits(cp[i]);
     for (i = 0; i < n;) {
         uint32_t j = o200k == 2 ? llama3_boundary(cp, k, n, i)
-                   : o200k ? o200k_boundary(cp, k, n, i) : qwen2_boundary(cp, k, n, i);
+                   : o200k ? o200k_boundary(cp, k, n, i, o200k != 3) : qwen2_boundary(cp, k, n, i);
         if (j <= i || j > n) return "(no progress)";
         if (i) out[w++] = '|';
         for (; i < j; ++i) w += write_utf8(cp[i], (unsigned char *)out + w);
@@ -77,7 +77,7 @@ static const char *split(int o200k, const char *text) {
 static void expect_split(int o200k, const char *text, const char *pieces) {
     const char *got = split(o200k, text);
     CHECK(!strcmp(got, pieces), "%s split of \"%s\":\n  got      %s\n  expected %s",
-          o200k == 2 ? "llama3" : o200k ? "o200k" : "qwen2",
+          o200k == 3 ? "kimi" : o200k == 2 ? "llama3" : o200k ? "o200k" : "qwen2",
           text, got, pieces);
 }
 
@@ -608,6 +608,8 @@ int main(void) {
     test_classes();
     test_qwen2_split();
     test_o200k_split();
+    expect_split(3, "abc汉字ABC1234", "abc|汉字|ABC|123|4");
+    expect_split(3, " Hi!\n/there", " Hi|!\n|/there");
     test_llama3_split();
     test_chatml();
     test_phi();

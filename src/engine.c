@@ -829,6 +829,7 @@ static int export_key(Engine *e) {
 }
 
 size_t engine_export_system_kv(Engine *e, unsigned char *out, size_t cap) {
+    if (e->model->kimi) return 0;
     Model *m = e->model;
     uint32_t n = e->system_len, layer, elem = m->kv_f16 ? 2u : 4u;
     size_t bytes = mul_size(mul_size(n, m->kv_dim), elem);
@@ -979,6 +980,7 @@ int engine_system_kv_key(Engine *e, unsigned char key[32]) {
 }
 
 static void engine_start_body(Engine *e) {
+    if (e->model->kimi) sm_fail(SM_ERR_FORMAT, "Kimi K3 0.40B has no chat template");
     uint32_t n = system_tokens(e);
     if (!e->mem) sm_fail(SM_ERR_STATE, "internal error: engine has no heap");
     memset(&e->stats, 0, sizeof(e->stats));

@@ -129,15 +129,39 @@ static inline uint32_t o200k_word(const uint32_t *c, const uint8_t *k, uint32_t 
     return e == PRETOK_NO_MATCH ? e : pretok_contraction(c, n, e);
 }
 
-static inline uint32_t o200k_boundary(const uint32_t *c, const uint8_t *k, uint32_t n, uint32_t i) {
+/* Kimi splits Han runs before applying the o200k word rules. Preserve UC_L
+ * on Han so the optional word prefix cannot consume a Han letter. */
+#define UC_HAN 16u
+static inline int kimi_han(uint32_t c) {
+    if (c < 0x2e80) return 0;
+    return (c <= 0x2ef3 && c != 0x2e9a) || (c >= 0x2f00 && c <= 0x2fd5) ||
+           c == 0x3005 || c == 0x3007 || (c >= 0x3021 && c <= 0x3029) || (c >= 0x3038 && c <= 0x303b) ||
+           (c >= 0x3400 && c <= 0x4dbf) || (c >= 0x4e00 && c <= 0x9fff) ||
+           (c >= 0xf900 && c <= 0xfa6d) || (c >= 0xfa70 && c <= 0xfad9) ||
+           (c >= 0x16fe2 && c <= 0x16fe3) || (c >= 0x16ff0 && c <= 0x16ff1) ||
+           (c >= 0x20000 && c <= 0x2a6df) || (c >= 0x2a700 && c <= 0x2b739) ||
+           (c >= 0x2b740 && c <= 0x2b81d) || (c >= 0x2b820 && c <= 0x2cea1) ||
+           (c >= 0x2ceb0 && c <= 0x2ebe0) || (c >= 0x2ebf0 && c <= 0x2ee5d) ||
+           (c >= 0x2f800 && c <= 0x2fa1d) || (c >= 0x30000 && c <= 0x3134a) ||
+           (c >= 0x31350 && c <= 0x323af);
+}
+
+static inline uint8_t kimi_class_bits(uint32_t c) {
+    uint8_t bits = unicode_class_bits(c);
+    if (kimi_han(c)) bits = (uint8_t)((bits & (UC_L | UC_N)) | UC_HAN);
+    return bits;
+}
+
+static inline uint32_t o200k_boundary(const uint32_t *c, const uint8_t *k, uint32_t n, uint32_t i, int slash) {
     uint32_t j;
+    if (k[i] & UC_HAN) return pretok_run(k, n, i, UC_HAN);
     if ((j = o200k_word(c, k, n, i, 0)) != PRETOK_NO_MATCH) return j;
     if ((j = o200k_word(c, k, n, i, 1)) != PRETOK_NO_MATCH) return j;
     if (k[i] & UC_N) {
         for (j = i + 1; j < n && j < i + 3 && (k[j] & UC_N); ++j) {}
         return j;
     }
-    j = pretok_punct_run(c, k, n, i, 1);
+    j = pretok_punct_run(c, k, n, i, slash);
     return j != PRETOK_NO_MATCH ? j : pretok_whitespace(c, n, i);
 }
 

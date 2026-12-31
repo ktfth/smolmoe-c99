@@ -1,5 +1,6 @@
 #include "session.h"
 
+#include <cstdio>
 #include <cstring>
 #include <utility>
 
@@ -18,7 +19,6 @@ constexpr size_t kNoticeBytes = 1100;  // engine notices are at most 1024 bytes
 // (before the window exists, or while reading the command line) is shown by
 // the platform layer instead.
 ChatSession *g_session = nullptr;
-Memory g_tldr_mem;  // the manuals' own budget, as in the terminal's chat (they are not the model's)
 std::thread::id g_window_thread;
 void (*g_window_die)(const char *message) = nullptr;
 
@@ -42,6 +42,34 @@ std::string display_name(const std::string &path) {
     return name.empty() ? stem : name + stem.substr(5);
 }
 
+// Bundles live in dist/ and the development executable in build/. Resolve
+// relative to the executable even when launched from another working folder.
+std::string local_catalogue() {
+    const char *self = self_executable_path();
+    if (!self) return {};
+    const std::string file(self);
+    const auto slash = file.find_last_of("/\\");
+    if (slash == std::string::npos) return {};
+    const std::string dir = file.substr(0, slash + 1);
+    for (const char *suffix : {"manuais/todos.smman", "../manuais/todos.smman"}) {
+        const std::string path = dir + suffix;
+        if (FILE *f = open_file(path.c_str(), "rb")) {
+            std::fclose(f);
+            return path;
+        }
+    }
+    return {};
+}
+
+size_t lookup(const Tldr *catalogue, const std::string &text, char *out, size_t cap, char *note, size_t note_cap) {
+#ifdef _WIN32
+    const BookShell shell = BOOK_POWERSHELL;
+#else
+    const BookShell shell = recipe_host_os() == RECIPE_MACOS ? BOOK_MACOS : BOOK_LINUX;
+#endif
+    return context_prefix(catalogue, 0, shell, text.c_str(), out, cap, note, note_cap);
+}
+
 }  // namespace
 
 size_t complete_utf8(const std::string &s) {
@@ -57,9 +85,9 @@ size_t complete_utf8(const std::string &s) {
 ChatSession::ChatSession(SessionOptions options, std::function<void()> wake)
     : options_(options), wake_(std::move(wake)) {
     g_session = this;
+    manual_mem_.limit = static_cast<size_t>(256) << 20;
     if (!options_.manuais.empty()) {
-        g_tldr_mem.limit = static_cast<size_t>(256) << 20;
-        tldr_ = tldr_load_mode(options_.manuais.c_str(), &g_tldr_mem,
+        tldr_ = tldr_load_mode(options_.manuais.c_str(), &manual_mem_,
                                options_.manuais_fast ? TLDR_FAST : TLDR_PRECISE);
         if (!tldr_) die("%s", sm_last_error());
     }
@@ -67,6 +95,7 @@ ChatSession::ChatSession(SessionOptions options, std::function<void()> wake)
 
 ChatSession::~ChatSession() {
     shutdown();
+    mem_release(&manual_mem_);
     if (g_session == this) g_session = nullptr;
 }
 
@@ -111,15 +140,23 @@ void ChatSession::open(const std::string &path) {
 
 void ChatSession::open_manual() {
     std::lock_guard<std::mutex> lock(mutex_);
-    if (state_.phase != Phase::NoModel || worker_running_) return;
+    if (state_.manual) return;
+    if (state_.info.continuation) {
+        if (state_.phase != Phase::Ready) return;
+        state_.entries.swap(other_entries_);
+    } else {
+        if (state_.phase != Phase::NoModel || worker_running_) return;
+        state_.entries.clear();
+        state_.info = DesktopInfo{};
+    }
     state_.phase = Phase::Ready;
     state_.manual = true;
+    state_.manual_pages = tldr_ ? tldr_page_count(tldr_) : 0;
     state_.error.clear();
-    state_.entries.clear();
     state_.portuguese = tldr_portuguese_only(tldr_) != 0;
     state_.rfc = tldr_rfc_only(tldr_) != 0;
-    state_.model_name = state_.rfc ? "RFCs da Internet" : state_.portuguese ? "Português do Brasil" : "Manual";
-    state_.info = DesktopInfo{};
+    if (!state_.info.continuation)
+        state_.model_name = state_.rfc ? "RFCs da Internet" : state_.portuguese ? "Português do Brasil" : "Manual";
     state_.last_rate = 0;
     state_.last_stopped = false;
     state_.phase_started = now_seconds();
@@ -132,35 +169,135 @@ void ChatSession::close_manual() {
     state_.manual = false;
     state_.portuguese = false;
     state_.rfc = false;
-    state_.phase = Phase::NoModel;
-    state_.entries.clear();
-    state_.model_name.clear();
+    if (state_.info.continuation) {
+        state_.entries.swap(other_entries_);
+    } else {
+        state_.phase = Phase::NoModel;
+        state_.entries.clear();
+        state_.model_name.clear();
+    }
     state_.phase_started = now_seconds();
     changed();
 }
 
-bool ChatSession::send(const std::string &text) {
+bool ChatSession::send(const std::string &text) { return submit(text, false); }
+
+bool ChatSession::continue_text(const std::string &text) { return submit(text, true); }
+
+bool ChatSession::attach_manual(const manuals::Book &book, size_t page) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (!state_.manual || !state_.info.continuation) return false;
+    if (!questions_.attach(book, page)) return false;
+    state_.source_question.clear();
+    state_.linked_title = state_.source_title = book.title;
+    state_.linked_path = state_.source_path = book.path;
+    state_.linked_page = state_.source_page = page;
+    changed();
+    return true;
+}
+
+void ChatSession::clear_source() {
+    questions_.close();
+    questions_.books.clear();
+    state_.source_question.clear();
+    state_.linked_title.clear();
+    state_.linked_path.clear();
+    state_.linked_page = 0;
+    state_.source_title.clear();
+    state_.source_path.clear();
+    state_.source_page = 0;
+}
+
+void ChatSession::restore_manual() {
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (state_.phase != Phase::Ready || state_.linked_path.empty()) return;
+    for (size_t i = 0; i < questions_.books.size(); ++i) {
+        if (questions_.books[i].path != state_.linked_path) continue;
+        if (!questions_.open(i)) state_.error = questions_.error;
+        else {
+            state_.source_title = state_.linked_title;
+            state_.source_path = state_.linked_path;
+            state_.source_page = state_.linked_page;
+            state_.source_question.clear();
+            state_.error.clear();
+        }
+        changed();
+        return;
+    }
+}
+
+void ChatSession::detach_manual() {
+    std::lock_guard<std::mutex> lock(mutex_);
+    clear_source();
+    changed();
+}
+
+bool ChatSession::submit(const std::string &text, bool continuation) {
     std::lock_guard<std::mutex> lock(mutex_);
     if (state_.phase != Phase::Ready || text.empty()) return false;
-    if (state_.manual) {
+    if (continuation && (state_.manual || !state_.info.continuation || questions_.current())) return false;
+    const bool question = state_.info.continuation && !state_.manual && !continuation;
+    if (state_.manual || question) {
         // A fixed answer, at once and on this thread: no model, no worker, nothing runs.
         char reply[CONTEXT_PREFIX_MAX];
         size_t n;
-        TldrHit hit;
-        if (tldr_find_reference(tldr_, text.c_str(), &hit)) {
-            n = tldr_prefix(tldr_, &hit, reply, sizeof(reply));
-        } else if (state_.portuguese || state_.rfc) {
-            const char *hint = state_.rfc ? "Não encontrei essa RFC. Digite índice, HTTP/3, DNS ou RFC 8446."
-                                          : "Não encontrei esse assunto. Tente um termo como crase, vírgula, porquês ou concordância verbal.";
-            n = std::strlen(hint);
-            std::memcpy(reply, hint, n + 1);
+        if (question) {
+            state_.last_rate = 0;
+            state_.last_stopped = false;
+            const auto answer = questions_.answer(text);
+            if (const auto *book = questions_.current()) {
+                std::string result;
+                if (answer.text.empty()) {
+                    result = "Não encontrei uma passagem que responda a isso em " + book->title +
+                             ". Tente uma palavra-chave ou o nome do recurso no idioma original.";
+                } else {
+                    if (state_.linked_path.empty()) {
+                        state_.linked_title = book->title;
+                        state_.linked_path = book->path;
+                    }
+                    if (book->path == state_.linked_path) state_.linked_page = answer.page;
+                    state_.source_question = text;
+                    state_.source_title = book->title;
+                    state_.source_path = book->path;
+                    state_.source_page = answer.page;
+                    result = answer.summary ? answer.text : "Trecho do manual\n\n" + answer.text;
+                    result += "\n\n" + std::string(answer.summary ? "Resumo em português" : "Fonte") +
+                              " · " + book->title + " · pág. " + std::to_string(answer.page + 1);
+                    if (answer.last_page > answer.page) result += "–" + std::to_string(answer.last_page + 1);
+                }
+                state_.entries.push_back({Role::User, text});
+                state_.entries.push_back({Role::Assistant, std::move(result)});
+                state_.error.clear();
+                changed();
+                return true;
+            }
+        }
+        if (tldr_) {
+            char note[160];
+            n = lookup(tldr_, text, reply, sizeof(reply), note, sizeof(note));
+            if (!n) {
+                const char *hint = state_.rfc ? "Não encontrei essa RFC. Digite índice, HTTP/3, DNS ou RFC 8446."
+                    : state_.portuguese ? "Não encontrei esse assunto. Tente crase, vírgula, porquês ou concordância verbal."
+                    : "Não encontrei um trecho neste catálogo. Tente citar o assunto ou o comando pelo nome.";
+                n = std::strlen(hint);
+                std::memcpy(reply, hint, n + 1);
+            }
         } else {
             n = manual_reply_text(text.c_str(), manual_host_os(), reply, sizeof(reply));
         }
         if (n >= sizeof(reply)) n = sizeof(reply) - 1;
         while (n && reply[n - 1] == '\n') --n;
         state_.entries.push_back({Role::User, text});
-        state_.entries.push_back({Role::Assistant, std::string(reply, n)});
+        std::string result(reply, n);
+        if (question) {
+            const auto commands = manuals::parse_commands(result);
+            if (!commands.examples.empty()) {
+                result = commands.title + " · " + commands.source + "\n\n" + commands.description;
+                for (const auto &example : commands.examples)
+                    result += "\n\n" + example.description + "\n```" + commands.language + "\n" + example.command + "\n```";
+            }
+        }
+        state_.entries.push_back({Role::Assistant, std::move(result)});
         state_.error.clear();
         changed();
         return true;
@@ -187,6 +324,7 @@ void ChatSession::reset() {
         changed();
         return;
     }
+    clear_source();
     state_.entries.clear();
     state_.last_rate = 0;
     state_.last_stopped = false;
@@ -241,10 +379,26 @@ void ChatSession::run(std::string path) {
         changed();
         return;
     }
+    DesktopInfo info{};
+    desktop_info(desktop, &info);
+    std::string warning;
+    if (info.continuation && !tldr_) {
+        const std::string path = local_catalogue();
+        if (!path.empty()) {
+            tldr_ = tldr_load_mode(path.c_str(), &manual_mem_, options_.manuais_fast ? TLDR_FAST : TLDR_PRECISE);
+            if (!tldr_) {
+                warning = "Não foi possível abrir todos.smman. O manual básico continua disponível.";
+                mem_release(&manual_mem_);
+                sm_set(SM_OK, "%s", "");
+            }
+        }
+    }
     {
         std::lock_guard<std::mutex> lock(mutex_);
         state_.phase = Phase::Ready;
-        desktop_info(desktop, &state_.info);
+        state_.info = info;
+        state_.manual_pages = tldr_ ? tldr_page_count(tldr_) : 0;
+        state_.error = warning;
         state_.phase_started = now_seconds();
         changed();
     }
@@ -268,7 +422,8 @@ void ChatSession::serve(Desktop *desktop) {
         int rc = 1;
         desktop_info(desktop, &before);
         if (request.kind == Request::Kind::Send) {
-            const std::string message = with_tldr(request.text);
+            // The automatically discovered catalogue is for direct lookup only.
+            const std::string message = options_.manuais.empty() ? request.text : with_tldr(request.text);
             rc = desktop_send(desktop, message.data(), message.size());
         } else {
             desktop_reset(desktop);
@@ -302,12 +457,7 @@ void ChatSession::serve(Desktop *desktop) {
 std::string ChatSession::with_tldr(const std::string &text) {
     if (!tldr_) return text;
     char prefix[CONTEXT_PREFIX_MAX], note[160];
-#ifdef _WIN32
-    const BookShell shell = BOOK_POWERSHELL;
-#else
-    const BookShell shell = recipe_host_os() == RECIPE_MACOS ? BOOK_MACOS : BOOK_LINUX;
-#endif
-    const size_t len = context_prefix(tldr_, 0, shell, text.c_str(), prefix, sizeof(prefix), note, sizeof(note));
+    const size_t len = lookup(tldr_, text, prefix, sizeof(prefix), note, sizeof(note));
     if (!len) return text;
     {
         std::lock_guard<std::mutex> lock(mutex_);

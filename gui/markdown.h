@@ -20,6 +20,8 @@ struct MarkdownStyle {
     ImVec4 inline_code_bg;
     ImVec4 quote_bar;
     float scale = 1.0f;
+    size_t anchor = std::string::npos;
+    bool reveal = false;
 };
 
 struct CopyFeedback {

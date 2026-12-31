@@ -98,7 +98,7 @@ typedef struct Source {
 
 static void usage(FILE *out) {
     fputs("smolmoe " SMOLMOE_VERSION " - CPU inference for SMOEQ8 checkpoints\n\n"
-          "usage: smolmoe [--model] <FILE|DIR|qwen|qwen-q5|qwen-1.5b|gemma|phi|dolphin|deepseek|granite|stories> [--prompt TEXT] [options]\n"
+          "usage: smolmoe [--model] <FILE|DIR|qwen|qwen-q5|qwen-1.5b|gemma|phi|dolphin|deepseek|granite|kimi-k3|kimi-k3-q5|stories> [--prompt TEXT] [options]\n"
           "       qwen-pt.exe [--prompt TEXT] [options]     (self-contained bundle: no files needed)\n"
           "  Without a prompt, a chat model starts an interactive conversation.\n"
           "  --config/--tokenizer default to config.ini and tokenizer.qbp/.spb beside the model,\n"
@@ -123,7 +123,7 @@ static void usage(FILE *out) {
           "  --no-book            no command book examples before maintenance questions (PowerShell or bash)\n"
           "  --book               also put them before a --chat prompt (off there by default)\n"
           "  --manuais FILE       command manuals (make manuais) or guides (make manuais-pt-br manuais-rfc)\n"
-          "                       (default: SMOLMOE_MANUAIS, else none)\n", out);
+          "                       for chat or Kimi continuation (default: SMOLMOE_MANUAIS, else none)\n", out);
     fputs("  --modo-manuais MODE  preciso (default): by name, then by task, with the closest examples; rapido: only the\n"
           "                       first command named, with one example (independent of --fast)\n"
           "generation\n"
@@ -397,7 +397,7 @@ static BookShell book_shell(const Options *o, const Shell *chosen) {
     return recipe_host_os() == RECIPE_MACOS ? BOOK_MACOS : BOOK_LINUX;
 }
 
-/* --chat: the prompt (n bytes of buf, which holds cap + 1) after the examples of a manual (--manuais) or, with
+/* --chat or Kimi with manuals: the prompt (n bytes of buf, which holds cap + 1) after the examples of a manual (--manuais) or, with
  * --book, of the command book, as the chat does (context_prefix). */
 static uint32_t book_before_prompt(const Options *o, const Tldr *m, unsigned char *buf, uint32_t n, uint32_t cap) {
     char prefix[CONTEXT_PREFIX_MAX], note[160];
@@ -611,6 +611,8 @@ static const char *resolve_model_target(const char *arg, Memory *mem) {
     if (!strcmp(arg, "dolphin-q5") || !strcmp(arg, "llama-q5")) return "models/dolphin3.0-llama3.2-1b/model-q5.smoe";
     if (!strcmp(arg, "deepseek") || !strcmp(arg, "deepseek-r1") || !strcmp(arg, "deepseek-1.5b"))
         return "models/deepseek-r1-distill-qwen-1.5b/model.smoe";
+    if (!strcmp(arg, "kimi-k3-q5")) return "models/kimi-k3-0.40b/model-q5.smoe";
+    if (!strcmp(arg, "kimi-k3")) return "models/kimi-k3-0.40b/model.smoe";
     if (!strcmp(arg, "granite") || !strcmp(arg, "granite-1b")) return "models/granite-3.1-1b-a400m-instruct/model.smoe";
     if (!strcmp(arg, "stories") || !strcmp(arg, "tinystories")) return "models/tinystories-15m/model.smoe";
     len = strlen(arg);
@@ -1104,6 +1106,7 @@ int main(int argc, char **argv) {
         return 1;
     }
     c = load_config(&o, &src, &mem);
+    if (c.kimi_k3 && (o.chat || o.interactive)) die("Kimi K3 0.40B is a text continuation test model; pass --prompt");
     context = o.context ? o.context : (c.max_context < DEFAULT_CONTEXT ? c.max_context : DEFAULT_CONTEXT);
     if (context > c.max_context) die("--context exceeds the model's max_context (%u)", c.max_context);
     /* The KV cache grows with the model and the context; the default budget
@@ -1131,7 +1134,7 @@ int main(int argc, char **argv) {
         o.system = engine_default_system(run.tok);
         run.default_system = 1;
     }
-    if (o.chat || o.interactive) run.tldr = load_manuals(&o);
+    if (o.chat || o.interactive || c.kimi_k3) run.tldr = load_manuals(&o);
     if ((o.chat || o.interactive) && !tokenizer_supports_chat(run.tok))
         die("chat needs a chat model (a tokenizer with a chat template); pass --prompt for plain text continuation");
     run.prompt_cap = (uint32_t)(context < MAX_CONTEXT / PROMPT_BYTES_PER_TOKEN ? context * PROMPT_BYTES_PER_TOKEN
@@ -1151,7 +1154,8 @@ int main(int argc, char **argv) {
     out = output_to(stdout);
     if (!o.interactive) {
         uint32_t n = read_prompt(&o, run.prompt, run.prompt_cap);
-        if (o.chat && (o.book > 0 || run.tldr)) n = book_before_prompt(&o, run.tldr, run.prompt, n, run.prompt_cap);
+        if ((o.chat && (o.book > 0 || run.tldr)) || (c.kimi_k3 && run.tldr))
+            n = book_before_prompt(&o, run.tldr, run.prompt, n, run.prompt_cap);
         run.np = tokenizer_encode(run.tok, run.prompt, n, run.ids, o.chat, o.system);
         if (sm_failed()) die("%s", sm_last_error());
         if (run.np > context) die("encoded prompt (%u tokens) exceeds --context (%u)", run.np, context);

@@ -13,7 +13,7 @@
  */
 export const NORMALIZER = { none: 0, nfc: 1 } as const;
 /** llama3 = the qwen2 regex with \p{N}{1,3}, plus ignore_merges (a pre-token that is a whole piece is that token). */
-export const PRETOKENIZER = { qwen2: 1, o200k: 2, gemma: 3, llama3: 4, gpt2: 5 } as const;
+export const PRETOKENIZER = { qwen2: 1, o200k: 2, gemma: 3, llama3: 4, gpt2: 5, kimi: 6 } as const;
 /** chatmlBos = ChatML whose sequence (and plain text) starts with BOS (256); deepseek = the DeepSeek-R1 distills;
  * granite = Granite 3 (no BOS: 256 is <|start_of_role|>). */
 export const TEMPLATE = { none: 0, chatml: 1, phi: 2, gemma: 3, chatmlBos: 4, deepseek: 5, granite: 6 } as const;
@@ -99,7 +99,7 @@ function parseHeader(view: DataView, vocab: number): { header: QbpHeader; size: 
   if (view.byteLength < 32) fail("truncated Qwen tokenizer: header");
   const normalizer = view.getUint32(20, true), pretokenizer = view.getUint32(24, true), template = view.getUint32(28, true);
   if (normalizer > 1) fail(`unknown normalizer ${normalizer}`);
-  if (pretokenizer < 1 || pretokenizer > 5) fail(`unknown pre-tokenizer ${pretokenizer}`);
+  if (pretokenizer < 1 || pretokenizer > 6) fail(`unknown pre-tokenizer ${pretokenizer}`);
   if (template > 6) fail(`unknown chat template ${template}`);
   return {
     header: { version: 2, normalizer: normalizer as Normalizer, pretokenizer: pretokenizer as PreTokenizer,

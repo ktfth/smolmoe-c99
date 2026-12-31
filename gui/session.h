@@ -16,7 +16,11 @@
 #include <vector>
 
 #include "desktop.h"
+#include "library.h"
 #include "manual.h"
+extern "C" {
+#include "util.h"
+}
 
 enum class Phase {
     NoModel,  // waiting for a file; `error` may say why the last one was refused
@@ -47,6 +51,11 @@ struct SessionState {
     bool manual = false;       // the Manual mode: fixed answers, no model, nothing runs
     bool portuguese = false;   // standalone guide loaded for Manual mode
     bool rfc = false;
+    std::string source_title, source_path, source_question;
+    std::string linked_title, linked_path;
+    size_t linked_page = 0;
+    size_t source_page = 0;
+    int manual_pages = 0;
     uint64_t version = 0;
 };
 
@@ -73,12 +82,16 @@ public:
     // Starts loading a model (path empty: the one inside this executable).
     // Ignored unless the phase is NoModel.
     void open(const std::string &path);
-    // The Manual mode (no model): send() answers at once with manual.h. Ignored
-    // unless the phase is NoModel. close_manual() goes back to the first screen.
+    // Open from the picker or pause Kimi continuation for direct, local lookups.
+    // Closing restores the previous screen and its transcript.
     void open_manual();
     void close_manual();
     // Queues a message (in the Manual mode: answers it); false when nothing is ready for it.
     bool send(const std::string &text);
+    bool continue_text(const std::string &text);
+    bool attach_manual(const manuals::Book &book, size_t page);
+    void detach_manual();
+    void restore_manual();
     // Ends the reply being written at the next token.
     void stop();
     // Starts a new conversation; ignored while a reply is being written.
@@ -100,6 +113,9 @@ private:
         std::string text;
     };
 
+    bool submit(const std::string &text, bool continuation);
+    void clear_source();
+    manuals::Library questions_;
     void run(std::string path);
     void serve(Desktop *desktop);
     std::string with_tldr(const std::string &text);
@@ -113,7 +129,9 @@ private:
     static void on_die(const char *message);
 
     const SessionOptions options_;
-    const struct Tldr *tldr_ = nullptr;  // options_.manuais, read by the constructor
+    Memory manual_mem_{};
+    const struct Tldr *tldr_ = nullptr;
+    std::vector<Entry> other_entries_;  // separate transcripts for Kimi and the manual
     const std::function<void()> wake_;
     mutable std::mutex mutex_;
     std::condition_variable requests_ready_;

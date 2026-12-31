@@ -123,6 +123,8 @@ static const char *resolve_desktop_path(Desktop *d, const char *arg) {
     if (!strcmp(arg, "dolphin-q5") || !strcmp(arg, "llama-q5")) return "models/dolphin3.0-llama3.2-1b/model-q5.smoe";
     if (!strcmp(arg, "deepseek") || !strcmp(arg, "deepseek-r1") || !strcmp(arg, "deepseek-1.5b"))
         return "models/deepseek-r1-distill-qwen-1.5b/model.smoe";
+    if (!strcmp(arg, "kimi-k3")) return "models/kimi-k3-0.40b/model.smoe";
+    if (!strcmp(arg, "kimi-k3-q5")) return "models/kimi-k3-0.40b/model-q5.smoe";
     if (!strcmp(arg, "granite") || !strcmp(arg, "granite-1b")) return "models/granite-3.1-1b-a400m-instruct/model.smoe";
     if (!strcmp(arg, "stories") || !strcmp(arg, "tinystories")) return "models/tinystories-15m/model.smoe";
     len = strlen(arg);
@@ -186,7 +188,7 @@ static int load_metadata(Desktop *d, const char *path, char *err) {
     d->tok = tokenizer ? tokenizer_parse(tokenizer->data, (size_t)tokenizer->bytes, d->c.vocab, &d->mem)
                        : tokenizer_load(tokenizer_path, d->c.vocab, &d->mem);
     if (!d->tok) return fail_msg(err, sm_last_error());
-    if (!tokenizer_supports_chat(d->tok))
+    if (!d->c.kimi_k3 && !tokenizer_supports_chat(d->tok))
         return fail(err, "%s", "este modelo não conversa (o tokenizador não tem modelo de chat): use um modelo instruído");
     return 1;
 }
@@ -208,7 +210,7 @@ static int start_engine(Desktop *d, const DesktopOptions *o) {
     banned = (unsigned char *)mem_alloc(&d->mem, d->c.vocab, 1);
     if (sm_failed()) return 0;
     for (i = 0; i < d->c.vocab; ++i) banned[i] = (unsigned char)tokenizer_is_control(d->tok, i);
-    tools = o->no_tools ? NULL
+    tools = o->no_tools || d->c.kimi_k3 ? NULL
                         : engine_tools_prompt(d->tok, engine_default_system(d->tok), d->model.context, e->ids,
                                               &open_marker, &close_marker, &needed, &d->mem);
     if (sm_failed()) return 0;
@@ -217,7 +219,7 @@ static int start_engine(Desktop *d, const DesktopOptions *o) {
     e->tok = d->tok;
     e->sampler = &d->sampler;
     e->system = tools ? tools : engine_default_system(d->tok);
-    e->max_reply = DESKTOP_REPLY_TOKENS;
+    e->max_reply = d->c.kimi_k3 ? 64u : DESKTOP_REPLY_TOKENS;
     e->tools = tools != NULL;
     e->tool_open = open_marker;
     e->tool_close = close_marker;
@@ -227,7 +229,7 @@ static int start_engine(Desktop *d, const DesktopOptions *o) {
     e->mem = &d->mem;
     e->user_cache = USER_CACHE_WRITE;
     e->checkpoint_stamp = d->file.data ? d->file.stamp : NULL;
-    return engine_start(e) == SM_OK;
+    return d->c.kimi_k3 || engine_start(e) == SM_OK;
 }
 
 typedef struct OpenArgs {
@@ -300,6 +302,57 @@ static size_t utf8_prefix(const char *text, size_t len, size_t cap) {
     return cap;
 }
 
+/* No chat template, recipes, or history. Starting at position zero resets
+ * both the recurrent state and the visible extent of the attention cache. */
+static int continue_text(Engine *e, const char *text, uint32_t len) {
+    Model *m = e->model;
+    uint32_t n, pos, generated = 0;
+    double start;
+    e->stopped = 0;
+    n = tokenizer_encode(e->tok, (const unsigned char *)text, len, e->ids, 0, NULL);
+    if (sm_failed()) return -1;
+    if (n >= m->context) {
+        e->sink.notice(e->sink.ctx, "Encurte o texto para deixar espaço para a continuação.");
+        return 0;
+    }
+    start = now_seconds();
+    for (pos = 0; pos < n;) {
+        uint32_t batch = n - pos < m->batch ? n - pos : m->batch;
+        if (e->sink.stop && e->sink.stop(e->sink.ctx)) {
+            e->stopped = 1;
+            break;
+        }
+        if (model_forward(m, e->ids + pos, batch, pos, pos + batch == n ? LOGITS_LAST : LOGITS_NONE) != SM_OK)
+            return -1;
+        pos += batch;
+    }
+    e->stats.prefill_seconds += now_seconds() - start;
+    e->stats.prompt_tokens += pos;
+    start = now_seconds();
+    while (!e->stopped && pos < m->context && generated < e->max_reply) {
+        uint32_t token, bytes;
+        if (e->sink.stop && e->sink.stop(e->sink.ctx)) {
+            e->stopped = 1;
+            break;
+        }
+        if (sampler_next(e->sampler, m->logits, &token) != SM_OK) return -1;
+        if (token == EOS_ID) break;
+        bytes = tokenizer_decode(e->tok, token, e->piece);
+        if (sm_failed()) return -1;
+        e->sink.text(e->sink.ctx, e->piece, bytes);
+        ++generated;
+        if (generated == e->max_reply || pos + 1 == m->context) break;
+        if (model_forward(m, &token, 1, pos, LOGITS_LAST) != SM_OK) return -1;
+        ++pos;
+    }
+    e->stats.decode_seconds += now_seconds() - start;
+    e->stats.generated += generated;
+    ++e->stats.turns;
+    if (!generated && !e->stopped) e->sink.notice(e->sink.ctx, "O modelo encerrou o texto sem acrescentar palavras.");
+    if (e->sink.reply_end) e->sink.reply_end(e->sink.ctx);
+    return 1;
+}
+
 int desktop_send(Desktop *d, const char *text, size_t len) {
     Engine *e = &d->engine;
     size_t n = utf8_prefix(text, len, d->message_cap);
@@ -308,6 +361,7 @@ int desktop_send(Desktop *d, const char *text, size_t len) {
         e->sink.notice(e->sink.ctx, "(mensagem longa demais para o contexto; aumente --context)");
         return 0;
     }
+    if (d->c.kimi_k3) return continue_text(e, text, (uint32_t)n);
     memcpy(d->message, text, n);
     d->message[n] = 0;
     {
@@ -337,6 +391,7 @@ void desktop_info(const Desktop *d, DesktopInfo *out) {
     out->backend = d->backend ? d->backend : "";
     out->threads = d->pool ? pool_threads(d->pool) : 0;
     out->context = d->model.context;
+    out->continuation = d->c.kimi_k3 != 0;
     out->tools = d->engine.tools;
     out->stopped = d->engine.stopped;
     out->turns = s->turns;

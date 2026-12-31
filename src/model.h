@@ -46,6 +46,7 @@ typedef struct Model {
     QMat embed, head;
     const float *final_norm;
     Layer *layers;
+    struct KimiModel *kimi;
     Pool *pool;
     /* Activations, one row per token in the batch. */
     float *x, *xn, *q, *k, *v, *att, *out, *gate, *up, *logits;
@@ -104,6 +105,7 @@ size_t model_kv_bytes(const Model *m);
 size_t kv_cache_bytes(const Config *c, uint32_t context, int kv_f16);
 
 /* Pointer to position 0 of one layer's keys (values = 0) or values (values = 1).
+ * Kimi has separate recurrent state and returns NULL here.
  * The next position is kv_dim elements later; element size is 2 or 4. */
 void *model_kv_layer(Model *m, uint32_t layer, int values);
 

@@ -5,12 +5,12 @@
  * line. Drawing and input were checked by hand (docs/DESKTOP.md).
  */
 import { afterAll, describe, expect, test } from "bun:test";
-import { copyFileSync, existsSync, mkdirSync, readdirSync, statSync } from "node:fs";
+import { writeFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 import { convertQwen3Moe } from "../scripts/hf/qwen3moe";
 import { writeQwen3MoeSynthetic } from "../scripts/hf/synthetic";
-import { bundledModel, DESKTOP_TEST_BINARY, GUI_BINARY, ROOT, run, tempDir } from "./support/run";
+import { BUILD, EXE_SUFFIX, bundledModel, DESKTOP_TEST_BINARY, GUI_BINARY, ROOT, run, tempDir } from "./support/run";
 
 const SLOW = Number(process.env.SMOLMOE_SLOW_MS ?? 180_000);
 const qwen = bundledModel("qwen2.5-0.5b-instruct", "tokenizer.qbp");
@@ -19,6 +19,43 @@ const haveStories = ["model.smoe", "config.ini", "tokenizer.spb"].every((f) => e
 const guiBuilt = existsSync(GUI_BINARY);
 const work = tempDir("desktop");
 afterAll(() => work.dispose());
+
+for (const [alias, file] of [["kimi-k3", "model.smoe"], ["kimi-k3-q5", "model-q5.smoe"]] as const) {
+  test.skipIf(!existsSync(join(ROOT, "models", "kimi-k3-0.40b", file)))(`desktop continuation with ${alias}`, () => {
+    const result = run(["--kimi", alias], DESKTOP_TEST_BINARY);
+    expect(result.stderr).toBe("");
+    expect(result.code).toBe(0);
+  }, SLOW);
+}
+
+test("offline library imports, reopens, searches and paginates complete documents", () => {
+  const local = tempDir("library");
+  try {
+    const files = {
+      "Recepção.MD": "# Ação\r\n" + "x".repeat(2388) + "exemplo de ação\n" + "a".repeat(5000) + "último",
+      "texto.txt": "Olá, Brasil!", "bin.txt": "abc\0def", "bin.md": Buffer.from([192, 175]),
+      "vazio.md": "   \n", "bad.exe": "texto", "grande.txt": Buffer.alloc(16 * 1024 * 1024 + 1, 97),
+    };
+    for (const [name, content] of Object.entries(files)) writeFileSync(join(local.path, name), content);
+    const r = run(["--library", join(ROOT, "manuais", "biblioteca"), local.path],
+                  join(BUILD, "test-gui-session" + EXE_SUFFIX));
+    if (process.env.SMOLMOE_BENCH_LIBRARY) console.log(r.stdout.toString());
+    expect(r.stderr).toBe("");
+    expect(r.code).toBe(0);
+  } finally { local.dispose(); }
+}, SLOW);
+
+const catalogue = join(ROOT, "manuais", "todos.smman");
+for (const [alias, file] of [["kimi-k3", "model.smoe"], ["kimi-k3-q5", "model-q5.smoe"]] as const) {
+  test.skipIf(!existsSync(catalogue) || !existsSync(join(ROOT, "models/kimi-k3-0.40b", file)))(
+    `Kimi manual lookups and independent transcripts with ${alias}`, () => {
+      const args = ["--kimi", alias];
+      if (alias === "kimi-k3" || BUILD !== join(ROOT, "build")) args.push(catalogue);
+      const result = run(args, join(BUILD, "test-gui-session" + EXE_SUFFIX));
+      expect(result.stderr).toBe("");
+      expect(result.code).toBe(0);
+    }, SLOW);
+}
 
 test("the window program is present where CI expects it", () => {
   if (process.env.SM_EXPECT_GUI === "1") expect(guiBuilt).toBe(true);

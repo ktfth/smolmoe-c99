@@ -49,15 +49,15 @@ static const char *layer_name(char *buf, uint32_t layer, const char *suffix) {
     return buf;
 }
 
-static Expert expert_weights(const ModelFile *f, const Config *c, uint32_t layer, const char *kind, uint32_t e) {
+static Expert expert_weights(const ModelFile *f, uint32_t dim, uint32_t hidden, uint32_t layer, const char *kind, uint32_t e) {
     char suffix[32], name[TENSOR_NAME_SIZE];
     Expert x;
     snprintf(suffix, sizeof(suffix), "%s.%u.gate", kind, e);
-    x.gate = qmat(f, layer_name(name, layer, suffix), c->hidden, c->dim);
+    x.gate = qmat(f, layer_name(name, layer, suffix), hidden, dim);
     snprintf(suffix, sizeof(suffix), "%s.%u.up", kind, e);
-    x.up = qmat(f, layer_name(name, layer, suffix), c->hidden, c->dim);
+    x.up = qmat(f, layer_name(name, layer, suffix), hidden, dim);
     snprintf(suffix, sizeof(suffix), "%s.%u.down", kind, e);
-    x.down = qmat(f, layer_name(name, layer, suffix), c->dim, c->hidden);
+    x.down = qmat(f, layer_name(name, layer, suffix), dim, hidden);
     return x;
 }
 
@@ -87,8 +87,8 @@ static void load_layer(Layer *l, const ModelFile *f, const Config *c, uint32_t i
     l->experts = (Expert *)mem_alloc(mem, c->experts, sizeof(Expert));
     l->shared = (Expert *)mem_alloc(mem, c->shared ? c->shared : 1, sizeof(Expert));
     if (sm_failed()) return;
-    for (e = 0; e < c->experts; ++e) l->experts[e] = expert_weights(f, c, i, "e", e);
-    for (e = 0; e < c->shared; ++e) l->shared[e] = expert_weights(f, c, i, "s", e);
+    for (e = 0; e < c->experts; ++e) l->experts[e] = expert_weights(f, c->dim, c->hidden, i, "e", e);
+    for (e = 0; e < c->shared; ++e) l->shared[e] = expert_weights(f, c->dim, c->hidden, i, "s", e);
 }
 
 /* Llama 3 RoPE scaling (transformers _compute_llama3_parameters): frequencies whose
@@ -109,6 +109,9 @@ static void *buffer(Memory *mem, size_t rows, size_t cols, size_t size) {
 }
 
 int model_wants_prefetch(uint64_t weights, uint64_t memory) { return !memory || weights > memory / 2; }
+
+static void kimi_init(Model *m, const ModelFile *f, Memory *mem);
+static size_t kimi_cache_bytes(uint32_t context);
 
 static void model_init_body(Model *m, const Config *c, const ModelFile *f, uint32_t context, uint32_t batch,
                             uint32_t logit_rows, Pool *pool, Memory *mem, int kv_f16) {
@@ -135,6 +138,11 @@ static void model_init_body(Model *m, const Config *c, const ModelFile *f, uint3
     m->nb_hidden = (c->hidden + QK - 1) / QK;
     nb_max = m->nb_dim > m->nb_q ? m->nb_dim : m->nb_q;
     half = c->rotary_dim / 2;
+    if (c->kimi_k3) {
+        if (kv_f16) sm_fail(SM_ERR_FORMAT, "Kimi K3 0.40B requires an F32 cache");
+        kimi_init(m, f, mem);
+        return;
+    }
     expected = 3 + (uint64_t)c->layers * (7 + 3 * c->qkv_bias + 2 * c->gemma3 + 2 * c->qk_norm +
                                           3 * (uint64_t)(c->experts + c->shared));
     if (expected != f->count - f->blobs) sm_fail(SM_ERR_FORMAT, "tensor count does not match config");
@@ -230,6 +238,7 @@ sm_status model_init(Model *m, const Config *c, const ModelFile *f, uint32_t con
 }
 
 size_t kv_cache_bytes(const Config *c, uint32_t context, int kv_f16) {
+    if (c->kimi_k3) return kimi_cache_bytes(context);
     size_t kv_dim = (size_t)c->kv_heads * c->head_dim;
     size_t elem = kv_f16 ? sizeof(uint16_t) : sizeof(float);
     return mul_size(mul_size(mul_size(c->layers, context), kv_dim), 2 * elem);
@@ -238,6 +247,7 @@ size_t kv_cache_bytes(const Config *c, uint32_t context, int kv_f16) {
 size_t model_kv_bytes(const Model *m) { return kv_cache_bytes(&m->c, m->context, m->kv_f16); }
 
 void *model_kv_layer(Model *m, uint32_t layer, int values) {
+    if (m->kimi) return NULL;
     size_t elem = m->kv_f16 ? sizeof(uint16_t) : sizeof(float);
     unsigned char *base = values ? m->values : m->keys;
     return base + (size_t)layer * m->context * m->kv_dim * elem;
@@ -707,6 +717,8 @@ static void ffn_block(Model *m, uint32_t l, uint32_t n) {
 
 /* ---- forward ----------------------------------------------------------- */
 
+#include "kimi.inc"
+
 static void output_logits(Model *m, uint32_t n, LogitsMode mode) {
     if (sm_failed()) return;
     const Config *c = &m->c;
@@ -734,13 +746,17 @@ static void model_forward_body(Model *m, const uint32_t *tokens, uint32_t n, uin
             for (j = 0; j < c->dim; ++j) x[j] *= embed_scale;
     }
     lap(m, PHASE_EMBED, &clock);
-    rope_tables(m, n, pos0);
-    lap(m, PHASE_ROPE, &clock);
-    for (l = 0; l < c->layers; ++l) {
-        double start = m->layer_seconds ? now_seconds() : 0;
-        attention_block(m, l, n, pos0); /* blocks time their own phases */
-        ffn_block(m, l, n);
-        if (m->layer_seconds) m->layer_seconds[l] += now_seconds() - start;
+    if (c->kimi_k3) {
+        kimi_forward(m, n, pos0);
+    } else {
+        rope_tables(m, n, pos0);
+        lap(m, PHASE_ROPE, &clock);
+        for (l = 0; l < c->layers; ++l) {
+            double start = m->layer_seconds ? now_seconds() : 0;
+            attention_block(m, l, n, pos0); /* blocks time their own phases */
+            ffn_block(m, l, n);
+            if (m->layer_seconds) m->layer_seconds[l] += now_seconds() - start;
+        }
     }
     clock = clock_start(m);
     if (mode != LOGITS_NONE) output_logits(m, n, mode);

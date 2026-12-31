@@ -1,6 +1,7 @@
 # smolmoe architectures and binary contract
 
-This specification describes the implemented model architectures, not Kimi K3.
+The following tensor table covers the base decoder and its GQA variants.
+The [Kimi K3 0.40B text profile](#kimi-k3-040b-text-profile) has a separate tensor set.
 `smolmoe_qwen2` extends the base architecture with F32 bias vectors
 `l.N.q_bias` (1 × QD), `l.N.k_bias` and `l.N.v_bias` (1 × KD), added before RoPE
 and KV storage. The importer permutes split-half Q/K rows and biases into this
@@ -84,6 +85,28 @@ Greedy selection uses the lowest token ID on ties, excluding BOS. Positive
 temperature uses a full-vocabulary softmax and seeded xorshift32 sampling,
 excluding BOS and permitting EOS. No top-p, top-k vocabulary sampling,
 repetition penalty, or vocabulary masking is implemented.
+
+## Kimi K3 0.40B text profile
+
+`smolmoe_kimi_k3_040b` accepts the [fixed config](../models/kimi-k3-0.40b/config.ini)
+with no optional keys. The [tensor list](../scripts/smoe/kimi.ts) maps the 380 text tensors in
+[the pinned checkpoint](https://huggingface.co/inference-optimization/Kimi-K3-0.40B/tree/d853649387ffe8f48ce0198a29ac1a44205031f7)
+to SMOE names and dimensions. Matrices use block quantization. Norms, residual projections,
+convolution kernels and biases are flattened F32 vectors. The head is separate from the embedding.
+
+- Layers 0–2 and 4–6 run Kimi Delta Attention with four-tap causal convolutions and eight
+  32 × 32 recurrent matrices per layer. Layers 3 and 7 run gated multi-head latent attention
+  with 96-wide keys, 64-wide values and no rotary transformation. The required `rope_theta`
+  field is unused. Position zero resets all recurrent state. Later positions must be contiguous.
+- Attention residuals mix the embedding, completed four-layer block and current partial sum as
+  available. The first FFN is dense. Each remaining FFN adds a shared expert to two of eight
+  routed experts in a 512-wide latent space. The correction bias affects selection only.
+  The two sigmoid weights are renormalized. All experts use SiTU with bounds 4 and 25.
+- SMQBP1 v2 uses normalizer 0, pre-tokenizer 6 and template 0. Kimi splits Han runs separately,
+  uses o200k word and number rules and ends punctuation with CR/LF only. Whole pieces take
+  priority. Merge pairs are ordered by the tiktoken rank of their concatenation. The runtime
+  puts bytes at 0–255 and maps tokenizer ranks 163584 and 163585 to BOS and EOS at 256 and 257.
+  Other ordinary ranks move up by two. Nonempty prompts have no automatic BOS.
 
 ## Checkpoint container
 
@@ -245,7 +268,7 @@ a zero router matrix, so the sole selected expert's normalized weight is exactly
 model is dense, not a learned sparse MoE model. This llama2.c importer supports
 the legacy 7-int header and F32 payload layout only; newer llama2.c formats and
 MXFP4 are unsupported by it. Hugging Face conversion is handled separately by
-`scripts/convert.ts` (see [MODELS.md](MODELS.md)); Kimi K3 is not supported.
+`scripts/convert.ts` (see [MODELS.md](MODELS.md)).
 
 
 ### Byte-level BPE format (SMQBP1)
@@ -260,7 +283,7 @@ little-endian uint32.
 | 12 | merge count (at most 1,048,576) | same |
 | 16 | total piece bytes (at most 64 MiB) | same |
 | 20 | runtime `<\|im_start\|>` ID | normalizer: 0 none, 1 NFC |
-| 24 | (records start) | pre-tokenizer: 1 Qwen2, 2 o200k, 3 Gemma, 4 Llama 3, 5 GPT-2 |
+| 24 | (records start) | pre-tokenizer: 1 Qwen2, 2 o200k, 3 Gemma, 4 Llama 3, 5 GPT-2, 6 Kimi K3 |
 | 28 | | chat template: 0 none, 1 ChatML, 2 Phi, 3 Gemma, 4 ChatML-BOS, 5 DeepSeek, 6 Granite |
 
 Version 1 means NFC, the Qwen2 pre-tokenizer and ChatML, so the published

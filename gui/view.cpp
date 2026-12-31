@@ -189,11 +189,15 @@ void load_fonts(float pixel_scale, const FontCandidates &candidates, Look &look)
 ChatView::ChatView(ChatSession &session, Platform platform) : session_(session), platform_(std::move(platform)) {}
 
 bool ChatView::animating() const {
-    return state_.phase == Phase::Opening || state_.phase == Phase::Busy;
+    return state_.phase == Phase::Opening || state_.phase == Phase::Busy ||
+           (state_.manual && browse_ && !library_.current() && full_search_.valid());
 }
 
 void ChatView::drop(const std::string &path) {
-    if (state_.phase == Phase::NoModel) session_.open(path);
+    if (state_.manual || (state_.info.continuation && state_.phase == Phase::Ready)) {
+        pending_drop_ = path;
+        if (!state_.manual) session_.open_manual();
+    } else if (state_.phase == Phase::NoModel) session_.open(path);
 }
 
 void ChatView::refresh() {
@@ -201,6 +205,19 @@ void ChatView::refresh() {
     std::optional<SessionState> next = session_.changed_since(state_.version);
     if (!next) return;
     const bool opened = state_.phase == Phase::Opening && next->phase == Phase::Ready;
+    if (next->info.continuation && next->manual != state_.manual) {
+        experimental_ = false;
+        input_.swap(other_input_);
+        focus_input_ = true;
+        scroll_to_bottom_ = true;
+    }
+    if (next->manual && !state_.manual) focus_search_ = true;
+    if (state_.manual && !next->manual) {
+        cancel_search_ = true;
+        library_.close();
+        current_page_.clear();
+        browse_ = false;
+    }
     state_ = std::move(*next);
     content_changed_ = true;
     if (opened) focus_input_ = true;
@@ -280,7 +297,7 @@ void ChatView::draw_opening() {
     title(("Abrindo " + state_.model_name + dots()).c_str());
     ImGui::Spacing();
     text(state_.stage == DESKTOP_CHECKING ? "Conferindo os pesos, uma vez a cada abertura."
-                                          : "Preparando o modelo e as instruções da conversa.");
+                                          : "Preparando o modelo.");
     const double elapsed = now_seconds() - state_.phase_started;
     text(decimal(elapsed, 0) + " s", &p.dim);
     end_column(column);
@@ -301,6 +318,10 @@ void ChatView::draw_failed() {
 }
 
 void ChatView::draw_chat() {
+    if (state_.manual) {
+        draw_manuals();
+        return;
+    }
     const ImGuiStyle &style = ImGui::GetStyle();
     // Over the message field, which would otherwise take them: Esc stops a
     // reply and never undoes a draft; Ctrl+N starts a new conversation.
@@ -308,6 +329,7 @@ void ChatView::draw_chat() {
     if (ImGui::Shortcut(ImGuiKey_Escape, over_field) && state_.phase == Phase::Busy) session_.stop();
     if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_N, over_field) && state_.phase == Phase::Ready) {
         select_entry_ = -1;
+        experimental_ = false;
         session_.reset();
     }
     draw_header();
@@ -321,37 +343,78 @@ void ChatView::draw_chat() {
 void ChatView::draw_header() {
     const Palette p = palette(look_.light);
     const DesktopInfo &info = state_.info;
-    const char *reset_label = "Nova conversa";
+    const char *reset_label = info.continuation ? "Limpar" : "Nova conversa";
     const float reset_width = ImGui::CalcTextSize(reset_label).x + ImGui::GetStyle().FramePadding.x * 2;
     const float right = ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x;
     ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted(state_.model_name.c_str());
+    if (info.continuation && look_.bold) ImGui::PushFont(look_.bold);
+    ImGui::TextUnformatted(info.continuation ? "Kimi K3   /   0.40B" : state_.model_name.c_str());
+    if (info.continuation && look_.bold) ImGui::PopFont();
     ImGui::SameLine();
     char details[160];
-    if (state_.portuguese || state_.rfc)
-        std::snprintf(details, sizeof(details), "consulta local · sem modelo");
-    else if (state_.manual)
-        std::snprintf(details, sizeof(details), "comandos fixos de leitura para o %s ou o sistema citado · nada é executado",
-                      manual_os_name(manual_host_os()));
+    if (info.continuation)
+        std::snprintf(details, sizeof(details), "Local   ·   %u threads   ·   contexto %u", info.threads, info.context);
     else
         std::snprintf(details, sizeof(details), "%s · %u threads · contexto %u%s", info.backend ? info.backend : "",
                       info.threads, info.context, info.tools ? " · ferramentas de data e contas" : "");
-    ImGui::TextColored(p.dim, "%s", details);
-    const char *leave_label = "Sair do Manual";
-    const float leave_width =
-        state_.manual ? ImGui::CalcTextSize(leave_label).x + ImGui::GetStyle().FramePadding.x * 2 + ImGui::GetStyle().ItemSpacing.x
-                      : 0.0f;
-    ImGui::SameLine(std::max(right - reset_width - leave_width, ImGui::GetCursorPosX()));
-    ImGui::BeginDisabled(state_.phase != Phase::Ready || state_.entries.empty());
-    if (ImGui::Button(reset_label)) {
+    const char *mode_label = "Manuais";
+    const bool switch_mode = info.continuation;
+    const float mode_width = switch_mode ? ImGui::CalcTextSize(mode_label).x + ImGui::GetStyle().FramePadding.x * 2 +
+                                               ImGui::GetStyle().ItemSpacing.x : 0.0f;
+    const float buttons_x = right - reset_width - mode_width;
+    if (ImGui::GetCursorPosX() + ImGui::CalcTextSize(details).x + ImGui::GetStyle().ItemSpacing.x < buttons_x) {
+        ImGui::TextColored(p.dim, "%s", details);
+        ImGui::SameLine(buttons_x);
+    } else if (ImGui::GetCursorPosX() < buttons_x) {
+        ImGui::SetCursorPosX(buttons_x);
+    } else {
+        ImGui::NewLine();
+    }
+    ImGui::BeginDisabled(state_.phase != Phase::Ready || (state_.entries.empty() && state_.source_path.empty() && !experimental_));
+    if (info.continuation ? manual_button(reset_label) : ImGui::Button(reset_label)) {
         select_entry_ = -1;
+        experimental_ = false;
         session_.reset();
     }
     ImGui::SetItemTooltip(SHORTCUT_KEY "+N");
     ImGui::EndDisabled();
-    if (state_.manual) {
+    if (switch_mode) {
         ImGui::SameLine();
-        if (ImGui::Button(leave_label)) session_.close_manual();
+        ImGui::BeginDisabled(state_.phase != Phase::Ready);
+        if (manual_button(mode_label)) {
+            select_entry_ = -1;
+            session_.open_manual();
+        }
+        ImGui::EndDisabled();
+    }
+    if (switch_mode) {
+        ImGui::BeginDisabled(state_.phase != Phase::Ready);
+        if (!state_.source_path.empty()) {
+            if (manual_button("Ver fonte")) {
+                show_source_ = true;
+                session_.open_manual();
+            }
+            ImGui::SameLine();
+            if (!state_.linked_path.empty() && state_.linked_path != state_.source_path) {
+                if (manual_button("← Livro inicial")) session_.restore_manual();
+                ImGui::SetItemTooltip("Voltar a %s", state_.linked_title.c_str());
+                ImGui::SameLine();
+            }
+            if (manual_button("Desvincular")) session_.detach_manual();
+            if (ImGui::GetContentRegionAvail().x > 470 * look_.scale) ImGui::SameLine();
+            ImGui::AlignTextToFramePadding();
+            text(state_.source_title + "   ·   pág. " + std::to_string(state_.source_page + 1), &p.dim);
+        } else {
+            if (manual_button(experimental_ ? "Voltar às perguntas" : "Continuação experimental")) {
+                experimental_ = !experimental_;
+                focus_input_ = true;
+            }
+            if (ImGui::GetContentRegionAvail().x > 510 * look_.scale) ImGui::SameLine();
+            ImGui::AlignTextToFramePadding();
+            text(experimental_ ? "O modelo pode repetir frases em inglês sem relação com o texto."
+                               : "Perguntas aos manuais   ·   busca local", &p.dim);
+        }
+        ImGui::EndDisabled();
     }
     ImGui::Separator();
 }
@@ -360,19 +423,24 @@ void ChatView::draw_transcript(float height) {
     const Palette p = palette(look_.light);
     ImGui::BeginChild("##conversa", ImVec2(0, height));
     const bool at_bottom = ImGui::GetScrollY() >= ImGui::GetScrollMaxY() - 4.0f;
-    if (state_.entries.empty() && state_.manual) {
-        ImGui::Dummy(ImVec2(0, ImGui::GetTextLineHeight()));
-        if (state_.rfc)
-            text("Digite índice para ver as RFCs disponíveis. Pesquise por número ou tecnologia, como RFC 9000, "
-                 "HTTP/3 ou DNS. Os resumos estão em português e os originais em inglês na pasta manuais/rfc.", &p.dim);
-        else if (state_.portuguese)
-            text("Pesquise uma palavra ou uma dúvida de português. Experimente \"Quando usar crase?\", "
-                 "\"Mal ou mau?\" ou \"Exercícios com gabarito\". Cada consulta mostra um verbete do manual.", &p.dim);
-        else
-            text("Modo Manual, sem modelo: cada pergunta recebe um comando fixo de leitura, com a fonte e uma explicação "
-             "curta. Nada é executado: copie a linha para o terminal se quiser rodá-la. Experimente \"quais pastas "
-             "ocupam mais espaço?\" ou \"No Linux, qual a versão do kernel?\".",
-             &p.dim);
+    if (state_.entries.empty() && state_.info.continuation) {
+        const Column column = begin_column(look_.scale, .18f);
+        const bool linked = !state_.source_path.empty();
+        title(experimental_ ? "Continuar um texto" : linked ? "Pergunte a este manual" : "O que você quer consultar?");
+        ImGui::Spacing();
+        text(experimental_ ? "O Kimi 0.40B completa trechos curtos em inglês. Após um envio, a busca local volta a ficar ativa."
+             : linked ? "Use termos do documento. A resposta indica a página para você conferir o original."
+                      : "Consulte comandos e especificações ou abra um manual para fazer perguntas sobre ele.", &p.dim);
+        ImGui::Spacing();
+        if (manual_button("Abrir manuais", true)) session_.open_manual();
+        if (ImGui::GetContentRegionAvail().x > 300*look_.scale) ImGui::SameLine();
+        if (!linked && manual_button("Usar exemplo")) {
+            input_ = experimental_ ? "The FitnessGram Pacer Test" : "Como funcionam os content mappers?";
+            focus_input_ = true;
+        }
+        ImGui::Dummy({0, 12*look_.scale});
+        if (!experimental_ && !linked) text("Experimente também git status, HTTP/3 ou Quando usar crase?", &p.dim);
+        end_column(column);
     } else if (state_.entries.empty()) {
         ImGui::Dummy(ImVec2(0, ImGui::GetTextLineHeight()));
         text("Escreva uma mensagem abaixo. O modelo responde em português e conta com ferramentas para datas e contas: "
@@ -491,8 +559,10 @@ void ChatView::draw_entry(const Entry &entry, size_t index, bool last) {
 }
 
 void ChatView::send_input() {
-    const std::string message = trimmed(input_);
-    if (message.empty() || !session_.send(message)) return;
+    const std::string message = experimental_ ? input_ : trimmed(input_);
+    if (trimmed(message).empty()) return;
+    if (!(experimental_ ? session_.continue_text(message) : session_.send(message))) return;
+    experimental_ = false;
     input_.clear();
     scroll_to_bottom_ = true;
 }
@@ -501,7 +571,8 @@ void ChatView::draw_input() {
     const Palette p = palette(look_.light);
     const ImGuiStyle &style = ImGui::GetStyle();
     const bool busy = state_.phase == Phase::Busy;
-    const float button_width = ImGui::CalcTextSize("Enviar").x + style.FramePadding.x * 4;
+    const char *send_label = state_.info.continuation ? (experimental_ ? "Continuar" : "Perguntar") : "Enviar";
+    const float button_width = ImGui::CalcTextSize(send_label).x + style.FramePadding.x * 4;
     const float height = ImGui::GetTextLineHeight() * kInputLines + style.FramePadding.y * 2;
     const ImVec2 size(ImGui::GetContentRegionAvail().x - button_width - style.ItemSpacing.x, height);
     const ImVec2 origin = ImGui::GetCursorScreenPos();
@@ -516,6 +587,8 @@ void ChatView::draw_input() {
         const ImVec4 clip(origin.x, origin.y, origin.x + size.x - style.FramePadding.x, origin.y + size.y);
         ImGui::GetWindowDrawList()->AddText(ImGui::GetFont(), ImGui::GetFontSize(), origin + style.FramePadding,
                                             ImGui::GetColorU32(p.dim),
+                                            experimental_ ? "Escreva o início do texto e pressione Enter" :
+                                            state_.info.continuation ? "Faça uma pergunta ou digite um comando" :
                                             "Escreva sua mensagem (Enter envia, " SHORTCUT_KEY "+Enter quebra a linha)", nullptr,
                                             0.0f, &clip);
     }
@@ -528,7 +601,8 @@ void ChatView::draw_input() {
         if (ImGui::Button("Parar", ImVec2(button_width, height))) session_.stop();
     } else {
         ImGui::BeginDisabled(trimmed(input_).empty());
-        if (ImGui::Button("Enviar", ImVec2(button_width, height))) {
+        if (state_.info.continuation ? manual_button(send_label, true, button_width, height)
+                                     : ImGui::Button(send_label, ImVec2(button_width, height))) {
             send_input();
             focus_input_ = true;
         }
@@ -540,11 +614,11 @@ void ChatView::draw_status() {
     const Palette p = palette(look_.light);
     std::string status;
     if (state_.phase == Phase::Busy) {
-        status = "Respondendo" + dots() + " (Esc ou Parar interrompe)";
+        status = (state_.info.continuation ? "Continuando o texto" : "Respondendo") + dots() + " (Esc ou Parar interrompe)";
     } else if (!state_.error.empty()) {
         status = sentence(state_.error);
     } else if (state_.last_stopped) {
-        status = "Resposta interrompida.";
+        status = state_.info.continuation ? "Continuação interrompida." : "Resposta interrompida.";
     } else if (state_.last_rate > 0) {
         status = decimal(state_.last_rate, 1) + " tokens por segundo na última resposta.";
     } else {

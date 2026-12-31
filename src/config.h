@@ -13,6 +13,7 @@
 typedef struct Config {
     uint32_t dim, hidden, layers, heads, kv_heads, experts, top_k, vocab;
     uint32_t max_context, shared, bos, eos, qkv_bias, gemma3;
+    uint32_t kimi_k3;       /* fixed Kimi-K3-0.40B text profile */
     uint32_t qk_norm;        /* per-head RMSNorm on Q and K before RoPE (Gemma 3, Qwen3) */
     uint32_t router_softmax; /* experts' weights: softmax of the top_k router logits (Qwen3-MoE's
                                 renormalized top-k, Granite) instead of renormalized sigmoids */

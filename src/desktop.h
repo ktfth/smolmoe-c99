@@ -1,4 +1,4 @@
-/* A chat model opened for the desktop window (gui/), with the terminal chat's
+/* A chat or Kimi continuation model opened for the desktop window (gui/), with the terminal chat's
  * defaults: greedy decoding, the Portuguese system prompt, the tools when the
  * model has them. The model comes from a self-contained .smoe, from a .smoe
  * with config.ini and tokenizer.qbp (or .spb) beside it (the layout of
@@ -7,7 +7,7 @@
  * weights do not fit in a Windows executable.
  *
  * Any thread may call these functions, one call at a time. A file that is not a
- * chat model, a weight that is not finite, or a failure while answering comes
+ * supported model, a weight that is not finite, or a failure while answering comes
  * back as a message (sm_last_error() for desktop_send's -1). This header needs
  * no other runtime header, so C++ includes it directly. */
 #ifndef SMOLMOE_DESKTOP_H
@@ -45,6 +45,7 @@ typedef struct DesktopOptions {
 typedef struct DesktopInfo {
     const char *backend; /* kernels: "avx2", "neon", "scalar"... */
     uint32_t threads, context;
+    int continuation;    /* independent plain text prompts, no chat history */
     int tools;           /* the date and calculation tools are on */
     int stopped;         /* the last message's reply was stopped */
     /* Totals since the model opened (the system prompt included). */
@@ -58,7 +59,7 @@ typedef struct Desktop Desktop;
 int desktop_has_bundle(void);
 
 /* Opens a model and processes the system prompt. Returns NULL with a message
- * in err when the file cannot be a chat model (Portuguese for a file that is
+ * in err when the file cannot be opened (Portuguese for a file that is
  * not a .smoe; the engine's own sentence otherwise). Does not exit. */
 Desktop *desktop_open(const DesktopOptions *o, char err[DESKTOP_ERROR_BYTES]);
 

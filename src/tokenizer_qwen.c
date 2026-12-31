@@ -121,7 +121,7 @@ static uint32_t read_header(QwenTokenizer *q, ByteReader *f, uint32_t vocab) {
         q->chat = rd_u32(h + 28);
         q->im_start = UINT32_MAX;
         if (q->normalizer > QBP_NORM_NFC) return sm_set(SM_ERR_FORMAT, "unsupported SMQBP1 normalizer %u", q->normalizer);
-        if (q->pretok < QBP_PRETOK_QWEN2 || q->pretok > QBP_PRETOK_GPT2)
+        if (q->pretok < QBP_PRETOK_QWEN2 || q->pretok > QBP_PRETOK_KIMI)
             return sm_set(SM_ERR_FORMAT, "unsupported SMQBP1 pre-tokenizer %u", q->pretok);
         if (q->chat > QBP_CHAT_GRANITE) return sm_set(SM_ERR_FORMAT, "unsupported SMQBP1 chat template %u", q->chat);
     }
@@ -281,7 +281,7 @@ QwenTokenizer *qwen_load(ByteReader *f, uint32_t vocab, Memory *mem) {
     }
     resolve_template(q);
     if (sm_failed()) return NULL;
-    if (q->pretok == QBP_PRETOK_LLAMA3) build_whole(q, mem);
+    if (q->pretok == QBP_PRETOK_LLAMA3 || q->pretok == QBP_PRETOK_KIMI) build_whole(q, mem);
     if (sm_failed()) return NULL;
     for (i = 0; i < q->nmerge; ++i) {
         QwenMerge *m = &q->merge[i];
@@ -438,12 +438,13 @@ static void encode_text(QwenTokenizer *q, const unsigned char *s, uint32_t bytes
         q->offset[i] = total;
         if (total + 4 > q->capacity * 4) sm_fail(SM_ERR_FORMAT, "byte workspace exceeded");
         total += write_utf8(q->cp[i], q->normalized + total);
-        q->cls[i] = unicode_class_bits(q->cp[i]);
+        q->cls[i] = q->pretok == QBP_PRETOK_KIMI ? kimi_class_bits(q->cp[i]) : unicode_class_bits(q->cp[i]);
     }
     q->offset[nc] = total;
     for (i = 0; i < nc; i = j) {
         uint32_t start, count, id;
-        j = q->pretok == QBP_PRETOK_O200K ? o200k_boundary(q->cp, q->cls, nc, i)
+        j = q->pretok == QBP_PRETOK_O200K ? o200k_boundary(q->cp, q->cls, nc, i, 1)
+          : q->pretok == QBP_PRETOK_KIMI ? o200k_boundary(q->cp, q->cls, nc, i, 0)
           : q->pretok == QBP_PRETOK_GEMMA ? gemma_boundary(q->cp, q->cls, nc, i)
           : q->pretok == QBP_PRETOK_LLAMA3 ? llama3_boundary(q->cp, q->cls, nc, i)
           : q->pretok == QBP_PRETOK_GPT2 ? gpt2_boundary(q->cp, q->cls, nc, i)

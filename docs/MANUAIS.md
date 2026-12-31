@@ -1,5 +1,10 @@
 # Manuais de RFCs, português e comandos
 
+## Biblioteca de textos integrais
+
+O [leitor da janela](BIBLIOTECA.md) abre os documentos completos, permite pesquisa nos textos e importa arquivos TXT e Markdown.
+Use `make manuais-biblioteca` para gerar os volumes. O catálogo de verbetes rápidos continua independente.
+
 ## RFCs da Internet
 
 O [guia de RFCs](RFCS.md) reúne 32 resumos em português, com exemplos e referências aos textos oficiais em inglês.

@@ -107,15 +107,16 @@ FontCandidates font_candidates() {
     };
 }
 
-std::optional<std::string> pick_file(HWND owner) {
+std::optional<std::string> pick_file(HWND owner, bool manual = false) {
     std::vector<wchar_t> path(32768, L'\0');
     OPENFILENAMEW dialog{};
     dialog.lStructSize = sizeof(dialog);
     dialog.hwndOwner = owner;
-    dialog.lpstrFilter = L"Modelos do smolmoe (*.smoe)\0*.smoe\0Todos os arquivos\0*.*\0";
+    dialog.lpstrFilter = manual ? L"Texto e Markdown (*.txt, *.md, *.markdown)\0*.txt;*.md;*.markdown\0"
+                                 : L"Modelos do smolmoe (*.smoe)\0*.smoe\0Todos os arquivos\0*.*\0";
     dialog.lpstrFile = path.data();
     dialog.nMaxFile = static_cast<DWORD>(path.size());
-    dialog.lpstrTitle = L"Abrir modelo";
+    dialog.lpstrTitle = manual ? L"Importar manual" : L"Abrir modelo";
     dialog.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR | OFN_EXPLORER;
     if (!GetOpenFileNameW(&dialog)) return std::nullopt;
     return narrow(path.data());
@@ -315,6 +316,7 @@ int main(int argc, char **argv) {
 
     ChatSession session(args.session, [hwnd] { PostMessageW(hwnd, kWakeMessage, 0, 0); });
     Platform platform;
+    platform.pick_manual = [hwnd] { return pick_file(hwnd, true); };
     platform.pick_file = [hwnd] { return pick_file(hwnd); };
     platform.set_title = [hwnd](const std::string &title) { SetWindowTextW(hwnd, widen(title).c_str()); };
     ChatView view(session, platform);

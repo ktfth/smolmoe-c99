@@ -1,0 +1,13 @@
+{
+  "model": "inference-optimization/Kimi-K3-0.40B",
+  "revision": "d853649387ffe8f48ce0198a29ac1a44205031f7",
+  "source_sha256": {
+    "config.json": "503bd5d1589ea8fd21b82528eb2ab130a593b171e1b61bbb75a90014581599d2",
+    "tiktoken.model": "b6c497a7469b33ced9c38afb1ad6e47f03f5e5dc05f15930799210ec050c5103",
+    "tokenizer_config.json": "7cc6cb0733ca35285ef13700dc5a2066eb0441ef0142f318b288d201dc68190e",
+    "model.safetensors": "a39b7ed2769ee2f9891a19cef6f1ca7986a3f295c09759b5b3135285e5d7a678"
+  },
+  "quantization": "Q8 block32",
+  "scope": "toy text continuation only, no vision or chat",
+  "token_remapping": "bytes 0..255, [BOS]/[EOS] 256/257, other ordinary ranks +2"
+}

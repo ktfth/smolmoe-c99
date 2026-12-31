@@ -136,9 +136,14 @@ describe(".qbp encode / parse", () => {
     expect(() => parseQbp(mutated, vocab)).toThrow(error);
   });
 
+  test("v2 accepts the Kimi pre-tokenizer without a chat template", () => {
+    const header = { version: 2, normalizer: 0, pretokenizer: 6, template: 0 } as const;
+    expect(parseQbp(encodeQbp({ ...qbpOf(2), header }), 265).header).toEqual(header);
+  });
+
   test("v2 rejects unknown enum values and missing template markers", () => {
     const base = Buffer.from(encodeQbp(qbpOf(2)));
-    for (const [at, value] of [[20, 2], [24, 0], [24, 6], [28, 5], [28, 6], [28, 7]] as const) {
+    for (const [at, value] of [[20, 2], [24, 0], [24, 7], [28, 5], [28, 6], [28, 7]] as const) {
       const b = Buffer.from(base);
       b.writeUInt32LE(value, at);
       expect(() => parseQbp(b, 265)).toThrow(/header|normalizer|pre-tokenizer|template/);

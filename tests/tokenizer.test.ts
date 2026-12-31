@@ -126,7 +126,7 @@ describe("SMQBP1 load-time rejections", () => {
   test("unknown normalizer, pre-tokenizer or chat template", () => {
     rejects(files(header({ normalizer: 2 }), PHI), /unsupported SMQBP1 normalizer 2/);
     rejects(files(header({ pretokenizer: 0 }), PHI), /unsupported SMQBP1 pre-tokenizer 0/);
-    rejects(files(header({ pretokenizer: 6 }), PHI), /unsupported SMQBP1 pre-tokenizer 6/);
+    rejects(files(header({ pretokenizer: 7 }), PHI), /unsupported SMQBP1 pre-tokenizer 7/);
     /* Only a byte that no text has may be flagged as missing (Granite's C0): 'a' (97) may not. */
     const flagged = (byte: number) => (b: Uint8Array) => { b[32 + 9 * byte + 4] = 1; return b; };
     rejects(files(header({}), PHI, flagged(97)), /invalid SMQBP1 byte-token permutation/);
